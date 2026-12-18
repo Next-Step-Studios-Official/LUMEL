@@ -1,13 +1,36 @@
-// lumel runtime: tiny plain C core for Windows.
+// lumel runtime: tiny plain C core for Windows, Linux and macOS.
+#ifdef _WIN32
 #define _CRT_SECURE_NO_WARNINGS
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
+#include <shellapi.h>
+#include <process.h>
+#pragma comment(lib, "ws2_32.lib")
+#pragma comment(lib, "shell32.lib")
+#else
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <dirent.h>
+#include <time.h>
+#include <errno.h>
+#include <limits.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
 #include <math.h>
 #include <ctype.h>
-#include <process.h>
+#include <stdint.h>
 
 typedef struct LmList LmList;
 typedef struct LmRec LmRec;
@@ -537,35 +560,62 @@ static LmValue lm_bi_write_path(LmValue p, LmValue tx) {
     fclose(f);
     return lm_null();
 }
+static int lm_file_exists_c(const char* p) {
+#ifdef _WIN32
+    return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES;
+#else
+    return access(p, F_OK) == 0;
+#endif
+}
 static LmValue lm_bi_file_exists(LmValue p) {
-    DWORD a;
     if (p.kind != 4) lm_die("file_exists needs a text path.");
-    a = GetFileAttributesA(p.s);
-    return lm_bool(a != INVALID_FILE_ATTRIBUTES);
+    return lm_bool(lm_file_exists_c(p.s));
 }
 static LmValue lm_bi_remove_file(LmValue p) {
     if (p.kind != 4) lm_die("remove_file needs a text path.");
+#ifdef _WIN32
     DeleteFileA(p.s);
+#else
+    remove(p.s);
+#endif
     return lm_null();
 }
 static LmValue lm_bi_make_dir(LmValue p) {
     if (p.kind != 4) lm_die("make_dir needs a text path.");
+#ifdef _WIN32
     CreateDirectoryA(p.s, NULL);
+#else
+    mkdir(p.s, 0755);
+#endif
     return lm_null();
 }
 static LmValue lm_bi_list_dir(LmValue p) {
     LmValue out = lm_list_new();
-    WIN32_FIND_DATAA fd;
-    HANDLE h;
-    char pat[4096];
     if (p.kind != 4) lm_die("list_dir needs a text path.");
-    snprintf(pat, sizeof(pat), "%s\\*", p.s);
-    h = FindFirstFileA(pat, &fd);
-    if (h == INVALID_HANDLE_VALUE) lm_die("could not list the folder.");
-    do {
-        if (strcmp(fd.cFileName, ".") != 0 && strcmp(fd.cFileName, "..") != 0) lm_append(out, lm_text(fd.cFileName));
-    } while (FindNextFileA(h, &fd));
-    FindClose(h);
+#ifdef _WIN32
+    {
+        WIN32_FIND_DATAA fd;
+        HANDLE h;
+        char pat[4096];
+        snprintf(pat, sizeof(pat), "%s\\*", p.s);
+        h = FindFirstFileA(pat, &fd);
+        if (h == INVALID_HANDLE_VALUE) lm_die("could not list the folder.");
+        do {
+            if (strcmp(fd.cFileName, ".") != 0 && strcmp(fd.cFileName, "..") != 0) lm_append(out, lm_text(fd.cFileName));
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+#else
+    {
+        DIR* d = opendir(p.s);
+        struct dirent* e;
+        if (!d) lm_die("could not list the folder.");
+        while ((e = readdir(d)) != NULL) {
+            if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0) lm_append(out, lm_text(e->d_name));
+        }
+        closedir(d);
+    }
+#endif
     return out;
 }
 static LmValue lm_bi_path_join(LmValue a, LmValue b) {
@@ -574,7 +624,13 @@ static LmValue lm_bi_path_join(LmValue a, LmValue b) {
     n = strlen(a.s) + strlen(b.s) + 2;
     s = (char*)malloc(n);
     if (a.s[0] && (a.s[strlen(a.s) - 1] == '\\' || a.s[strlen(a.s) - 1] == '/')) snprintf(s, n, "%s%s", a.s, b.s);
-    else snprintf(s, n, "%s\\%s", a.s, b.s);
+    else {
+#ifdef _WIN32
+        snprintf(s, n, "%s\\%s", a.s, b.s);
+#else
+        snprintf(s, n, "%s/%s", a.s, b.s);
+#endif
+    }
     { LmValue v = lm_null(); v.kind = 4; v.s = s; return v; }
 }
 static LmValue lm_bi_file_name(LmValue p) {
@@ -596,8 +652,15 @@ static LmValue lm_bi_dir_name(LmValue p) {
 }
 static LmValue lm_bi_temp_dir(void) {
     char buf[4096];
+#ifdef _WIN32
     DWORD n = GetTempPathA(4096, buf);
     if (n == 0 || n >= 4096) return lm_text(".");
+#else
+    const char* td = getenv("TMPDIR");
+    if (!td || !td[0]) td = "/tmp";
+    snprintf(buf, sizeof(buf), "%s", td);
+    size_t n = strlen(buf);
+#endif
     while (n > 1 && (buf[n - 1] == '\\' || buf[n - 1] == '/')) buf[--n] = '\0';
     return lm_text(buf);
 }
@@ -613,14 +676,48 @@ static LmValue lm_bi_args(void) {
 }
 static LmValue lm_bi_exe_path(void) {
     char buf[4096];
+#ifdef _WIN32
     DWORD n = GetModuleFileNameA(NULL, buf, 4096);
     if (n == 0 || n >= 4096) return lm_text("");
     buf[n] = '\0';
+#else
+    buf[0] = '\0';
+#ifdef __APPLE__
+    {
+        uint32_t sz = (uint32_t)sizeof(buf);
+        if (_NSGetExecutablePath(buf, &sz) == 0) {
+            char realbuf[PATH_MAX];
+            if (realpath(buf, realbuf)) snprintf(buf, sizeof(buf), "%s", realbuf);
+        }
+    }
+#else
+    {
+        ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+        if (n > 0) buf[n] = '\0';
+    }
+#endif
+    if (!buf[0] && lm_argc > 0 && lm_argv && lm_argv[0]) {
+        char realbuf[PATH_MAX];
+        if (realpath(lm_argv[0], realbuf)) snprintf(buf, sizeof(buf), "%s", realbuf);
+        else snprintf(buf, sizeof(buf), "%s", lm_argv[0]);
+    }
+#endif
     { LmValue v = lm_null(); v.kind = 4; v.s = lm_copy_str(buf); return v; }
 }
 
-static int lm_file_exists_c(const char* p) { return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; }
+#ifndef _WIN32
+static void lm_shell_quote(LmBuf* b, const char* s) {
+    lm_buf_adds(b, "'");
+    while (*s) {
+        if (*s == '\'') lm_buf_adds(b, "'\\''");
+        else lm_buf_add(b, s, 1);
+        s++;
+    }
+    lm_buf_adds(b, "'");
+}
+#endif
 
+#ifdef _WIN32
 static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     char cpath[4096], outpath[4096], vcvars[4096], bat[4096], logp[4096], codep[4096], tdir[4096], respath[4096], objp[4096];
     char cmd[8192];
@@ -638,6 +735,7 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
             "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat",
             "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat",
             "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\VC\\Auxiliary\\Build\\vcvars64.bat",
+            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Auxiliary\\Build\\vcvars64.bat",
             "C:\\Program Files\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat",
             "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat"
         };
@@ -683,17 +781,54 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     if (respath[0]) DeleteFileA(objp);
     { LmValue res = lm_list_from(2, (LmValue[]){ lm_bool(code == 0), lm_text(logtext) }); if (logtext[0]) free(logtext); return res; }
 }
+#else
+static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
+    char logp[4096];
+    const char* cc;
+    int status = 1;
+    LmBuf cmd;
+    LmValue logv;
+    if (cpathv.kind != 4 || outv.kind != 4) lm_die("c_compile needs two paths.");
+    cc = getenv("CC");
+    if (!cc || !cc[0]) cc = "cc";
+    snprintf(logp, sizeof(logp), "%s/lumel_build_%d.log", lm_bi_temp_dir().s, (int)getpid());
+    lm_buf_init(&cmd);
+    lm_buf_adds(&cmd, cc);
+    lm_buf_adds(&cmd, " -std=c11 -O2 -o ");
+    lm_shell_quote(&cmd, outv.s);
+    lm_buf_adds(&cmd, " ");
+    lm_shell_quote(&cmd, cpathv.s);
+    lm_buf_adds(&cmd, " -lm > ");
+    lm_shell_quote(&cmd, logp);
+    lm_buf_adds(&cmd, " 2>&1");
+    status = system(cmd.d ? cmd.d : "");
+    lm_buf_free(&cmd);
+    if (status != -1 && WIFEXITED(status)) status = WEXITSTATUS(status);
+    logv = lm_file_exists_c(logp) ? lm_bi_read_path(lm_text(logp)) : lm_text("");
+    if (lm_file_exists_c(logp)) remove(logp);
+    return lm_list_from(2, (LmValue[]){ lm_bool(status == 0), logv });
+}
+#endif
 
 static LmValue lm_bi_env(LmValue namev) {
-    char buf[4096];
-    DWORD n;
     if (namev.kind != 4) lm_die("env needs a name text.");
-    n = GetEnvironmentVariableA(namev.s, buf, 4096);
-    if (n == 0 || n >= 4096) return lm_text("");
-    buf[n] = '\0';
-    return lm_text(buf);
+#ifdef _WIN32
+    {
+        char buf[4096];
+        DWORD n = GetEnvironmentVariableA(namev.s, buf, 4096);
+        if (n == 0 || n >= 4096) return lm_text("");
+        buf[n] = '\0';
+        return lm_text(buf);
+    }
+#else
+    {
+        const char* v = getenv(namev.s);
+        return lm_text(v ? v : "");
+    }
+#endif
 }
 
+#ifdef _WIN32
 static void lm_cmd_arg(LmBuf* b, const char* s) {
     lm_buf_adds(b, " \"");
     lm_buf_adds(b, s);
@@ -750,6 +885,55 @@ static LmValue lm_bi_run_tool(LmValue pv, LmValue av, LmValue inv) {
     if (errtext[0]) free(errtext);
     return r;
 }
+#else
+static LmValue lm_bi_run_tool(LmValue pv, LmValue av, LmValue inv) {
+    char scriptp[4096], outp[4096], errp[4096], codep[4096], inp[4096];
+    int id = (int)getpid(), i, code = 1;
+    FILE* f;
+    LmBuf sh;
+    LmValue outv, errv, res;
+    if (pv.kind != 4 || av.kind != 5 || inv.kind != 4) lm_die("run_tool needs a path, an args list, and input text.");
+    snprintf(scriptp, sizeof(scriptp), "%s/lumel_run_%d.sh", lm_bi_temp_dir().s, id);
+    snprintf(outp, sizeof(outp), "%s/lumel_run_%d.out", lm_bi_temp_dir().s, id);
+    snprintf(errp, sizeof(errp), "%s/lumel_run_%d.err", lm_bi_temp_dir().s, id);
+    snprintf(codep, sizeof(codep), "%s/lumel_run_%d.code", lm_bi_temp_dir().s, id);
+    snprintf(inp, sizeof(inp), "%s/lumel_run_%d.in", lm_bi_temp_dir().s, id);
+    f = fopen(scriptp, "wb");
+    if (!f) return lm_list_from(4, (LmValue[]){ lm_bool(0), lm_num(-1), lm_text(""), lm_text("I could not write the run script.") });
+    fprintf(f, "#!/bin/sh\n");
+    lm_buf_init(&sh);
+    lm_shell_quote(&sh, pv.s);
+    for (i = 0; i < av.list->len; i++) {
+        if (av.list->items[i].kind != 4) { fclose(f); lm_buf_free(&sh); lm_die("run_tool args must be text items."); }
+        lm_buf_adds(&sh, " ");
+        lm_shell_quote(&sh, av.list->items[i].s);
+    }
+    fprintf(f, "%s <", sh.d ? sh.d : "");
+    lm_buf_free(&sh);
+    if (inv.s[0]) {
+        FILE* fi = fopen(inp, "wb");
+        if (fi) { fwrite(inv.s, 1, strlen(inv.s), fi); fclose(fi); }
+        fprintf(f, "%s", inp);
+    } else {
+        fprintf(f, "/dev/null");
+    }
+    fprintf(f, " >\"%s\" 2>\"%s\"\nprintf '%%s' \"$?\" > \"%s\"\n", outp, errp, codep);
+    fclose(f);
+    chmod(scriptp, 0755);
+    {
+        LmBuf run; lm_buf_init(&run);
+        lm_buf_adds(&run, "\""); lm_buf_adds(&run, scriptp); lm_buf_adds(&run, "\" >/dev/null 2>&1");
+        system(run.d ? run.d : ""); lm_buf_free(&run);
+    }
+    f = fopen(codep, "rb");
+    if (f) { if (fscanf(f, "%d", &code) != 1) code = 1; fclose(f); }
+    outv = lm_file_exists_c(outp) ? lm_bi_read_path(lm_text(outp)) : lm_text("");
+    errv = lm_file_exists_c(errp) ? lm_bi_read_path(lm_text(errp)) : lm_text("");
+    remove(scriptp); remove(outp); remove(errp); remove(codep); remove(inp);
+    res = lm_list_from(4, (LmValue[]){ lm_bool(code == 0), lm_num((double)code), outv, errv });
+    return res;
+}
+#endif
 
 static LmValue lm_bi_abs(LmValue a) { return lm_num(fabs(lm_as_num(a))); }
 static LmValue lm_bi_sqrt(LmValue a) { return lm_num(sqrt(lm_as_num(a))); }
@@ -832,12 +1016,47 @@ static LmValue lm_bi_input(LmValue prompt) {
     if (!fgets(buf, sizeof(buf), stdin)) return lm_text("");
     { size_t n = strlen(buf); while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) buf[--n] = '\0'; return lm_text(buf); }
 }
-static LmValue lm_bi_clock_ms(void) { return lm_num((double)GetTickCount64()); }
-static LmValue lm_bi_sleep_ms(LmValue msv) { Sleep((DWORD)lm_as_num(msv)); return lm_null(); }
+static LmValue lm_bi_clock_ms(void) {
+#ifdef _WIN32
+    return lm_num((double)GetTickCount64());
+#else
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return lm_num(0);
+    return lm_num((double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0);
+#endif
+}
+static LmValue lm_bi_sleep_ms(LmValue msv) {
+#ifdef _WIN32
+    Sleep((DWORD)lm_as_num(msv));
+#else
+    struct timespec ts;
+    double ms = lm_as_num(msv);
+    if (ms < 0) ms = 0;
+    ts.tv_sec = (time_t)(ms / 1000.0);
+    ts.tv_nsec = (long)((ms - (double)ts.tv_sec * 1000.0) * 1000000.0);
+    nanosleep(&ts, NULL);
+#endif
+    return lm_null();
+}
 static LmValue lm_bi_random(void) { return lm_num((double)rand() / (double)RAND_MAX); }
 static LmValue lm_bi_copy_file(LmValue a, LmValue b) {
     if (a.kind != 4 || b.kind != 4) lm_die("copy_file needs two paths.");
+#ifdef _WIN32
     return lm_bool(CopyFileA(a.s, b.s, FALSE) != 0);
+#else
+    {
+        FILE* in = fopen(a.s, "rb");
+        FILE* out;
+        char buf[8192];
+        size_t n;
+        if (!in) return lm_bool(0);
+        out = fopen(b.s, "wb");
+        if (!out) { fclose(in); return lm_bool(0); }
+        while ((n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+        fclose(in); fclose(out);
+        return lm_bool(1);
+    }
+#endif
 }
 static LmValue lm_bi_file_size(LmValue p) {
     FILE* f; long n;
@@ -851,6 +1070,226 @@ static LmValue lm_bi_read_lines(LmValue p) {
 }
 static LmValue lm_bi_write_lines(LmValue p, LmValue list) {
     return lm_bi_write_path(p, lm_bi_join(list, lm_text("\n")));
+}
+
+// Small local web server tools. The app opens a page on this computer only.
+#ifdef _WIN32
+typedef SOCKET lm_sock_t;
+typedef int lm_socklen_t;
+#define LM_BAD_SOCK INVALID_SOCKET
+#define lm_close_sock closesocket
+#else
+typedef int lm_sock_t;
+typedef socklen_t lm_socklen_t;
+#define LM_BAD_SOCK (-1)
+#define lm_close_sock close
+#endif
+
+static int lm_lower_eq(const char* a, const char* b, size_t n) {
+    size_t i;
+    for (i = 0; i < n; i++) {
+        int ca = tolower((unsigned char)a[i]);
+        int cb = tolower((unsigned char)b[i]);
+        if (ca != cb) return 0;
+    }
+    return 1;
+}
+
+static LmValue lm_bi_http_listen(LmValue portv) {
+    int port = (int)lm_as_num(portv);
+    lm_sock_t s;
+    struct sockaddr_in addr;
+    int yes = 1;
+    if (port < 1 || port > 65535) return lm_num(-1);
+#ifdef _WIN32
+    {
+        WSADATA wsa;
+        if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return lm_num(-1);
+    }
+#endif
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s == LM_BAD_SOCK) return lm_num(-1);
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&yes, (lm_socklen_t)sizeof(yes));
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((unsigned short)port);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (bind(s, (struct sockaddr*)&addr, (lm_socklen_t)sizeof(addr)) != 0) { lm_close_sock(s); return lm_num(-1); }
+    if (listen(s, 16) != 0) { lm_close_sock(s); return lm_num(-1); }
+    return lm_num((double)(intptr_t)s);
+}
+
+static int lm_sock_send_all(lm_sock_t c, const char* data, size_t len) {
+    size_t sent = 0;
+    while (sent < len) {
+        int n = (int)send(c, data + sent, (int)(len - sent), 0);
+        if (n <= 0) return 0;
+        sent += (size_t)n;
+    }
+    return 1;
+}
+
+static LmValue lm_bi_http_accept(LmValue serverv) {
+    lm_sock_t s = (lm_sock_t)(intptr_t)lm_as_num(serverv);
+    lm_sock_t c;
+    char req[16384];
+    char* headers;
+    size_t got = 0, header_end = 0;
+    char method[16], target[4096], path[4096], query[4096], body[65537];
+    size_t clen = 0, body_have = 0, total_needed = 0;
+    char* line_end;
+    char* p;
+    char* q;
+    method[0] = target[0] = path[0] = query[0] = body[0] = '\0';
+    c = accept(s, NULL, NULL);
+    if (c == LM_BAD_SOCK) return lm_list_from(5, (LmValue[]){ lm_num(-1), lm_text(""), lm_text(""), lm_text(""), lm_text("") });
+    while (got < sizeof(req) - 1) {
+        int n = (int)recv(c, req + got, (int)(sizeof(req) - 1 - got), 0);
+        if (n <= 0) break;
+        got += (size_t)n;
+        req[got] = '\0';
+        p = strstr(req, "\r\n\r\n");
+        if (p) { header_end = (size_t)(p - req) + 4; break; }
+        p = strstr(req, "\n\n");
+        if (p) { header_end = (size_t)(p - req) + 2; break; }
+    }
+    if (header_end == 0) {
+        lm_close_sock(c);
+        return lm_list_from(5, (LmValue[]){ lm_num(-1), lm_text(""), lm_text(""), lm_text(""), lm_text("") });
+    }
+    line_end = strstr(req, "\r\n");
+    if (!line_end) line_end = strchr(req, '\n');
+    if (line_end) *line_end = '\0';
+    if (sscanf(req, "%15s %4095s", method, target) < 1) {
+        lm_close_sock(c);
+        return lm_list_from(5, (LmValue[]){ lm_num(-1), lm_text(""), lm_text(""), lm_text(""), lm_text("") });
+    }
+    if (line_end) *line_end = (line_end[1] == '\n' && line_end > req && line_end[-1] == '\r') ? '\r' : '\n';
+    headers = req;
+    p = strchr(headers, '\n');
+    while (p) {
+        p++;
+        if (strncmp(p, "Content-Length:", 15) == 0 || lm_lower_eq(p, "content-length:", 15)) {
+            clen = (size_t)strtoul(p + 15, NULL, 10);
+            break;
+        }
+        q = strchr(p, '\n');
+        if (!q) break;
+        p = q;
+    }
+    if (clen > sizeof(body) - 1) clen = sizeof(body) - 1;
+    body_have = got > header_end ? got - header_end : 0;
+    if (body_have > clen) body_have = clen;
+    if (body_have > 0) memcpy(body, req + header_end, body_have);
+    total_needed = header_end + clen;
+    (void)total_needed;
+    while (body_have < clen && got < header_end + clen) {
+        int n = (int)recv(c, body + body_have, (int)(clen - body_have), 0);
+        if (n <= 0) break;
+        body_have += (size_t)n;
+    }
+    body[body_have] = '\0';
+    q = strchr(target, '?');
+    if (q) {
+        size_t plen = (size_t)(q - target);
+        if (plen >= sizeof(path)) plen = sizeof(path) - 1;
+        memcpy(path, target, plen);
+        path[plen] = '\0';
+        snprintf(query, sizeof(query), "%s", q + 1);
+    } else {
+        snprintf(path, sizeof(path), "%s", target);
+    }
+    return lm_list_from(5, (LmValue[]){ lm_num((double)(intptr_t)c), lm_text(method), lm_text(path), lm_text(query), lm_text(body) });
+}
+
+static const char* lm_status_text(int code) {
+    if (code == 200) return "OK";
+    if (code == 201) return "Created";
+    if (code == 303) return "See Other";
+    if (code == 400) return "Bad Request";
+    if (code == 404) return "Not Found";
+    if (code == 405) return "Method Not Allowed";
+    return "OK";
+}
+
+static LmValue lm_bi_http_respond(LmValue clientv, LmValue statusv, LmValue typev, LmValue bodyv) {
+    lm_sock_t c = (lm_sock_t)(intptr_t)lm_as_num(clientv);
+    int code = (int)lm_as_num(statusv);
+    const char* type = typev.kind == 4 && typev.s[0] ? typev.s : "text/html; charset=utf-8";
+    const char* body = bodyv.kind == 4 && bodyv.s ? bodyv.s : "";
+    size_t blen = strlen(body);
+    LmBuf b;
+    char head[1024];
+    snprintf(head, sizeof(head), "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nContent-Length: %lu\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", code, lm_status_text(code), type, (unsigned long)blen);
+    lm_buf_init(&b);
+    lm_buf_adds(&b, head);
+    lm_buf_add(&b, body, blen);
+    lm_sock_send_all(c, b.d ? b.d : "", b.len);
+    lm_buf_free(&b);
+    lm_close_sock(c);
+    return lm_null();
+}
+
+static LmValue lm_bi_http_redirect(LmValue clientv, LmValue locv) {
+    lm_sock_t c = (lm_sock_t)(intptr_t)lm_as_num(clientv);
+    const char* loc = locv.kind == 4 && locv.s ? locv.s : "/";
+    char head[8192];
+    snprintf(head, sizeof(head), "HTTP/1.1 303 See Other\r\nLocation: %s\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n", loc);
+    lm_sock_send_all(c, head, strlen(head));
+    lm_close_sock(c);
+    return lm_null();
+}
+
+static LmValue lm_bi_open_url(LmValue urlv) {
+    if (urlv.kind != 4) lm_die("open_url needs a text address.");
+#ifdef _WIN32
+    {
+        HINSTANCE h = ShellExecuteA(NULL, "open", urlv.s, NULL, NULL, SW_SHOWNORMAL);
+        return lm_bool((INT_PTR)h > 32);
+    }
+#else
+    {
+        pid_t pid = fork();
+        if (pid == 0) {
+#ifdef __APPLE__
+            execlp("open", "open", urlv.s, (char*)NULL);
+#else
+            execlp("xdg-open", "xdg-open", urlv.s, (char*)NULL);
+#endif
+            _exit(127);
+        }
+        if (pid < 0) return lm_bool(0);
+        { int st; waitpid(pid, &st, 0); }
+        return lm_bool(1);
+    }
+#endif
+}
+
+static int lm_hexval(int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static LmValue lm_bi_url_decode(LmValue sv) {
+    size_t n, i = 0, j = 0;
+    char* out;
+    if (sv.kind != 4) lm_die("url_decode needs text.");
+    n = strlen(sv.s);
+    out = (char*)malloc(n + 1);
+    if (!out) lm_die("lumel ran out of memory.");
+    while (i < n) {
+        if (sv.s[i] == '+') { out[j++] = ' '; i++; }
+        else if (sv.s[i] == '%' && i + 2 < n) {
+            int hi = lm_hexval((unsigned char)sv.s[i + 1]);
+            int lo = lm_hexval((unsigned char)sv.s[i + 2]);
+            if (hi >= 0 && lo >= 0) { out[j++] = (char)(hi * 16 + lo); i += 3; }
+            else { out[j++] = sv.s[i++]; }
+        } else { out[j++] = sv.s[i++]; }
+    }
+    out[j] = '\0';
+    { LmValue r = lm_text(out); free(out); return r; }
 }
 
 static LmValue lm_bi_min(LmValue a, LmValue b) { double x = lm_as_num(a), y = lm_as_num(b); return lm_num(x < y ? x : y); }

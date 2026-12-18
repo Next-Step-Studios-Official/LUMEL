@@ -1,6 +1,8 @@
 # lumel
 
-lumel is a scripting and programming language by Next Step Studios. It compiles `.lml` files to native Windows programs.
+lumel is a scripting and programming language by Next Step Studios. It compiles `.lml` files to native programs for Windows, Linux and macOS.
+
+Lumel Learn is a full offline course app written in Lumel: https://github.com/Next-Step-Studios-Official/lumel/releases (release 1.0.0) and source at https://github.com/Next-Step-Studios-Official/lumel-learn.
 
 Everything needed to install and use lumel is in one lowercase file: `bin/lumel.exe`. The setup wizard, compiler, runtime, 15 standard library modules, terms of service and a Unicode 16 database are all inside that file. The exe also has the Lumel icon and Windows file properties: product name, version 1.3.0.0, company and copyright.
 
@@ -67,7 +69,7 @@ bin\lumel.exe verify
 
 `lumel verify` computes each hash again and compares it with the build-time manifest stored in the exe. It prints `ok` for each part and fails if any part does not match.
 
-The embedded audit found no unused library modules, no unused runtime functions, no unused compiler tasks or globals, and no mismatch between the 69 built-in calls in the compiler, seed and runtime. The Unicode database is 15,438,447 bytes and 294,579 records; it powers `lumel unicode info` and `lumel unicode search`, and compiled programs do not include it.
+The embedded audit found no unused library modules, no unused runtime functions, no unused compiler tasks or globals, and no mismatch between the 75 built-in calls in the compiler, seed and runtime. The Unicode database is 15,438,447 bytes and 294,579 records; it powers `lumel unicode info` and `lumel unicode search`, and compiled programs do not include it.
 
 `lumel verify` proves that the embedded parts match the manifest inside this file. A rebuild makes both again, so `lumel verify` does not prove who built the file. To check provenance, rebuild from source or compare the exe SHA-256 with a trusted copy.
 
@@ -130,13 +132,26 @@ bin\lumel.exe unicode search snowflake
 rebuild.bat
 ```
 
-The build uses MSVC. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place.
+On Linux or macOS, use the POSIX build path:
+
+```sh
+sh tools/build_unix.sh
+```
+
+This needs a C compiler (`cc`, `gcc` or `clang`) and produces `bin/lumel` for that system.
+The Windows build uses MSVC. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place.
 
 The build compiles a small C seed, compiles the Windows icon and version resource with `rc.exe`, embeds the runtime, library, terms, Unicode data and a SHA-256 manifest, builds the compiler, and then builds the compiler again with itself. The final output is `bin/lumel.exe`. A temporary `build_tmp` folder is removed at the end. `assets/lumel.ico`, `assets/lumel-256.png` and `assets/lumel.svg` hold the icon; `tools/make_icon.py` rebuilds them. `windows/lumel.rc` holds the icon and version resource.
 
 The executable is over 16 MB because it carries real data and code. It has no padding. `lumel contents` shows where the bytes go, and `lumel verify` checks the embedded parts against their hashes.
 
-Building a program with `lumel build` needs MSVC on the machine. `lumel version`, `lumel modules`, `lumel check`, `lumel terms` and `lumel unicode` work without it.
+Building a program with `lumel build` needs MSVC on Windows, or a C compiler on Linux and macOS. `lumel version`, `lumel modules`, `lumel check`, `lumel terms` and `lumel unicode` work without a C compiler. Use `lumel build file.lml -o app.exe --gui` on Windows to build an app without a console window.
+
+## New in 1.3.0
+
+- Screen tools: `http_listen`, `http_accept`, `http_respond`, `http_redirect`, `open_url`, `url_decode`. A Lumel program can now serve a local web app and open it in the browser.
+- `--gui` build flag for Windows apps with no console window.
+- Linux and macOS build support through `tools/build_unix.sh`.
 
 ## Status
 

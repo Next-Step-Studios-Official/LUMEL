@@ -1,6 +1,6 @@
 # lumel 1.3.0
 
-lumel is a scripting and programming language. It compiles `.lml` files to Windows programs.
+lumel is a scripting and programming language. It compiles `.lml` files to native programs on Windows, Linux and macOS.
 The compiler, standard library, setup wizard and terms are written in `.lml` or plain text.
 The seed compiler and runtime are small plain C files.
 
@@ -64,6 +64,7 @@ lumel help
 lumel modules
 lumel check file.lml
 lumel build file.lml -o out.exe
+lumel build file.lml -o out.exe --gui
 lumel contents
 lumel verify
 lumel unicode info U+1F600
@@ -82,7 +83,7 @@ It shows the live size, line or record count and SHA-256 hash of each part.
 The manifest is generated at build time by `tools/embed.lml`, so a part cannot change without `lumel verify` reporting it.
 
 The embedded audit found no unused library modules, no unused runtime functions, and no unused compiler tasks or globals.
-All 69 built-in calls match across the compiler, the C seed and the runtime.
+All 75 built-in calls match across the compiler, the C seed and the runtime.
 `lumel verify` proves that the embedded parts match the manifest inside this file; it does not prove who built the file, because a rebuild makes both again. Rebuild from source or compare the exe SHA-256 with a trusted copy to check provenance.
 The Unicode database is 15,438,447 bytes; it powers `lumel unicode` and is not copied into compiled programs.
 
@@ -128,7 +129,9 @@ Or from `cmd.exe`:
 rebuild.bat
 ```
 
-The build uses a temporary `build_tmp` folder and removes it at the end. It does this:
+On Linux or macOS, build the compiler with `sh tools/build_unix.sh` (needs `cc`, `gcc` or `clang`). The result is `bin/lumel`.
+
+The Windows build uses a temporary `build_tmp` folder and removes it at the end. It does this:
 
 1. `build_seed.bat` builds the plain-C seed in `build_tmp`, then compiles `windows/lumel.rc` with `rc.exe` to embed the icon and version details.
 2. `tools/embed.lml` turns `runtime/runtime_core.h`, `stdlib/*.lml`, `TERMS_OF_SERVICE.md` and `data/unicode_db.txt` into `compiler/embedded.lml`, with SHA-256 hashes in `g_manifest`.
@@ -192,6 +195,9 @@ File and path: `read_path`, `write_path`, `file_exists`, `remove_file`, `make_di
 
 Time and system: `clock_ms`, `sleep_ms`, `env`, `run_tool`, `c_compile`.
 
+Screen: `http_listen`, `http_accept`, `http_respond`, `http_redirect`, `open_url`, `url_decode`.
+Use these to serve a small app on `127.0.0.1` and open it in the browser. `http_accept` returns `[client, method, path, query, body]`; `http_respond` sends status, type and body; `http_redirect` sends a redirect; `open_url` opens a link in the default browser; `url_decode` decodes form text.
+
 ## Language features
 
 - Values: numbers, text, true/false, nothing, lists, records.
@@ -199,7 +205,7 @@ Time and system: `clock_ms`, `sleep_ms`, `env`, `run_tool`, `c_compile`.
 - Expressions: arithmetic, comparisons, `and`, `or`, `not`, list and record literals, field access, indexing.
 - Tasks: named tasks with arguments and `return`.
 - Modules: built-in modules and user `.lml` modules.
-- Output: native Windows x64 programs through MSVC.
+- Output: native programs for Windows x64 through MSVC, and for Linux and macOS through a POSIX C compiler. On Windows, `--gui` builds an app without a console window. The one-file lowercase `bin/lumel.exe` layout is kept for Windows; POSIX builds use `bin/lumel`.
 
 ## Tests
 
@@ -208,8 +214,8 @@ sorting, imports, duplicate imports, transitive imports, user modules, all 15 mo
 
 ## Limits
 
-- Windows x64 only for now.
-- `lumel build` needs MSVC on the machine. It finds `vcvars64.bat` through the Visual Studio path or `LUMEL_VCVARS`.
+- Windows x64, Linux x64 and macOS (Intel and Apple Silicon) are supported. Compiled programs run on the system that built them.
+- On Windows, `lumel build` needs MSVC. It finds `vcvars64.bat` through the Visual Studio path or `LUMEL_VCVARS`. On Linux and macOS, `lumel build` needs `cc`, `gcc` or `clang`.
 - `lumel version`, `lumel modules`, `lumel check`, `lumel terms`, `lumel unicode` and the setup wizard work without MSVC.
 - lumel is still growing. It does not yet match every feature of Rust or C++.
 - The binary is over 16 MB because it contains real code and the Unicode 16 database. It is not padded.

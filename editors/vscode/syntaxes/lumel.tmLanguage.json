@@ -74,7 +74,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.lumel",
-          "match": "\\b(say|err|exit|text|sha256|number|type|count|text_at|text_find|text_part|args|exe_path|env|run_tool|input|abs|sqrt|power|ceil|floor|round|min|max|sin|cos|tan|log|exp|random|split|join|trim|lower|upper|starts_with|ends_with|contains|replace|reverse|slice|find|append|remove|sort|index|put|get|has|drop|keys|read_path|write_path|file_exists|remove_file|make_dir|list_dir|path_join|file_name|dir_name|temp_dir|temp_path|copy_file|file_size|read_lines|write_lines|clock_ms|sleep_ms|c_compile)\\b"
+          "match": "\\b(say|err|exit|text|sha256|number|type|count|text_at|text_find|text_part|args|exe_path|env|run_tool|input|abs|sqrt|power|ceil|floor|round|min|max|sin|cos|tan|log|exp|random|split|join|trim|lower|upper|starts_with|ends_with|contains|replace|reverse|slice|find|append|remove|sort|index|put|get|has|drop|keys|read_path|write_path|file_exists|remove_file|make_dir|list_dir|path_join|file_name|dir_name|temp_dir|temp_path|copy_file|file_size|read_lines|write_lines|clock_ms|sleep_ms|c_compile|http_listen|http_accept|http_respond|http_redirect|open_url|url_decode)\\b"
         }
       ]
     },

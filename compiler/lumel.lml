@@ -19,6 +19,7 @@ make g_out_file = "a.exe"
 make g_ai = 3
 make g_okb = false
 make g_mods = []
+make g_gui = false
 
 task tk(p) {
     if p > count(g_toks) {
@@ -75,7 +76,7 @@ task add_uniq(lst, s) {
 }
 
 task is_builtin(name) {
-    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "sha256" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" or name == "text_at" or name == "text_find" or name == "text_part" {
+    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "sha256" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" or name == "text_at" or name == "text_find" or name == "text_part" or name == "http_listen" or name == "http_accept" or name == "http_respond" or name == "http_redirect" or name == "open_url" or name == "url_decode" {
         return true
     }
     return false
@@ -742,7 +743,7 @@ task load_source(src_path) {
     return load_text(read_path(src_path), dir_name(src_path))
 }
 
-task build_file(src_path, out_path, do_build) {
+task build_file(src_path, out_path, do_build, gui) {
     set g_mods = []
     make source = load_source(src_path)
     lx_lex(source)
@@ -752,7 +753,11 @@ task build_file(src_path, out_path, do_build) {
     }
     make rt = join(g_rt_lines, "\n")
     make cpath = temp_path("lumel_gen.c")
-    write_path(cpath, rt + "\n" + code)
+    make prefix = ""
+    if gui {
+        set prefix = "#ifdef _WIN32\n#pragma comment(linker, \"/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup\")\n#endif\n"
+    }
+    write_path(cpath, prefix + rt + "\n" + code)
     make cr = c_compile(cpath, out_path)
     remove_file(cpath)
     if not cr[1] {
@@ -769,7 +774,7 @@ task build_file(src_path, out_path, do_build) {
 task mn_help() {
     say("lumel 1.3.0")
     say("Use: lumel                        start the setup wizard")
-    say("     lumel build file.lml -o out.exe")
+    say("     lumel build file.lml -o out.exe [--gui]")
     say("     lumel check file.lml")
     say("     lumel install [--dry-run] [--yes] [--no-path] [--no-link] [--dir path]")
     say("     lumel uninstall [--yes] [--dir path]")
@@ -1351,7 +1356,7 @@ if g_cmd == "check" {
         err("lumel: give me a .lml file to check.")
         exit(1)
     }
-    set g_okc = build_file(g_args[2], "a.exe", false)
+    set g_okc = build_file(g_args[2], "a.exe", false, false)
     if g_okc {
         say("ok")
     }
@@ -1365,14 +1370,18 @@ if g_cmd == "build" {
     set g_in_file = g_args[2]
     set g_out_file = "a.exe"
     set g_ai = 3
+    set g_gui = false
     while g_ai <= count(g_args) {
         if g_args[g_ai] == "-o" and g_ai + 1 <= count(g_args) {
             set g_out_file = g_args[g_ai + 1]
             set g_ai = g_ai + 1
         }
+        if g_args[g_ai] == "--gui" {
+            set g_gui = true
+        }
         set g_ai = g_ai + 1
     }
-    set g_okb = build_file(g_in_file, g_out_file, true)
+    set g_okb = build_file(g_in_file, g_out_file, true, g_gui)
     if not g_okb {
         exit(1)
     }
