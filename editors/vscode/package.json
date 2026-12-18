@@ -1,0 +1,118 @@
+{
+  "name": "lumel",
+  "displayName": "Lumel",
+  "description": "Lumel language support: syntax colors, snippets, error checks and Build and Run for .lml files.",
+  "publisher": "lumel",
+  "version": "1.3.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "icon": "icons/icon.png",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:lumel",
+    "onCommand:lumel.run",
+    "onCommand:lumel.check",
+    "onCommand:lumel.chooseCompiler"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "lumel",
+        "aliases": [
+          "Lumel",
+          "lml"
+        ],
+        "extensions": [
+          ".lml"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/lumel.png",
+          "dark": "./icons/lumel.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lumel",
+        "scopeName": "source.lumel",
+        "path": "./syntaxes/lumel.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "lumel",
+        "path": "./snippets/lumel.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lumel.run",
+        "title": "Build and Run File",
+        "category": "Lumel",
+        "icon": "$(play)"
+      },
+      {
+        "command": "lumel.check",
+        "title": "Check File",
+        "category": "Lumel",
+        "icon": "$(check)"
+      },
+      {
+        "command": "lumel.chooseCompiler",
+        "title": "Choose lumel.exe",
+        "category": "Lumel"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "lumel.run",
+          "when": "resourceExtname == .lml",
+          "group": "navigation@100"
+        },
+        {
+          "command": "lumel.check",
+          "when": "resourceExtname == .lml",
+          "group": "navigation@101"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "lumel.run",
+          "when": "resourceExtname == .lml",
+          "group": "navigation@100"
+        },
+        {
+          "command": "lumel.check",
+          "when": "resourceExtname == .lml",
+          "group": "navigation@101"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Lumel",
+      "properties": {
+        "lumel.compilerPath": {
+          "type": "string",
+          "default": "",
+          "description": "Full path to lumel.exe. Leave empty to find bin/lumel.exe in the open folder, %USERPROFILE%\\.lumel\\bin\\lumel.exe or lumel on PATH. You can use ${workspaceFolder} in the path."
+        },
+        "lumel.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check the .lml file and show mistakes after you save it."
+        }
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Next-Step-Studios-Official/lumel.git"
+  }
+}

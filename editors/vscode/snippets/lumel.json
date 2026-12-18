@@ -1,0 +1,84 @@
+{
+  "Hello world": {
+    "prefix": "hello",
+    "body": [
+      "say(\"Hello, world!\")"
+    ],
+    "description": "Print a hello message."
+  },
+  "Task": {
+    "prefix": "task",
+    "body": [
+      "task ${1:name}(${2:args}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Define a task."
+  },
+  "If": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "If block."
+  },
+  "If else": {
+    "prefix": "ifelse",
+    "body": [
+      "if ${1:condition} {",
+      "\t${2:}",
+      "} else {",
+      "\t$0",
+      "}"
+    ],
+    "description": "If and else block."
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "While loop."
+  },
+  "For each loop": {
+    "prefix": "foreach",
+    "body": [
+      "for each ${1:item} in ${2:items} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Loop over a list."
+  },
+  "Make value": {
+    "prefix": "make",
+    "body": [
+      "make ${1:name} = ${2:value}"
+    ],
+    "description": "Declare a value."
+  },
+  "Record": {
+    "prefix": "record",
+    "body": [
+      "make ${1:name} = { ${2:key}: ${3:value} }"
+    ],
+    "description": "Make a record."
+  },
+  "Import module": {
+    "prefix": "import",
+    "body": [
+      "import \"${1:math}\""
+    ],
+    "description": "Import a standard library module."
+  },
+  "Read text file": {
+    "prefix": "readfile",
+    "body": [
+      "make ${1:text} = read_path(\"${2:path}\")"
+    ],
+    "description": "Read a text file."
+  }
+}

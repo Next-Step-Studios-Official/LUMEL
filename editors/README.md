@@ -1,0 +1,8 @@
+# Lumel editor support
+
+- `vscode/` holds the Lumel extension for VS Code, RS Code and other VS Code-compatible editors.
+- `vscode/lumel-1.3.0.vsix` is the ready-to-install package.
+
+Install steps for VS Code and RS Code are in `vscode/README.md`.
+
+The extension gives `.lml` files syntax colors, snippets, error checks and a Build and Run command.

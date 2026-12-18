@@ -1,0 +1,124 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Lumel",
+  "scopeName": "source.lumel",
+  "fileTypes": ["lml"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#import" },
+    { "include": "#task-definition" },
+    { "include": "#keywords" },
+    { "include": "#builtins" },
+    { "include": "#constants" },
+    { "include": "#numbers" },
+    { "include": "#functions" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.lumel",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.lumel",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.lumel",
+              "match": "\\\\[\\\"\\\\nrt]"
+            }
+          ]
+        }
+      ]
+    },
+    "import": {
+      "patterns": [
+        {
+          "match": "^\\s*(import)\\s+(\"[^\"]*\")",
+          "captures": {
+            "1": { "name": "keyword.control.import.lumel" },
+            "2": { "name": "string.quoted.double.lumel" }
+          }
+        }
+      ]
+    },
+    "task-definition": {
+      "patterns": [
+        {
+          "match": "\\b(task)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.task.lumel" },
+            "2": { "name": "entity.name.function.lumel" }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.lumel",
+          "match": "\\b(make|set|if|else|while|for|each|in|return|and|or|not)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.lumel",
+          "match": "\\b(say|err|exit|text|sha256|number|type|count|text_at|text_find|text_part|args|exe_path|env|run_tool|input|abs|sqrt|power|ceil|floor|round|min|max|sin|cos|tan|log|exp|random|split|join|trim|lower|upper|starts_with|ends_with|contains|replace|reverse|slice|find|append|remove|sort|index|put|get|has|drop|keys|read_path|write_path|file_exists|remove_file|make_dir|list_dir|path_join|file_name|dir_name|temp_dir|temp_path|copy_file|file_size|read_lines|write_lines|clock_ms|sleep_ms|c_compile)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.lumel",
+          "match": "\\b(true|false|nothing)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.lumel",
+          "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "entity.name.function.lumel" }
+          }
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.lumel",
+          "match": "==|!=|<=|>=|[+\\-*/%=<>]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.lumel",
+          "match": "[{}()\\[\\],:;.]"
+        }
+      ]
+    }
+  }
+}

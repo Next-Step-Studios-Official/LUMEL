@@ -71,6 +71,32 @@ The embedded audit found no unused library modules, no unused runtime functions,
 
 `lumel verify` proves that the embedded parts match the manifest inside this file. A rebuild makes both again, so `lumel verify` does not prove who built the file. To check provenance, rebuild from source or compare the exe SHA-256 with a trusted copy.
 
+## Use in VS Code and RS Code
+
+The extension is in `editors/vscode/`. The ready-to-install package is `editors/vscode/lumel-1.3.0.vsix`.
+
+1. Open the Extensions view (`Ctrl+Shift+X`) in VS Code or RS Code.
+2. Select the `...` menu and select **Install from VSIX...**.
+3. Choose `editors/vscode/lumel-1.3.0.vsix` and reload the window if asked.
+
+You can also install from a terminal:
+
+```bat
+code --install-extension editors\vscode\lumel-1.3.0.vsix
+```
+
+For RS Code, use its CLI:
+
+```bat
+"%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension editors\vscode\lumel-1.3.0.vsix
+```
+
+After install, open any `.lml` file. You get syntax colors, the Lumel file icon, snippets, red squiggles for errors, and a play button on the tab bar. **Lumel: Build and Run File** builds the file and runs it in a terminal, so `input(...)` works. **Lumel: Check File** checks it without running.
+
+Set `lumel.compilerPath` in Settings, or run **Lumel: Choose lumel.exe**, to point the extension at `lumel.exe`. If the setting is empty, the extension finds `bin\lumel.exe` in the open folder, `%USERPROFILE%\.lumel\bin\lumel.exe`, or `lumel.exe` on PATH. The extension has no npm dependencies. See [editors/vscode/README.md](editors/vscode/README.md) for full steps.
+
+Other editors can use the TextMate grammar in `editors/vscode/syntaxes/lumel.tmLanguage.json` and the snippets in `editors/vscode/snippets/lumel.json`.
+
 ## Standard library
 
 The standard library is written in lumel and stored inside `lumel.exe`.

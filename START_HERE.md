@@ -86,6 +86,34 @@ All 69 built-in calls match across the compiler, the C seed and the runtime.
 `lumel verify` proves that the embedded parts match the manifest inside this file; it does not prove who built the file, because a rebuild makes both again. Rebuild from source or compare the exe SHA-256 with a trusted copy to check provenance.
 The Unicode database is 15,438,447 bytes; it powers `lumel unicode` and is not copied into compiled programs.
 
+## Use in VS Code and RS Code
+
+The extension is in `editors/vscode/`. The ready-to-install package is `editors/vscode/lumel-1.3.0.vsix`.
+
+1. Open the Extensions view (`Ctrl+Shift+X`).
+2. Select the `...` menu and select **Install from VSIX...**.
+3. Choose `editors/vscode/lumel-1.3.0.vsix` and reload the window if asked.
+
+Terminal install for VS Code:
+
+```bat
+code --install-extension editors\vscode\lumel-1.3.0.vsix
+```
+
+Terminal install for RS Code:
+
+```bat
+"%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension editors\vscode\lumel-1.3.0.vsix
+```
+
+Open any `.lml` file. The extension gives syntax colors, the Lumel file icon, snippets, error squiggles on save, and a play button on the tab bar.
+**Lumel: Build and Run File** builds the file and runs it in a terminal so `input(...)` works.
+**Lumel: Check File** checks without running.
+
+Set `lumel.compilerPath` in Settings, or run **Lumel: Choose lumel.exe**, to point the extension at `lumel.exe`.
+If the setting is empty, the extension looks for `bin\lumel.exe` in the open folder, `%USERPROFILE%\.lumel\bin\lumel.exe` and `lumel.exe` on PATH.
+`editors/vscode/syntaxes/lumel.tmLanguage.json` and `editors/vscode/snippets/lumel.json` can also be used by other editors.
+
 ## Rebuild from zero
 
 From `D:\lumel` in Git Bash:
