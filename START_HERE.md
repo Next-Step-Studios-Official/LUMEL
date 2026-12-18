@@ -83,7 +83,9 @@ Modules in this version:
 - `random` - random_int, random_bool, choice.
 
 Repeated imports are loaded once. A module may import other modules.
-Imports come from the library inside `lumel.exe`, not from files beside it.
+`import "name"` checks the library inside `lumel.exe` first. If there is no built-in module with that
+name, it loads `name.lml` from the folder that holds the source file. A user module can import
+built-in modules and other user modules from its own folder.
 
 ## Built-in calls
 
@@ -110,12 +112,13 @@ Time and system: `clock_ms`, `sleep_ms`, `env`, `run_tool`, `c_compile`.
 
 ## Tests
 
-`tests/01_hello.lml` to `tests/10_more_library.lml` cover the core language, built-in calls, records,
-sorting, imports, duplicate imports, transitive imports and all 15 modules.
+`tests/01_hello.lml` to `tests/11_user_module.lml` cover the core language, built-in calls, records,
+sorting, imports, duplicate imports, transitive imports, user modules and all 15 modules.
 
 ## Limits
 
 - Windows x64 only for now.
-- The C build step finds MSVC through the Visual Studio path or `LUMEL_VCVARS`.
+- `lumel build` needs MSVC on the machine. It finds `vcvars64.bat` through the Visual Studio path or `LUMEL_VCVARS`.
+- `lumel version`, `lumel modules` and `lumel check` work without MSVC.
 - lumel is still growing. It does not yet match every feature of Rust or C++.
 - The binary is about 460 KB because it contains real code and library text. It is not padded.

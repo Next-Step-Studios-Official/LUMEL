@@ -709,7 +709,7 @@ task parse_program() {
     return join(g_code, "\n")
 }
 
-task load_text(s) {
+task load_text(s, base_dir) {
     make lines = split(s, "\n")
     make out = []
     for each line in lines {
@@ -720,12 +720,19 @@ task load_text(s) {
                 make mod = parts[2]
                 if find(g_mods, mod) == 0 {
                     make idx = find(g_lib_names, mod)
-                    if idx == 0 {
-                        err("lumel: the built-in library has no module '" + mod + "'.")
-                        exit(1)
+                    if idx != 0 {
+                        set g_mods = append(g_mods, mod)
+                        set out = append(out, load_text(join(g_lib_lines[idx], "\n"), base_dir))
+                    } else {
+                        make mp = path_join(base_dir, mod + ".lml")
+                        if file_exists(mp) {
+                            set g_mods = append(g_mods, mod)
+                            set out = append(out, load_text(read_path(mp), dir_name(mp)))
+                        } else {
+                            err("lumel: I could not find the module '" + mod + "' inside lumel.exe or at " + mp + ".")
+                            exit(1)
+                        }
                     }
-                    set g_mods = append(g_mods, mod)
-                    set out = append(out, load_text(join(g_lib_lines[idx], "\n")))
                 }
             } else {
                 set out = append(out, line)
@@ -737,10 +744,10 @@ task load_text(s) {
     return join(out, "\n")
 }
 
-# Imports come from the library inside lumel.exe.
-# Each module is loaded once, in order. Modules may import other modules.
+# Imports come from the library inside lumel.exe first, then from a .lml file
+# beside the source file. Each module is loaded once, in order.
 task load_source(src_path) {
-    return load_text(read_path(src_path))
+    return load_text(read_path(src_path), dir_name(src_path))
 }
 
 task build_file(src_path, out_path, do_build) {

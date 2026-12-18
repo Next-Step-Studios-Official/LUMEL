@@ -1,0 +1,9 @@
+# A user module placed beside a program that imports it.
+
+task double_it(x) {
+    return x * 2
+}
+
+task greet(name) {
+    return "Hello, " + name + "!"
+}

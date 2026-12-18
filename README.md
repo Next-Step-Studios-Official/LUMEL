@@ -39,6 +39,10 @@ say(json_encode({ name: "Ada", nums: [1, 2] }))
 
 Modules: `math`, `list`, `text`, `record`, `stats`, `sorting`, `set`, `matrix`, `datetime`, `geometry`, `paths`, `json`, `file`, `time`, `random`.
 
+`import "name"` checks the built-in library first. If no built-in module has that name, it loads `name.lml` from the folder that holds the source file.
+
+Building a program needs MSVC on the machine. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place. `lumel version`, `lumel modules` and `lumel check` work without MSVC.
+
 ## Build from source
 
 ```bat

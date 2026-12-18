@@ -1,0 +1,6 @@
+import "usermod"
+import "math"
+
+say(double_it(21))
+say(greet("Ada"))
+say(clamp(12, 0, 10))

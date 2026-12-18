@@ -3,3 +3,4 @@ target/
 *.obj
 *.exe
 !bin/lumel.exe
+compiler/embedded.lml
