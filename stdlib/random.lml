@@ -1,0 +1,16 @@
+# stdlib/random.lml - random helpers. Use: import "random"
+
+task random_int(lo, hi) {
+    return floor(random() * (hi - lo + 1)) + lo
+}
+
+task random_bool() {
+    return random() < 0.5
+}
+
+task choice(xs) {
+    if count(xs) == 0 {
+        return nothing
+    }
+    return xs[random_int(1, count(xs))]
+}

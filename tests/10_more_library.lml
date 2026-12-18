@@ -1,0 +1,42 @@
+import "math"
+import "list"
+import "text"
+import "record"
+import "stats"
+import "sorting"
+import "set"
+import "matrix"
+import "datetime"
+import "geometry"
+import "paths"
+import "random"
+import "time"
+
+say(is_prime(29))
+say(factorial(5))
+say(fibonacci(10))
+say(lcm(6, 8))
+say(join(merge_sort([5, 1, 4, 2, 3]), ","))
+say(binary_search([1, 2, 4, 8], 4))
+say(join(rotate_list([1, 2, 3, 4], 1), ","))
+say(join(chunk_list([1, 2, 3, 4, 5], 2)[3], ","))
+say(join(set_difference([1, 2, 3], [2]), ","))
+say(join(matrix_add([[1, 2], [3, 4]], [[5, 6], [7, 8]])[2], ","))
+say(join(matrix_transpose([[1, 2, 3], [4, 5, 6]])[2], ","))
+say(day_of_year(2024, 3, 1))
+say(days_in_month(2023, 2))
+say(round(circle_area(2) * 100) / 100)
+say(round(distance(0, 0, 3, 4)))
+say(title_case("hello wide world"))
+say(pad_left("7", 3, "0"))
+say(is_digits("12345"))
+say(record_pairs({ a: 1 })[1].value)
+say(path_extension("note.tar.lml"))
+say(path_stem("note.tar.lml"))
+say(path_without_ext("note.tar.lml"))
+say(path_is_absolute("C:/work/file.lml"))
+say(has_all({ a: 1, b: 2 }, ["a", "b"]))
+say(round(std_dev([2, 4, 4, 4, 5, 5, 7, 9]) * 100) / 100)
+make r = random_int(3, 3)
+say(r)
+say(choice([42]))

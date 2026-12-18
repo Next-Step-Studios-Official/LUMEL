@@ -1,0 +1,37 @@
+# stdlib/json.lml - JSON text encoder. Use: import "json"
+
+task json_text(s) {
+    make a = replace(s, "\\", "\\\\")
+    set a = replace(a, "\"", "\\\"")
+    set a = replace(a, "\n", "\\n")
+    set a = replace(a, "\t", "\\t")
+    set a = replace(a, "\r", "\\r")
+    return a
+}
+
+task json_encode(v) {
+    make t = type(v)
+    if t == "text" {
+        return "\"" + json_text(v) + "\""
+    }
+    if t == "nothing" {
+        return "null"
+    }
+    if t == "list" {
+        make parts = []
+        for each x in v {
+            set parts = append(parts, json_encode(x))
+        }
+        return "[" + join(parts, ", ") + "]"
+    }
+    if t == "record" {
+        make ks = keys(v)
+        make parts2 = []
+        for each k in ks {
+            make val = get(v, k, nothing)
+            set parts2 = append(parts2, "\"" + json_text(k) + "\": " + json_encode(val))
+        }
+        return "{" + join(parts2, ", ") + "}"
+    }
+    return text(v)
+}

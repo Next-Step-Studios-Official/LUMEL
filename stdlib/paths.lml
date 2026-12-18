@@ -1,0 +1,44 @@
+# stdlib/paths.lml - path text helpers. Use: import "paths"
+
+task path_extension(p) {
+    make parts = split(p, ".")
+    if count(parts) < 2 {
+        return ""
+    }
+    return parts[count(parts)]
+}
+
+task path_stem(p) {
+    make slash = split(p, "/")
+    make base = slash[count(slash)]
+    make parts = split(base, ".")
+    if count(parts) < 2 {
+        return base
+    }
+    make out = []
+    make i = 1
+    while i < count(parts) {
+        set out = append(out, parts[i])
+        set i = i + 1
+    }
+    return join(out, ".")
+}
+
+task path_without_ext(p) {
+    make ext = path_extension(p)
+    if ext == "" {
+        return p
+    }
+    make n = count(ext) + 1
+    return slice(p, 1, count(p) - n)
+}
+
+task path_is_absolute(p) {
+    if starts_with(p, "/") {
+        return true
+    }
+    if count(p) >= 2 and slice(p, 2, 1) == ":" {
+        return true
+    }
+    return false
+}

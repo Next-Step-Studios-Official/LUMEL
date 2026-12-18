@@ -1,0 +1,50 @@
+# stdlib/stats.lml - statistics helpers. Use: import "stats"
+# This module imports math and list itself.
+
+import "math"
+import "list"
+
+task mean(xs) {
+    return average(xs)
+}
+
+task median(xs) {
+    make n = count(xs)
+    if n == 0 {
+        return 0
+    }
+    make ys = []
+    for each x in xs {
+        set ys = append(ys, x)
+    }
+    set ys = sort(ys)
+    if n % 2 == 1 {
+        return ys[floor((n + 1) / 2)]
+    }
+    return (ys[floor(n / 2)] + ys[floor(n / 2) + 1]) / 2
+}
+
+task spread(xs) {
+    if count(xs) == 0 {
+        return 0
+    }
+    return max_list(xs) - min_list(xs)
+}
+
+task variance(xs) {
+    make n = count(xs)
+    if n == 0 {
+        return 0
+    }
+    make m = mean(xs)
+    make total = 0
+    for each x in xs {
+        make d = x - m
+        set total = total + d * d
+    }
+    return total / n
+}
+
+task std_dev(xs) {
+    return sqrt(variance(xs))
+}

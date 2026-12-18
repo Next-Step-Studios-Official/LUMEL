@@ -1,0 +1,13 @@
+import "math"
+import "list"
+import "text"
+import "record"
+import "json"
+
+say(clamp(15, 0, 10))
+say(sum(range_list(4)))
+say(unique_list([1, 2, 1, 3])[2])
+say(repeat_text("ab", 3))
+say(count_char("banana", "a"))
+say(merge_records({ a: 1 }, { b: 2 }).b)
+say(json_encode({ name: "Ada", nums: [1, 2] }))

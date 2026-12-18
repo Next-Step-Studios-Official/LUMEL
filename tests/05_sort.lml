@@ -1,0 +1,4 @@
+make xs = sort([3, 1, 2])
+say(join(xs, ","))
+say(type(xs))
+say(type({ a: 1 }))

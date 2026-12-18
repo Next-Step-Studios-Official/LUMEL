@@ -1,0 +1,47 @@
+# stdlib/set.lml - set helpers over lists. Use: import "set"
+
+task set_add(xs, x) {
+    if find(xs, x) == 0 {
+        return append(xs, x)
+    }
+    return xs
+}
+
+task set_union(a, b) {
+    make out = a
+    for each x in b {
+        if find(out, x) == 0 {
+            set out = append(out, x)
+        }
+    }
+    return out
+}
+
+task set_intersection(a, b) {
+    make out = []
+    for each x in a {
+        if find(b, x) != 0 and find(out, x) == 0 {
+            set out = append(out, x)
+        }
+    }
+    return out
+}
+
+task set_difference(a, b) {
+    make out = []
+    for each x in a {
+        if find(b, x) == 0 {
+            set out = append(out, x)
+        }
+    }
+    return out
+}
+
+task set_is_subset(a, b) {
+    for each x in a {
+        if find(b, x) == 0 {
+            return false
+        }
+    }
+    return true
+}

@@ -1,0 +1,23 @@
+# stdlib/geometry.lml - shape helpers. Use: import "geometry"
+
+task circle_area(r) {
+    return 3.141592653589793 * r * r
+}
+
+task circle_circumference(r) {
+    return 2 * 3.141592653589793 * r
+}
+
+task rectangle_area(w, h) {
+    return w * h
+}
+
+task triangle_area(base, height) {
+    return base * height / 2
+}
+
+task distance(x1, y1, x2, y2) {
+    make dx = x2 - x1
+    make dy = y2 - y1
+    return sqrt(dx * dx + dy * dy)
+}

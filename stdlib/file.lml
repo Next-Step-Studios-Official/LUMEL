@@ -1,0 +1,34 @@
+# stdlib/file.lml - file helpers. Use: import "file"
+
+task append_line(path, line) {
+    if file_exists(path) {
+        write_path(path, read_path(path) + "\n" + line)
+    } else {
+        write_path(path, line)
+    }
+    return true
+}
+
+task ensure_dir(path) {
+    if not file_exists(path) {
+        make_dir(path)
+    }
+    return true
+}
+
+task write_text(path, text_value) {
+    write_path(path, text_value)
+    return true
+}
+
+task read_text(path) {
+    return read_path(path)
+}
+
+task has_ext(path, ext) {
+    make parts = split(path, ".")
+    if count(parts) < 2 {
+        return false
+    }
+    return lower(parts[count(parts)]) == lower(ext)
+}

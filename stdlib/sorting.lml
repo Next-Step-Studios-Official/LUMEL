@@ -1,0 +1,94 @@
+# stdlib/sorting.lml - sorting and searching. Use: import "sorting"
+
+task insertion_sort(xs) {
+    make out = []
+    for each x in xs {
+        make placed = false
+        make next = []
+        for each y in out {
+            if not placed and x < y {
+                set next = append(next, x)
+                set placed = true
+            }
+            set next = append(next, y)
+        }
+        if not placed {
+            set next = append(next, x)
+        }
+        set out = next
+    }
+    return out
+}
+
+task merge_lists(a, b) {
+    make out = []
+    make ai = 1
+    make bi = 1
+    while ai <= count(a) and bi <= count(b) {
+        if a[ai] <= b[bi] {
+            set out = append(out, a[ai])
+            set ai = ai + 1
+        } else {
+            set out = append(out, b[bi])
+            set bi = bi + 1
+        }
+    }
+    while ai <= count(a) {
+        set out = append(out, a[ai])
+        set ai = ai + 1
+    }
+    while bi <= count(b) {
+        set out = append(out, b[bi])
+        set bi = bi + 1
+    }
+    return out
+}
+
+task merge_sort(xs) {
+    if count(xs) <= 1 {
+        return xs
+    }
+    make mid = floor(count(xs) / 2)
+    make left = []
+    make right = []
+    make i = 1
+    for each x in xs {
+        if i <= mid {
+            set left = append(left, x)
+        } else {
+            set right = append(right, x)
+        }
+        set i = i + 1
+    }
+    return merge_lists(merge_sort(left), merge_sort(right))
+}
+
+task binary_search(xs, target) {
+    make lo = 1
+    make hi = count(xs)
+    make found = 0
+    while lo <= hi and found == 0 {
+        make mid = floor((lo + hi) / 2)
+        if xs[mid] == target {
+            set found = mid
+        } else {
+            if xs[mid] < target {
+                set lo = mid + 1
+            } else {
+                set hi = mid - 1
+            }
+        }
+    }
+    return found
+}
+
+task is_sorted(xs) {
+    make i = 2
+    while i <= count(xs) {
+        if xs[i] < xs[i - 1] {
+            return false
+        }
+        set i = i + 1
+    }
+    return true
+}

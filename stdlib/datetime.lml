@@ -1,0 +1,41 @@
+# stdlib/datetime.lml - calendar helpers. Use: import "datetime"
+
+task leap_year(y) {
+    if y % 400 == 0 {
+        return true
+    }
+    if y % 100 == 0 {
+        return false
+    }
+    return y % 4 == 0
+}
+
+task days_in_month(y, m) {
+    if m == 2 {
+        if leap_year(y) {
+            return 29
+        }
+        return 28
+    }
+    if m == 4 or m == 6 or m == 9 or m == 11 {
+        return 30
+    }
+    return 31
+}
+
+task day_of_year(y, m, d) {
+    make total = 0
+    make k = 1
+    while k < m {
+        set total = total + days_in_month(y, k)
+        set k = k + 1
+    }
+    return total + d
+}
+
+task days_in_year(y) {
+    if leap_year(y) {
+        return 366
+    }
+    return 365
+}

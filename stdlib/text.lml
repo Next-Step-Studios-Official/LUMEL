@@ -1,0 +1,97 @@
+# stdlib/text.lml - text helpers. Use: import "text"
+
+task repeat_text(s, n) {
+    make out = ""
+    make i = 1
+    while i <= n {
+        set out = out + s
+        set i = i + 1
+    }
+    return out
+}
+
+task count_char(s, ch) {
+    make chars = split(s, "")
+    make total = 0
+    for each c in chars {
+        if c == ch {
+            set total = total + 1
+        }
+    }
+    return total
+}
+
+task words(s) {
+    make raw = split(trim(s), " ")
+    make out = []
+    for each w in raw {
+        if w != "" {
+            set out = append(out, w)
+        }
+    }
+    return out
+}
+
+task text_lines(s) {
+    return split(s, "\n")
+}
+
+task unwords(xs) {
+    return join(xs, " ")
+}
+
+task pad_left(s, n, ch) {
+    make out = s
+    while count(out) < n {
+        set out = ch + out
+    }
+    return out
+}
+
+task pad_right(s, n, ch) {
+    make out = s
+    while count(out) < n {
+        set out = out + ch
+    }
+    return out
+}
+
+task capitalize(s) {
+    if count(s) == 0 {
+        return s
+    }
+    return upper(slice(s, 1, 1)) + slice(s, 2, count(s) - 1)
+}
+
+task title_case(s) {
+    make parts = words(s)
+    make out = []
+    for each w in parts {
+        set out = append(out, capitalize(w))
+    }
+    return join(out, " ")
+}
+
+task is_digits(s) {
+    if count(s) == 0 {
+        return false
+    }
+    for each c in split(s, "") {
+        if not contains("0123456789", c) {
+            return false
+        }
+    }
+    return true
+}
+
+task is_alpha(s) {
+    if count(s) == 0 {
+        return false
+    }
+    for each c in split(s, "") {
+        if not contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", c) {
+            return false
+        }
+    }
+    return true
+}

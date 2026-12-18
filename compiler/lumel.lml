@@ -1,0 +1,912 @@
+# compiler/lumel.lml - lumel compiler written in lumel.
+# It compiles the same small language that seed.c accepts.
+
+make g_toks = []
+make g_pos = 1
+make g_globals = []
+make g_locals = []
+make g_in_task = false
+make g_loop = 0
+make g_protos = []
+make g_funcs = []
+make g_main = []
+make g_cur = []
+make g_code = []
+make g_cmd = ""
+make g_okc = false
+make g_in_file = ""
+make g_out_file = "a.exe"
+make g_ai = 3
+make g_okb = false
+make g_mods = []
+
+task tk(p) {
+    if p > count(g_toks) {
+        return ["eof", "", 0]
+    }
+    return g_toks[p]
+}
+
+task at(kind, txt) {
+    make t = tk(g_pos)
+    return t[1] == kind and t[2] == txt
+}
+
+task eat(kind, txt) {
+    if at(kind, txt) {
+        set g_pos = g_pos + 1
+        return true
+    }
+    return false
+}
+
+task need(kind, txt) {
+    if not eat(kind, txt) {
+        make t = tk(g_pos)
+        err("lumel: I expected '" + txt + "' near line " + text(t[3]) + ".")
+        exit(1)
+    }
+}
+
+task need_id() {
+    make t = tk(g_pos)
+    if t[1] != "id" {
+        err("lumel: I expected a name near line " + text(t[3]) + ".")
+        exit(1)
+    }
+    set g_pos = g_pos + 1
+    return t[2]
+}
+
+task in_list(lst, s) {
+    for each it in lst {
+        if it == s {
+            return true
+        }
+    }
+    return false
+}
+
+task add_uniq(lst, s) {
+    if in_list(lst, s) {
+        return lst
+    }
+    return append(lst, s)
+}
+
+task is_builtin(name) {
+    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" {
+        return true
+    }
+    return false
+}
+
+task ref(name) {
+    if in_list(g_locals, name) {
+        return "v_" + name
+    }
+    if in_list(g_globals, name) {
+        return "g_" + name
+    }
+    if g_in_task {
+        return "v_" + name
+    }
+    return "g_" + name
+}
+
+task is_letter(c) {
+    return find("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_", c) > 0
+}
+
+task is_digit(c) {
+    return find("0123456789", c) > 0
+}
+
+task is_alnum(c) {
+    if is_letter(c) {
+        return true
+    }
+    return is_digit(c)
+}
+
+task lx_lex(src) {
+    make chars = split(src, "")
+    make n = count(chars)
+    make i = 1
+    make line = 1
+    set g_toks = []
+    while i <= n {
+        make c = chars[i]
+        if c == "\n" {
+            set line = line + 1
+            set i = i + 1
+        } else {
+            if c == " " or c == "\t" or c == "\r" or c == ";" {
+                set i = i + 1
+            } else {
+                if c == "#" {
+                    make cdone = false
+                    while i <= n and not cdone {
+                        make cc = chars[i]
+                        if cc == "\n" {
+                            set cdone = true
+                        } else {
+                            set i = i + 1
+                        }
+                    }
+                } else {
+                    if is_letter(c) {
+                        make word = ""
+                        make wdone = false
+                        while i <= n and not wdone {
+                            make wc = chars[i]
+                            if is_alnum(wc) {
+                                set word = word + wc
+                                set i = i + 1
+                            } else {
+                                set wdone = true
+                            }
+                        }
+                        set g_toks = append(g_toks, ["id", word, line])
+                    } else {
+                        if is_digit(c) {
+                            make num = ""
+                            make ndone = false
+                            while i <= n and not ndone {
+                                make nc = chars[i]
+                                if is_digit(nc) or nc == "." {
+                                    set num = num + nc
+                                    set i = i + 1
+                                } else {
+                                    set ndone = true
+                                }
+                            }
+                            set g_toks = append(g_toks, ["num", num, line])
+                        } else {
+                            if c == "\"" {
+                                set i = i + 1
+                                make val = ""
+                                make closed = false
+                                while i <= n and not closed {
+                                    make sc = chars[i]
+                                    if sc == "\"" {
+                                        set closed = true
+                                        set i = i + 1
+                                    } else {
+                                        if sc == "\\" {
+                                            set i = i + 1
+                                            make ec = chars[i]
+                                            if ec == "n" {
+                                                set val = val + "\n"
+                                            } else {
+                                                if ec == "t" {
+                                                    set val = val + "\t"
+                                                } else {
+                                                    if ec == "r" {
+                                                        set val = val + "\r"
+                                                    } else {
+                                                        set val = val + ec
+                                                    }
+                                                }
+                                            }
+                                            set i = i + 1
+                                        } else {
+                                            if sc == "\n" {
+                                                set line = line + 1
+                                            }
+                                            set val = val + sc
+                                            set i = i + 1
+                                        }
+                                    }
+                                }
+                                set g_toks = append(g_toks, ["str", val, line])
+                            } else {
+                                make two = c
+                                if i + 1 <= n {
+                                    set two = c + chars[i + 1]
+                                }
+                                if two == "==" or two == "!=" or two == "<=" or two == ">=" {
+                                    set g_toks = append(g_toks, ["sym", two, line])
+                                    set i = i + 2
+                                } else {
+                                    set g_toks = append(g_toks, ["sym", c, line])
+                                    set i = i + 1
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    set g_toks = append(g_toks, ["eof", "", line])
+}
+
+task c_quote(s) {
+    make chars = split(s, "")
+    make parts = ["\""]
+    for each c in chars {
+        if c == "\\" {
+            set parts = append(parts, "\\\\")
+        } else {
+            if c == "\"" {
+                set parts = append(parts, "\\\"")
+            } else {
+                if c == "\n" {
+                    set parts = append(parts, "\\n")
+                } else {
+                    if c == "\r" {
+                        set parts = append(parts, "\\r")
+                    } else {
+                        if c == "\t" {
+                            set parts = append(parts, "\\t")
+                        } else {
+                            set parts = append(parts, c)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    set parts = append(parts, "\"")
+    return join(parts, "")
+}
+
+task ex_base() {
+    make t = tk(g_pos)
+    if t[1] == "num" {
+        set g_pos = g_pos + 1
+        return "lm_num(" + t[2] + ")"
+    }
+    if t[1] == "str" {
+        set g_pos = g_pos + 1
+        return "lm_text(" + c_quote(t[2]) + ")"
+    }
+    if eat("sym", "(") {
+        make e = ex_or()
+        need("sym", ")")
+        return "(" + e + ")"
+    }
+    if eat("sym", "[") {
+        make items = []
+        if not at("sym", "]") {
+            make more = true
+            while more {
+                set items = append(items, ex_or())
+                if not eat("sym", ",") {
+                    set more = false
+                }
+            }
+        }
+        need("sym", "]")
+        make n = count(items)
+        if n == 0 {
+            return "lm_list_from(0, NULL)"
+        }
+        return "lm_list_from(" + text(n) + ", (LmValue[]){ " + join(items, ", ") + " })"
+    }
+    if eat("sym", "{") {
+        make keys = []
+        make vals = []
+        make more3 = true
+        while more3 and not at("sym", "}") {
+            make kt = tk(g_pos)
+            make key = kt[2]
+            if kt[1] == "id" or kt[1] == "str" {
+                set g_pos = g_pos + 1
+            } else {
+                err("lumel: expected a field name near line " + text(kt[3]) + ".")
+                exit(1)
+            }
+            need("sym", ":")
+            set keys = append(keys, "\"" + key + "\"")
+            set vals = append(vals, ex_or())
+            if not eat("sym", ",") {
+                set more3 = false
+            }
+        }
+        need("sym", "}")
+        make rn = count(keys)
+        if rn == 0 {
+            return "lm_record_new()"
+        }
+        return "lm_record_from(" + text(rn) + ", (const char*[]){ " + join(keys, ", ") + " }, (LmValue[]){ " + join(vals, ", ") + " })"
+    }
+    if t[1] == "id" {
+        make name = t[2]
+        set g_pos = g_pos + 1
+        if name == "true" and not at("sym", "(") {
+            return "lm_bool(1)"
+        }
+        if name == "false" and not at("sym", "(") {
+            return "lm_bool(0)"
+        }
+        if name == "nothing" and not at("sym", "(") {
+            return "lm_null()"
+        }
+        if eat("sym", "(") {
+            make args = []
+            if not at("sym", ")") {
+                make more2 = true
+                while more2 {
+                    set args = append(args, ex_or())
+                    if not eat("sym", ",") {
+                        set more2 = false
+                    }
+                }
+            }
+            need("sym", ")")
+            if is_builtin(name) {
+                return "lm_bi_" + name + "(" + join(args, ", ") + ")"
+            }
+            return "fn_" + name + "(" + join(args, ", ") + ")"
+        }
+        if eat("sym", "[") {
+            make idx = ex_or()
+            need("sym", "]")
+            return "lm_index(" + ref(name) + ", " + idx + ")"
+        }
+        return ref(name)
+    }
+    err("lumel: unexpected token '" + t[2] + "' near line " + text(t[3]) + ".")
+    exit(1)
+}
+
+task ex_post() {
+    make e = ex_base()
+    make more = true
+    while more {
+        if eat("sym", "[") {
+            make idx = ex_or()
+            need("sym", "]")
+            set e = "lm_index(" + e + ", " + idx + ")"
+        } else {
+            if eat("sym", ".") {
+                make fld = need_id()
+                set e = "lm_field(" + e + ", \"" + fld + "\")"
+            } else {
+                set more = false
+            }
+        }
+    }
+    return e
+}
+
+task ex_un() {
+    if eat("sym", "-") {
+        return "lm_neg(" + ex_un() + ")"
+    }
+    if eat("id", "not") {
+        return "lm_not(" + ex_un() + ")"
+    }
+    return ex_post()
+}
+
+task ex_mul() {
+    make e = ex_un()
+    make more = true
+    while more {
+        if at("sym", "*") {
+            set g_pos = g_pos + 1
+            set e = "lm_mul(" + e + ", " + ex_un() + ")"
+        } else {
+            if at("sym", "/") {
+                set g_pos = g_pos + 1
+                set e = "lm_div(" + e + ", " + ex_un() + ")"
+            } else {
+                if at("sym", "%") {
+                    set g_pos = g_pos + 1
+                    set e = "lm_mod(" + e + ", " + ex_un() + ")"
+                } else {
+                    set more = false
+                }
+            }
+        }
+    }
+    return e
+}
+
+task ex_sum() {
+    make e = ex_mul()
+    make more = true
+    while more {
+        if at("sym", "+") {
+            set g_pos = g_pos + 1
+            set e = "lm_add(" + e + ", " + ex_mul() + ")"
+        } else {
+            if at("sym", "-") {
+                set g_pos = g_pos + 1
+                set e = "lm_sub(" + e + ", " + ex_mul() + ")"
+            } else {
+                set more = false
+            }
+        }
+    }
+    return e
+}
+
+task ex_cmp() {
+    make e = ex_sum()
+    make more = true
+    while more {
+        if at("sym", "==") {
+            set g_pos = g_pos + 1
+            set e = "lm_eq(" + e + ", " + ex_sum() + ")"
+        } else {
+            if at("sym", "!=") {
+                set g_pos = g_pos + 1
+                set e = "lm_ne(" + e + ", " + ex_sum() + ")"
+            } else {
+                if at("sym", "<") {
+                    set g_pos = g_pos + 1
+                    set e = "lm_lt(" + e + ", " + ex_sum() + ")"
+                } else {
+                    if at("sym", "<=") {
+                        set g_pos = g_pos + 1
+                        set e = "lm_le(" + e + ", " + ex_sum() + ")"
+                    } else {
+                        if at("sym", ">") {
+                            set g_pos = g_pos + 1
+                            set e = "lm_gt(" + e + ", " + ex_sum() + ")"
+                        } else {
+                            if at("sym", ">=") {
+                                set g_pos = g_pos + 1
+                                set e = "lm_ge(" + e + ", " + ex_sum() + ")"
+                            } else {
+                                set more = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return e
+}
+
+task ex_and() {
+    make e = ex_cmp()
+    while eat("id", "and") {
+        set e = "lm_and(" + e + ", " + ex_cmp() + ")"
+    }
+    return e
+}
+
+task ex_or() {
+    make e = ex_and()
+    while eat("id", "or") {
+        set e = "lm_or(" + e + ", " + ex_and() + ")"
+    }
+    return e
+}
+
+task emit(line) {
+    set g_cur = append(g_cur, line)
+}
+
+task block() {
+    need("sym", "{")
+    while not at("sym", "}") and not at("eof", "") {
+        stmt()
+    }
+    need("sym", "}")
+}
+
+task stmt() {
+    if eat("id", "make") {
+        make name = need_id()
+        need("sym", "=")
+        make e = ex_or()
+        if g_in_task {
+            set g_locals = add_uniq(g_locals, name)
+            emit("LmValue v_" + name + " = " + e + ";")
+        } else {
+            emit("g_" + name + " = " + e + ";")
+        }
+        return
+    }
+    if eat("id", "set") {
+        make name2 = need_id()
+        if eat("sym", ".") {
+            make fld2 = need_id()
+            need("sym", "=")
+            make e2 = ex_or()
+            emit("lm_set_field(" + ref(name2) + ", \"" + fld2 + "\", " + e2 + ");")
+            return
+        }
+        need("sym", "=")
+        make e2 = ex_or()
+        emit(ref(name2) + " = " + e2 + ";")
+        return
+    }
+    if eat("id", "return") {
+        if at("sym", "}") or at("eof", "") {
+            emit("return lm_null();")
+        } else {
+            emit("return " + ex_or() + ";")
+        }
+        return
+    }
+    if eat("id", "if") {
+        make cond = ex_or()
+        emit("if (lm_truth(" + cond + ")) {")
+        block()
+        emit("}")
+        if eat("id", "else") {
+            emit("else {")
+            block()
+            emit("}")
+        }
+        return
+    }
+    if eat("id", "while") {
+        make wcond = ex_or()
+        emit("while (lm_truth(" + wcond + ")) {")
+        block()
+        emit("}")
+        return
+    }
+    if eat("id", "for") {
+        need("id", "each")
+        make var = need_id()
+        need("id", "in")
+        make src = ex_or()
+        make lid = g_loop
+        set g_loop = g_loop + 1
+        emit("{ LmValue v_it_" + text(lid) + " = " + src + "; int v_ix_" + text(lid) + " = 1; while (v_ix_" + text(lid) + " <= lm_count_val(v_it_" + text(lid) + ")) { LmValue v_" + var + " = lm_index(v_it_" + text(lid) + ", lm_num((double)v_ix_" + text(lid) + "));")
+        set g_locals = add_uniq(g_locals, var)
+        block()
+        emit("v_ix_" + text(lid) + " = v_ix_" + text(lid) + " + 1; } }")
+        return
+    }
+    make e3 = ex_or()
+    emit("(void)(" + e3 + ");")
+}
+
+task prescan() {
+    make i = 1
+    make depth = 0
+    make n = count(g_toks)
+    while i <= n {
+        make t = g_toks[i]
+        if t[1] == "sym" and t[2] == "{" {
+            set depth = depth + 1
+            set i = i + 1
+        } else {
+            if t[1] == "sym" and t[2] == "}" {
+                if depth > 0 {
+                    set depth = depth - 1
+                }
+                set i = i + 1
+            } else {
+                make handled = false
+                if depth == 0 and t[1] == "id" and t[2] == "make" {
+                    if i + 1 <= n {
+                        make nm = g_toks[i + 1]
+                        if nm[1] == "id" {
+                            set g_globals = add_uniq(g_globals, nm[2])
+                            set i = i + 2
+                            set handled = true
+                        }
+                    }
+                }
+                if not handled and depth == 0 and t[1] == "id" and t[2] == "task" {
+                    if i + 2 <= n {
+                        make nm2 = g_toks[i + 1]
+                        make op = g_toks[i + 2]
+                        if nm2[1] == "id" and op[2] == "(" {
+                            make j = i + 3
+                            make ps = []
+                            make go = true
+                            while j <= n and go {
+                                make pj = g_toks[j]
+                                if pj[2] == ")" {
+                                    set go = false
+                                } else {
+                                    if pj[1] == "id" {
+                                        set ps = append(ps, "LmValue v_" + pj[2])
+                                    }
+                                    set j = j + 1
+                                }
+                            }
+                            make ptext = "void"
+                            if count(ps) > 0 {
+                                set ptext = join(ps, ", ")
+                            }
+                            set g_protos = append(g_protos, "static LmValue fn_" + nm2[2] + "(" + ptext + ");")
+                            set i = j + 1
+                            set handled = true
+                        }
+                    }
+                }
+                if not handled {
+                    set i = i + 1
+                }
+            }
+        }
+    }
+}
+
+task parse_task() {
+    need("id", "task")
+    make name = need_id()
+    need("sym", "(")
+    make params = []
+    make more = true
+    while more and not at("sym", ")") {
+        set params = append(params, need_id())
+        if not eat("sym", ",") {
+            set more = false
+        }
+    }
+    need("sym", ")")
+    make old_cur = g_cur
+    make old_task = g_in_task
+    make old_locals = g_locals
+    set g_cur = []
+    set g_in_task = true
+    set g_locals = []
+    for each p in params {
+        set g_locals = add_uniq(g_locals, p)
+    }
+    need("sym", "{")
+    while not at("sym", "}") and not at("eof", "") {
+        stmt()
+    }
+    need("sym", "}")
+    emit("return lm_null();")
+    make body = g_cur
+    set g_cur = old_cur
+    set g_in_task = old_task
+    set g_locals = old_locals
+    make pc = []
+    for each p2 in params {
+        set pc = append(pc, "LmValue v_" + p2)
+    }
+    make ptext = "void"
+    if count(pc) > 0 {
+        set ptext = join(pc, ", ")
+    }
+    set g_funcs = append(g_funcs, "static LmValue fn_" + name + "(" + ptext + ") {")
+    for each line in body {
+        set g_funcs = append(g_funcs, line)
+    }
+    set g_funcs = append(g_funcs, "}")
+    set g_funcs = append(g_funcs, "")
+}
+
+task parse_program() {
+    prescan()
+    set g_cur = g_main
+    set g_in_task = false
+    set g_locals = []
+    set g_pos = 1
+    while not at("eof", "") {
+        if at("id", "task") {
+            parse_task()
+        } else {
+            stmt()
+        }
+    }
+    set g_code = []
+    for each gn in g_globals {
+        set g_code = append(g_code, "static LmValue g_" + gn + ";")
+    }
+    for each pr in g_protos {
+        set g_code = append(g_code, pr)
+    }
+    for each fn in g_funcs {
+        set g_code = append(g_code, fn)
+    }
+    set g_code = append(g_code, "")
+    set g_code = append(g_code, "int main(int argc, char **argv) {")
+    set g_code = append(g_code, "    lm_set_args(argc, argv);")
+    for each ml in g_main {
+        set g_code = append(g_code, ml)
+    }
+    set g_code = append(g_code, "    return 0;")
+    set g_code = append(g_code, "}")
+    return join(g_code, "\n")
+}
+
+task load_text(s) {
+    make lines = split(s, "\n")
+    make out = []
+    for each line in lines {
+        make t = trim(line)
+        if starts_with(t, "import \"") {
+            make parts = split(t, "\"")
+            if count(parts) >= 3 {
+                make mod = parts[2]
+                if find(g_mods, mod) == 0 {
+                    make idx = find(g_lib_names, mod)
+                    if idx == 0 {
+                        err("lumel: the built-in library has no module '" + mod + "'.")
+                        exit(1)
+                    }
+                    set g_mods = append(g_mods, mod)
+                    set out = append(out, load_text(join(g_lib_lines[idx], "\n")))
+                }
+            } else {
+                set out = append(out, line)
+            }
+        } else {
+            set out = append(out, line)
+        }
+    }
+    return join(out, "\n")
+}
+
+# Imports come from the library inside lumel.exe.
+# Each module is loaded once, in order. Modules may import other modules.
+task load_source(src_path) {
+    return load_text(read_path(src_path))
+}
+
+task build_file(src_path, out_path, do_build) {
+    set g_mods = []
+    make source = load_source(src_path)
+    lx_lex(source)
+    make code = parse_program()
+    if not do_build {
+        return true
+    }
+    make rt = join(g_rt_lines, "\n")
+    make cpath = temp_path("lumel_gen.c")
+    write_path(cpath, rt + "\n" + code)
+    make cr = c_compile(cpath, out_path)
+    remove_file(cpath)
+    if not cr[1] {
+        err("lumel: I could not build the program.")
+        make detail = trim(cr[2])
+        if detail != "" {
+            err(detail)
+        }
+        return false
+    }
+    return true
+}
+
+task mn_help() {
+    say("lumel 1.1.0")
+    say("Use: lumel build file.lml -o out.exe")
+    say("     lumel check file.lml")
+    say("     lumel install")
+    say("     lumel uninstall")
+    say("     lumel modules")
+    say("     lumel version")
+}
+
+task mn_ps(script) {
+    make r = run_tool("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], "")
+    return r
+}
+
+task mn_install() {
+    make self = exe_path()
+    make home = env("USERPROFILE")
+    if home == "" {
+        err("lumel: I could not find USERPROFILE.")
+        exit(1)
+    }
+    make root = path_join(home, ".lumel")
+    make dest_dir = path_join(root, "bin")
+    make dest = path_join(dest_dir, "lumel.exe")
+    if dir_name(self) != dest_dir {
+        make cp = "New-Item -ItemType Directory -Force -Path '" + dest_dir + "' | Out-Null; Copy-Item -LiteralPath '" + self + "' -Destination '" + dest + "' -Force"
+        make cp_res = mn_ps(cp)
+        if not cp_res[1] {
+            err("lumel: I could not copy lumel.exe.")
+            exit(1)
+        }
+    }
+    make pp = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($null -eq $p){$p=''}; if(-not (($p -split ';') -contains '" + dest_dir + "')){ [Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';') + ';" + dest_dir + "'), 'User') }"
+    make pp_res = mn_ps(pp)
+    if not pp_res[1] {
+        err("lumel: I could not add the PATH entry.")
+        exit(1)
+    }
+    make rp = "New-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\.lml' -Name '(default)' -Value 'lumelFile'; New-Item -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Name '(default)' -Value '\"" + dest + "\" \"%1\"'"
+    make rp_res = mn_ps(rp)
+    if not rp_res[1] {
+        err("lumel: I could not set the .lml file link.")
+        exit(1)
+    }
+    say("lumel 1.1.0 is installed in " + root)
+    say("Open a new terminal and run: lumel version")
+}
+
+task mn_modules() {
+    make mi = 1
+    while mi <= count(g_lib_names) {
+        say(g_lib_names[mi])
+        set mi = mi + 1
+    }
+}
+
+task mn_uninstall() {
+    make home = env("USERPROFILE")
+    if home == "" {
+        err("lumel: I could not find USERPROFILE.")
+        exit(1)
+    }
+    make root = path_join(home, ".lumel")
+    make dest_dir = path_join(root, "bin")
+    make pp = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){ $parts=$p -split ';' | Where-Object { $_ -ne '" + dest_dir + "' }; [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User') }"
+    make pp_res = mn_ps(pp)
+    if not pp_res[1] {
+        err("lumel: I could not remove the PATH entry.")
+        exit(1)
+    }
+    make rp = "Remove-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Force -ErrorAction SilentlyContinue; Remove-Item -Path 'HKCU:\\Software\\Classes\\lumelFile' -Recurse -Force -ErrorAction SilentlyContinue"
+    make rp_res = mn_ps(rp)
+    if not rp_res[1] {
+        err("lumel: I could not remove the .lml file link.")
+        exit(1)
+    }
+    make rm = "Start-Process -FilePath 'cmd.exe' -WindowStyle Hidden -ArgumentList '/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"" + root + "\"'"
+    mn_ps(rm)
+    say("lumel was removed. The folder " + root + " will be deleted in a moment.")
+}
+
+make g_args = args()
+
+if count(g_args) < 1 {
+    mn_help()
+    exit(1)
+}
+set g_cmd = g_args[1]
+if g_cmd == "version" {
+    say("lumel 1.1.0")
+    exit(0)
+}
+if g_cmd == "help" {
+    mn_help()
+    exit(0)
+}
+if g_cmd == "install" {
+    mn_install()
+    exit(0)
+}
+if g_cmd == "uninstall" {
+    mn_uninstall()
+    exit(0)
+}
+if g_cmd == "modules" {
+    mn_modules()
+    exit(0)
+}
+if g_cmd == "check" {
+    if count(g_args) < 2 {
+        err("lumel: give me a .lml file to check.")
+        exit(1)
+    }
+    set g_okc = build_file(g_args[2], "a.exe", false)
+    if g_okc {
+        say("ok")
+    }
+    exit(0)
+}
+if g_cmd == "build" {
+    if count(g_args) < 3 {
+        err("lumel: use: lumel build file.lml -o out.exe")
+        exit(1)
+    }
+    set g_in_file = g_args[2]
+    set g_out_file = "a.exe"
+    set g_ai = 3
+    while g_ai <= count(g_args) {
+        if g_args[g_ai] == "-o" and g_ai + 1 <= count(g_args) {
+            set g_out_file = g_args[g_ai + 1]
+            set g_ai = g_ai + 1
+        }
+        set g_ai = g_ai + 1
+    }
+    set g_okb = build_file(g_in_file, g_out_file, true)
+    if not g_okb {
+        exit(1)
+    }
+    exit(0)
+}
+mn_help()
+exit(1)

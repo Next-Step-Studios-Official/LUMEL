@@ -1,0 +1,7 @@
+make p = { name: "Ada", age: 20 }
+say(p.name)
+set p.age = 21
+say(p.age)
+say(has(p, "name"))
+say(get(p, "missing", 0))
+say(count(keys(p)))

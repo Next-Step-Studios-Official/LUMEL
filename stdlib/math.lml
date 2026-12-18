@@ -1,0 +1,116 @@
+# stdlib/math.lml - math helpers. Use: import "math"
+
+task clamp(x, lo, hi) {
+    if x < lo {
+        return lo
+    }
+    if x > hi {
+        return hi
+    }
+    return x
+}
+
+task sum(xs) {
+    make total = 0
+    for each x in xs {
+        set total = total + x
+    }
+    return total
+}
+
+task average(xs) {
+    if count(xs) == 0 {
+        return 0
+    }
+    return sum(xs) / count(xs)
+}
+
+task gcd(a, b) {
+    make x = a
+    make y = b
+    while y != 0 {
+        make r = x % y
+        set x = y
+        set y = r
+    }
+    return x
+}
+
+task lcm(a, b) {
+    if a == 0 or b == 0 {
+        return 0
+    }
+    make g = gcd(a, b)
+    return abs(a * b) / g
+}
+
+task is_even(n) {
+    return n % 2 == 0
+}
+
+task is_prime(n) {
+    if n < 2 {
+        return false
+    }
+    make d = 2
+    while d * d <= n {
+        if n % d == 0 {
+            return false
+        }
+        set d = d + 1
+    }
+    return true
+}
+
+task factorial(n) {
+    make out = 1
+    make i = 2
+    while i <= n {
+        set out = out * i
+        set i = i + 1
+    }
+    return out
+}
+
+task fibonacci(n) {
+    make a = 0
+    make b = 1
+    make i = 0
+    while i < n {
+        make next = a + b
+        set a = b
+        set b = next
+        set i = i + 1
+    }
+    return a
+}
+
+task sign(n) {
+    if n < 0 {
+        return -1
+    }
+    if n > 0 {
+        return 1
+    }
+    return 0
+}
+
+task square(x) {
+    return x * x
+}
+
+task cube(x) {
+    return x * x * x
+}
+
+task hypotenuse(a, b) {
+    return sqrt(a * a + b * b)
+}
+
+task deg_to_rad(d) {
+    return d * 3.141592653589793 / 180
+}
+
+task rad_to_deg(r) {
+    return r * 180 / 3.141592653589793
+}

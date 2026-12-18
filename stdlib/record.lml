@@ -1,0 +1,46 @@
+# stdlib/record.lml - record helpers. Use: import "record"
+
+task merge_records(a, b) {
+    make ks = keys(b)
+    for each k in ks {
+        set a = put(a, k, get(b, k, nothing))
+    }
+    return a
+}
+
+task pick_record(r, wanted) {
+    make out = {}
+    for each k in wanted {
+        if has(r, k) {
+            set out = put(out, k, get(r, k, nothing))
+        }
+    }
+    return out
+}
+
+task omit_record(r, unwanted) {
+    make out = {}
+    for each k in keys(r) {
+        if find(unwanted, k) == 0 {
+            set out = put(out, k, get(r, k, nothing))
+        }
+    }
+    return out
+}
+
+task record_pairs(r) {
+    make out = []
+    for each k in keys(r) {
+        set out = append(out, { key: k, value: get(r, k, nothing) })
+    }
+    return out
+}
+
+task has_all(r, wanted) {
+    for each k in wanted {
+        if not has(r, k) {
+            return false
+        }
+    }
+    return true
+}

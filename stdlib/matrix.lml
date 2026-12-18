@@ -1,0 +1,81 @@
+# stdlib/matrix.lml - matrix helpers. Use: import "matrix"
+
+task make_matrix(rows, cols, value) {
+    make out = []
+    make r = 1
+    while r <= rows {
+        make row = []
+        make c = 1
+        while c <= cols {
+            set row = append(row, value)
+            set c = c + 1
+        }
+        set out = append(out, row)
+        set r = r + 1
+    }
+    return out
+}
+
+task matrix_add(a, b) {
+    make out = []
+    make r = 1
+    while r <= count(a) {
+        make row = []
+        make c = 1
+        while c <= count(a[r]) {
+            set row = append(row, a[r][c] + b[r][c])
+            set c = c + 1
+        }
+        set out = append(out, row)
+        set r = r + 1
+    }
+    return out
+}
+
+task matrix_transpose(m) {
+    make out = []
+    if count(m) == 0 {
+        return out
+    }
+    make c = 1
+    while c <= count(m[1]) {
+        make row = []
+        make r = 1
+        while r <= count(m) {
+            set row = append(row, m[r][c])
+            set r = r + 1
+        }
+        set out = append(out, row)
+        set c = c + 1
+    }
+    return out
+}
+
+task matrix_multiply(a, b) {
+    make out = []
+    if count(a) == 0 {
+        return out
+    }
+    make cols = 0
+    if count(b) > 0 {
+        set cols = count(b[1])
+    }
+    make r = 1
+    while r <= count(a) {
+        make row = []
+        make c = 1
+        while c <= cols {
+            make total = 0
+            make k = 1
+            while k <= count(b) {
+                set total = total + a[r][k] * b[k][c]
+                set k = k + 1
+            }
+            set row = append(row, total)
+            set c = c + 1
+        }
+        set out = append(out, row)
+        set r = r + 1
+    }
+    return out
+}

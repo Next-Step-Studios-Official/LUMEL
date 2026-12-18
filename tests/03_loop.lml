@@ -1,0 +1,6 @@
+make xs = [1, 2, 3]
+make total = 0
+for each x in xs {
+    set total = total + x
+}
+say(total)

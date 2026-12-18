@@ -1,0 +1,127 @@
+# stdlib/list.lml - list helpers. Use: import "list"
+
+task sum_list(xs) {
+    make total = 0
+    for each x in xs {
+        set total = total + x
+    }
+    return total
+}
+
+task min_list(xs) {
+    if count(xs) == 0 {
+        return 0
+    }
+    make best = xs[1]
+    for each x in xs {
+        if x < best {
+            set best = x
+        }
+    }
+    return best
+}
+
+task max_list(xs) {
+    if count(xs) == 0 {
+        return 0
+    }
+    make best = xs[1]
+    for each x in xs {
+        if x > best {
+            set best = x
+        }
+    }
+    return best
+}
+
+task range_list(n) {
+    make out = []
+    make i = 1
+    while i <= n {
+        set out = append(out, i)
+        set i = i + 1
+    }
+    return out
+}
+
+task unique_list(xs) {
+    make out = []
+    for each x in xs {
+        if find(out, x) == 0 {
+            set out = append(out, x)
+        }
+    }
+    return out
+}
+
+task flatten_list(xs) {
+    make out = []
+    for each row in xs {
+        for each x in row {
+            set out = append(out, x)
+        }
+    }
+    return out
+}
+
+task take_list(xs, n) {
+    make out = []
+    make i = 1
+    while i <= count(xs) and i <= n {
+        set out = append(out, xs[i])
+        set i = i + 1
+    }
+    return out
+}
+
+task drop_list(xs, n) {
+    make out = []
+    make i = n + 1
+    while i <= count(xs) {
+        set out = append(out, xs[i])
+        set i = i + 1
+    }
+    return out
+}
+
+task rotate_list(xs, n) {
+    make total = count(xs)
+    if total == 0 {
+        return []
+    }
+    make k = n % total
+    if k < 0 {
+        set k = k + total
+    }
+    make out = []
+    make i = k + 1
+    while i <= total {
+        set out = append(out, xs[i])
+        set i = i + 1
+    }
+    set i = 1
+    while i <= k {
+        set out = append(out, xs[i])
+        set i = i + 1
+    }
+    return out
+}
+
+task chunk_list(xs, size) {
+    make out = []
+    if size <= 0 {
+        return out
+    }
+    make cur = []
+    for each x in xs {
+        set cur = append(cur, x)
+        if count(cur) == size {
+            set out = append(out, cur)
+            set cur = []
+        }
+    }
+    if count(cur) > 0 {
+        set out = append(out, cur)
+    }
+    return out
+}

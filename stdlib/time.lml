@@ -1,0 +1,18 @@
+# stdlib/time.lml - time helpers. Use: import "time"
+
+task now_ms() {
+    return clock_ms()
+}
+
+task wait_ms(ms) {
+    sleep_ms(ms)
+    return true
+}
+
+task ms_to_seconds(ms) {
+    return ms / 1000
+}
+
+task elapsed_ms(start) {
+    return clock_ms() - start
+}

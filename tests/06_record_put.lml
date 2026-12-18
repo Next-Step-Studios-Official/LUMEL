@@ -1,0 +1,5 @@
+make r = {}
+set r = put(r, "x", 5)
+say(r.x)
+set r = drop(r, "x")
+say(has(r, "x"))
