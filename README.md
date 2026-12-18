@@ -67,7 +67,9 @@ bin\lumel.exe verify
 
 `lumel verify` computes each hash again and compares it with the build-time manifest stored in the exe. It prints `ok` for each part and fails if any part does not match.
 
-The embedded audit found no unused library modules, no unused runtime functions, no unused compiler tasks or globals, and no mismatch between the 68 built-in calls in the compiler, seed and runtime. The Unicode database is 15,438,447 bytes and 294,579 records; it powers `lumel unicode info` and `lumel unicode search`, and compiled programs do not include it.
+The embedded audit found no unused library modules, no unused runtime functions, no unused compiler tasks or globals, and no mismatch between the 69 built-in calls in the compiler, seed and runtime. The Unicode database is 15,438,447 bytes and 294,579 records; it powers `lumel unicode info` and `lumel unicode search`, and compiled programs do not include it.
+
+`lumel verify` proves that the embedded parts match the manifest inside this file. A rebuild makes both again, so `lumel verify` does not prove who built the file. To check provenance, rebuild from source or compare the exe SHA-256 with a trusted copy.
 
 ## Standard library
 

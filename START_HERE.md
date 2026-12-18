@@ -82,7 +82,8 @@ It shows the live size, line or record count and SHA-256 hash of each part.
 The manifest is generated at build time by `tools/embed.lml`, so a part cannot change without `lumel verify` reporting it.
 
 The embedded audit found no unused library modules, no unused runtime functions, and no unused compiler tasks or globals.
-All 68 built-in calls match across the compiler, the C seed and the runtime.
+All 69 built-in calls match across the compiler, the C seed and the runtime.
+`lumel verify` proves that the embedded parts match the manifest inside this file; it does not prove who built the file, because a rebuild makes both again. Rebuild from source or compare the exe SHA-256 with a trusted copy to check provenance.
 The Unicode database is 15,438,447 bytes; it powers `lumel unicode` and is not copied into compiled programs.
 
 ## Rebuild from zero

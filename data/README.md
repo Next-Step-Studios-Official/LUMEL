@@ -30,7 +30,7 @@ U+0041;LATIN CAPITAL LETTER A;Lu;0;L;Na;N;;;;;;U+0061;;41
 - `uppercase`, `lowercase`, `titlecase`: simple case mapping as `U+` code points when different from the character.
 - `utf8`: UTF-8 bytes in hex, or `surrogate` for surrogate code points.
 
-Only assigned code points are stored. The first two lines of the file are comments that start with `#`.
+The file stores every code point whose general category is not unassigned (`Cn`): 294,579 records in Unicode 16.0.0. This includes private-use (`Co`, 137,468 records) and surrogate (`Cs`, 2,048 records) code points. Unassigned code points are not stored. The first two lines of the file are comments that start with `#`.
 
 The build tool `tools/embed.lml` records this file in the embedded manifest with 294,579 records,
 15,438,447 bytes and a SHA-256 hash. Run `lumel contents` to see the live values and

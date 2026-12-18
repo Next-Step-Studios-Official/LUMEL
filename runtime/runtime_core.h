@@ -632,10 +632,6 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     _fullpath(cpath, cpathv.s, 4096);
     _fullpath(outpath, outv.s, 4096);
     vcvars[0] = '\0';
-    if (lm_file_exists_c("tools\\w64devkit\\bin\\gcc.exe")) {
-        snprintf(cmd, sizeof(cmd), "\"tools\\w64devkit\\bin\\gcc.exe\" -O2 -std=c11 \"%s\" -o \"%s\" >\"%s\" 2>&1", cpath, outpath, "");
-        /* GCC path is intentionally simple; use MSVC on this machine. */
-    }
     if (getenv("LUMEL_VCVARS")) snprintf(vcvars, sizeof(vcvars), "%s", getenv("LUMEL_VCVARS"));
     if (!vcvars[0]) {
         const char* tries[] = {
@@ -650,7 +646,7 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
             if (lm_file_exists_c(tries[i])) { snprintf(vcvars, sizeof(vcvars), "%s", tries[i]); break; }
         }
     }
-    if (!vcvars[0]) return lm_list_from(2, (LmValue[]){ lm_bool(0), lm_text("I could not find a C compiler. Set LUMEL_VCVARS to vcvars64.bat, or put GCC in tools/w64devkit.") });
+    if (!vcvars[0]) return lm_list_from(2, (LmValue[]){ lm_bool(0), lm_text("I could not find a C compiler. Set LUMEL_VCVARS to vcvars64.bat.") });
     id = (int)_getpid();
     snprintf(tdir, sizeof(tdir), "%s", lm_bi_temp_dir().s);
     snprintf(bat, sizeof(bat), "%s\\lumel_build_%d.bat", lm_bi_temp_dir().s, id);
