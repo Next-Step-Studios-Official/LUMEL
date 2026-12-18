@@ -32,4 +32,8 @@ U+0041;LATIN CAPITAL LETTER A;Lu;0;L;Na;N;;;;;;U+0061;;41
 
 Only assigned code points are stored. The first two lines of the file are comments that start with `#`.
 
+The build tool `tools/embed.lml` records this file in the embedded manifest with 294,579 records,
+15,438,447 bytes and a SHA-256 hash. Run `lumel contents` to see the live values and
+`lumel verify` to check every embedded part against the manifest.
+
 Use `lumel unicode info U+0041` to read one record, and `lumel unicode search <text>` to search names and fields.

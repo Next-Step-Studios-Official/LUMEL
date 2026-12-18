@@ -282,6 +282,69 @@ static char* lm_to_text_buf(LmValue v) {
 }
 
 static LmValue lm_bi_text(LmValue v) { return lm_text(lm_to_text_buf(v)); }
+static unsigned int lm_rotr32(unsigned int x, int n) { return (x >> n) | (x << (32 - n)); }
+static LmValue lm_bi_sha256(LmValue v) {
+    static const unsigned int k[64] = {
+        0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
+        0xd807aa98u,0x12835b01u,0x243185beu,0x550c7dc3u,0x72be5d74u,0x80deb1feu,0x9bdc06a7u,0xc19bf174u,
+        0xe49b69c1u,0xefbe4786u,0x0fc19dc6u,0x240ca1ccu,0x2de92c6fu,0x4a7484aau,0x5cb0a9dcu,0x76f988dau,
+        0x983e5152u,0xa831c66du,0xb00327c8u,0xbf597fc7u,0xc6e00bf3u,0xd5a79147u,0x06ca6351u,0x14292967u,
+        0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu,0x92722c85u,
+        0xa2bfe8a1u,0xa81a664bu,0xc24b8b70u,0xc76c51a3u,0xd192e819u,0xd6990624u,0xf40e3585u,0x106aa070u,
+        0x19a4c116u,0x1e376c08u,0x2748774cu,0x34b0bcb5u,0x391c0cb3u,0x4ed8aa4au,0x5b9cca4fu,0x682e6ff3u,
+        0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90befffau,0xa4506cebu,0xbef9a3f7u,0xc67178f2u
+    };
+    unsigned int h[8] = { 0x6a09e667u,0xbb67ae85u,0x3c6ef372u,0xa54ff53au,0x510e527fu,0x9b05688cu,0x1f83d9abu,0x5be0cd19u };
+    const char* src;
+    size_t len, total, off;
+    unsigned char* msg;
+    char hex[65];
+    const char* hx = "0123456789abcdef";
+    int i;
+    if (v.kind == 4) src = v.s; else src = lm_to_text_buf(v);
+    len = strlen(src);
+    total = ((len + 9 + 63) / 64) * 64;
+    msg = (unsigned char*)calloc(1, total);
+    if (!msg) lm_die("lumel ran out of memory.");
+    if (len) memcpy(msg, src, len);
+    if (v.kind != 4) free((void*)src);
+    msg[len] = 0x80;
+    {
+        unsigned long long bits = (unsigned long long)len * 8ULL;
+        for (i = 0; i < 8; i++) msg[total - 1 - i] = (unsigned char)(bits >> (8 * i));
+    }
+    for (off = 0; off < total; off += 64) {
+        unsigned int w[64], a, b, c, d, e, f, g, hh, s0, s1, ch, maj, t1, t2;
+        for (i = 0; i < 16; i++) w[i] = ((unsigned int)msg[off + 4 * i] << 24) | ((unsigned int)msg[off + 4 * i + 1] << 16) | ((unsigned int)msg[off + 4 * i + 2] << 8) | (unsigned int)msg[off + 4 * i + 3];
+        for (i = 16; i < 64; i++) {
+            s0 = lm_rotr32(w[i - 15], 7) ^ lm_rotr32(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            s1 = lm_rotr32(w[i - 2], 17) ^ lm_rotr32(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        a = h[0]; b = h[1]; c = h[2]; d = h[3]; e = h[4]; f = h[5]; g = h[6]; hh = h[7];
+        for (i = 0; i < 64; i++) {
+            s1 = lm_rotr32(e, 6) ^ lm_rotr32(e, 11) ^ lm_rotr32(e, 25);
+            ch = (e & f) ^ ((~e) & g);
+            t1 = hh + s1 + ch + k[i] + w[i];
+            s0 = lm_rotr32(a, 2) ^ lm_rotr32(a, 13) ^ lm_rotr32(a, 22);
+            maj = (a & b) ^ (a & c) ^ (b & c);
+            t2 = s0 + maj;
+            hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+        }
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+    }
+    free(msg);
+    for (i = 0; i < 8; i++) {
+        unsigned int val = h[i];
+        int j;
+        for (j = 7; j >= 0; j--) {
+            hex[i * 8 + j] = hx[val & 15u];
+            val >>= 4;
+        }
+    }
+    hex[64] = '\0';
+    return lm_text(hex);
+}
 static LmValue lm_bi_say(LmValue v) { char* s = lm_to_text_buf(v); printf("%s\n", s); free(s); return lm_null(); }
 static LmValue lm_bi_err(LmValue v) { char* s = lm_to_text_buf(v); fprintf(stderr, "%s\n", s); free(s); return lm_null(); }
 static LmValue lm_bi_exit(LmValue v) { exit((int)lm_as_num(v)); return lm_null(); }
@@ -559,7 +622,7 @@ static LmValue lm_bi_exe_path(void) {
 static int lm_file_exists_c(const char* p) { return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; }
 
 static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
-    char cpath[4096], outpath[4096], vcvars[4096], bat[4096], logp[4096], codep[4096], tdir[4096];
+    char cpath[4096], outpath[4096], vcvars[4096], bat[4096], logp[4096], codep[4096], tdir[4096], respath[4096], objp[4096];
     char cmd[8192];
     int id;
     FILE* f;
@@ -593,9 +656,19 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     snprintf(bat, sizeof(bat), "%s\\lumel_build_%d.bat", lm_bi_temp_dir().s, id);
     snprintf(logp, sizeof(logp), "%s\\lumel_build_%d.log", lm_bi_temp_dir().s, id);
     snprintf(codep, sizeof(codep), "%s\\lumel_build_%d.code", lm_bi_temp_dir().s, id);
+    respath[0] = '\0';
+    if (getenv("LUMEL_RESOURCE") && getenv("LUMEL_RESOURCE")[0]) {
+        _fullpath(respath, getenv("LUMEL_RESOURCE"), 4096);
+        if (!lm_file_exists_c(respath)) respath[0] = '\0';
+    }
     f = fopen(bat, "wb");
     if (!f) return lm_list_from(2, (LmValue[]){ lm_bool(0), lm_text("I could not write the build script.") });
-    fprintf(f, "@echo off\r\ncall \"%s\" >nul 2>nul\r\nif errorlevel 1 exit /b 3\r\ncd /d \"%s\"\r\ncl /nologo /TC /std:c11 /O2 /Fe:\"%s\" \"%s\" >\"%s\" 2>&1\r\necho %%errorlevel%% > \"%s\"\r\nexit /b %%errorlevel%%\r\n", vcvars, tdir, outpath, cpath, logp, codep);
+    if (respath[0]) {
+        snprintf(objp, sizeof(objp), "%s\\lumel_build_%d.obj", lm_bi_temp_dir().s, id);
+        fprintf(f, "@echo off\r\ncall \"%s\" >nul 2>nul\r\nif errorlevel 1 exit /b 3\r\ncd /d \"%s\"\r\ncl /nologo /TC /std:c11 /O2 /c /Fo:\"%s\" \"%s\" >\"%s\" 2>&1\r\nif errorlevel 1 goto fail\r\nlink /nologo /OUT:\"%s\" \"%s\" \"%s\" >>\"%s\" 2>&1\r\nif errorlevel 1 goto fail\r\necho 0 > \"%s\"\r\nexit /b 0\r\n:fail\r\necho 1 > \"%s\"\r\nexit /b 1\r\n", vcvars, tdir, objp, cpath, logp, outpath, objp, respath, logp, codep, codep);
+    } else {
+        fprintf(f, "@echo off\r\ncall \"%s\" >nul 2>nul\r\nif errorlevel 1 exit /b 3\r\ncd /d \"%s\"\r\ncl /nologo /TC /std:c11 /O2 /Fe:\"%s\" \"%s\" >\"%s\" 2>&1\r\necho %%errorlevel%% > \"%s\"\r\nexit /b %%errorlevel%%\r\n", vcvars, tdir, outpath, cpath, logp, codep);
+    }
     fclose(f);
     snprintf(cmd, sizeof(cmd), "\"%s\"", bat);
     system(cmd);
@@ -611,6 +684,7 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
         fclose(f);
     }
     DeleteFileA(bat); DeleteFileA(logp); DeleteFileA(codep);
+    if (respath[0]) DeleteFileA(objp);
     { LmValue res = lm_list_from(2, (LmValue[]){ lm_bool(code == 0), lm_text(logtext) }); if (logtext[0]) free(logtext); return res; }
 }
 

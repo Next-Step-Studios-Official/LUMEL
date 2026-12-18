@@ -12,8 +12,10 @@ copy /b "%ROOT%compiler\embedded.lml" + "%ROOT%compiler\lumel.lml" "%TMP%\lumel_
 if errorlevel 1 exit /b 1
 "%TMP%\seed.exe" "%TMP%\lumel_full.lml" -o "%TMP%\stage1.exe"
 if errorlevel 1 exit /b 1
+set "LUMEL_RESOURCE=%TMP%\lumel.res"
 "%TMP%\stage1.exe" build "%TMP%\lumel_full.lml" -o "%TMP%\stage2.exe"
 if errorlevel 1 exit /b 1
+set "LUMEL_RESOURCE="
 if not exist "%ROOT%bin" mkdir "%ROOT%\bin"
 del /q "%ROOT%bin\*" >nul 2>nul
 copy /Y "%TMP%\stage2.exe" "%ROOT%bin\lumel.exe" >nul

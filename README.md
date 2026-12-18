@@ -2,7 +2,7 @@
 
 lumel is a scripting and programming language by Next Step Studios. It compiles `.lml` files to native Windows programs.
 
-Everything needed to install and use lumel is in one lowercase file: `bin/lumel.exe`. The setup wizard, compiler, runtime, 15 standard library modules, terms of service and a Unicode 16 database are all inside that file.
+Everything needed to install and use lumel is in one lowercase file: `bin/lumel.exe`. The setup wizard, compiler, runtime, 15 standard library modules, terms of service and a Unicode 16 database are all inside that file. The exe also has the Lumel icon and Windows file properties: product name, version 1.3.0.0, company and copyright.
 
 Docs page: https://next-step-studios-official.github.io/lumel
 
@@ -39,6 +39,8 @@ bin\lumel.exe install --yes
 bin\lumel.exe install --yes --no-path --no-link --dir C:\path\to\folder
 bin\lumel.exe terms
 bin\lumel.exe uninstall
+bin\lumel.exe contents
+bin\lumel.exe verify
 ```
 
 `--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall [--dir path]` removes the install, the PATH entry and the `.lml` link. It removes a folder only when it contains `settings.toml` or `bin\lumel.exe`, and it rejects drive roots, your user folder and relative paths.
@@ -51,6 +53,21 @@ bin\lumel.exe modules
 bin\lumel.exe build hello.lml -o hello.exe
 hello.exe
 ```
+
+## What is inside lumel.exe
+
+You do not have to trust a claim. Run these commands to see and check the embedded parts:
+
+```bat
+bin\lumel.exe contents
+bin\lumel.exe verify
+```
+
+`lumel contents` lists all 18 embedded parts: the runtime, all 15 standard library modules, the terms and the Unicode database. For each part it computes and shows the live size, line or record count and SHA-256 hash. It also shows the exe size and the bytes used by embedded text.
+
+`lumel verify` computes each hash again and compares it with the build-time manifest stored in the exe. It prints `ok` for each part and fails if any part does not match.
+
+The embedded audit found no unused library modules, no unused runtime functions, no unused compiler tasks or globals, and no mismatch between the 68 built-in calls in the compiler, seed and runtime. The Unicode database is 15,438,447 bytes and 294,579 records; it powers `lumel unicode info` and `lumel unicode search`, and compiled programs do not include it.
 
 ## Standard library
 
@@ -87,12 +104,12 @@ rebuild.bat
 
 The build uses MSVC. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place.
 
-The build compiles a small C seed, embeds the runtime, library, terms and Unicode data, builds the compiler, and then builds the compiler again with itself. The final output is `bin/lumel.exe`. A temporary `build_tmp` folder is removed at the end.
+The build compiles a small C seed, compiles the Windows icon and version resource with `rc.exe`, embeds the runtime, library, terms, Unicode data and a SHA-256 manifest, builds the compiler, and then builds the compiler again with itself. The final output is `bin/lumel.exe`. A temporary `build_tmp` folder is removed at the end. `assets/lumel.ico`, `assets/lumel-256.png` and `assets/lumel.svg` hold the icon; `tools/make_icon.py` rebuilds them. `windows/lumel.rc` holds the icon and version resource.
 
-The executable is over 16 MB because it carries real data and code. It has no padding.
+The executable is over 16 MB because it carries real data and code. It has no padding. `lumel contents` shows where the bytes go, and `lumel verify` checks the embedded parts against their hashes.
 
 Building a program with `lumel build` needs MSVC on the machine. `lumel version`, `lumel modules`, `lumel check`, `lumel terms` and `lumel unicode` work without it.
 
 ## Status
 
-lumel is early and still growing. It is not yet as large as Rust or C++, and it cannot yet promise the memory efficiency of Rust or C++. See [START_HERE.md](START_HERE.md) for the full reference.
+lumel is early and still growing. It is not yet as large as Rust or C++, and it cannot yet promise the memory efficiency of Rust or C++. See [START_HERE.md](START_HERE.md) for the full reference and [LANGUAGE_PLAN.md](LANGUAGE_PLAN.md) for the research plan on authoring ease and memory efficiency.

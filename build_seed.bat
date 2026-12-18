@@ -13,3 +13,9 @@ cl /nologo /TC /std:c11 /O2 /Fo:"%TMP%\\" /Fe:"%TMP%\seed.exe" "%ROOT%seed.c"
 if errorlevel 1 exit /b 1
 del "%TMP%\seed.obj" >nul 2>nul
 echo built build_tmp\seed.exe
+if exist "%ROOT%windows\lumel.rc" (
+  cd /d "%ROOT%"
+  rc /nologo /fo "%TMP%\lumel.res" "%ROOT%windows\lumel.rc"
+  if errorlevel 1 exit /b 1
+  echo built build_tmp\lumel.res
+)

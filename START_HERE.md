@@ -9,6 +9,8 @@ The seed compiler and runtime are small plain C files.
 The `bin` folder holds one file: lowercase `lumel.exe`.
 Inside it are the setup wizard, compiler, runtime, 15 standard library modules, the Terms of Service and a Unicode 16 database with 294,579 records.
 The file is over 16 MB. It has no padding.
+The exe has the Lumel icon and Windows file properties: product name Lumel, version 1.3.0.0, company Next Step Studios.
+Run `lumel contents` to see every embedded part with its size and SHA-256 hash, and run `lumel verify` to check those hashes against the build manifest.
 There is no `dist` folder, no `payload` folder and no separate installer file.
 
 ## Setup wizard
@@ -62,6 +64,8 @@ lumel help
 lumel modules
 lumel check file.lml
 lumel build file.lml -o out.exe
+lumel contents
+lumel verify
 lumel unicode info U+1F600
 lumel unicode search snowflake
 ```
@@ -69,6 +73,17 @@ lumel unicode search snowflake
 `lumel unicode info` finds one record in the built-in Unicode 16 database.
 `lumel unicode search` finds records by text, up to 50 matches.
 The Unicode database is only in `lumel.exe`, not in programs that you compile.
+
+## What is inside the exe
+
+`lumel contents` lists the 18 embedded parts: the runtime, 15 standard library modules, the terms and the Unicode database.
+It shows the live size, line or record count and SHA-256 hash of each part.
+`lumel verify` recomputes each hash and compares it with the manifest stored in the exe. It prints `ok` for every part, or `FAIL` if a part does not match.
+The manifest is generated at build time by `tools/embed.lml`, so a part cannot change without `lumel verify` reporting it.
+
+The embedded audit found no unused library modules, no unused runtime functions, and no unused compiler tasks or globals.
+All 68 built-in calls match across the compiler, the C seed and the runtime.
+The Unicode database is 15,438,447 bytes; it powers `lumel unicode` and is not copied into compiled programs.
 
 ## Rebuild from zero
 
@@ -86,8 +101,8 @@ rebuild.bat
 
 The build uses a temporary `build_tmp` folder and removes it at the end. It does this:
 
-1. `build_seed.bat` builds the plain-C seed in `build_tmp`.
-2. `tools/embed.lml` turns `runtime/runtime_core.h`, `stdlib/*.lml`, `TERMS_OF_SERVICE.md` and `data/unicode_db.txt` into `compiler/embedded.lml`.
+1. `build_seed.bat` builds the plain-C seed in `build_tmp`, then compiles `windows/lumel.rc` with `rc.exe` to embed the icon and version details.
+2. `tools/embed.lml` turns `runtime/runtime_core.h`, `stdlib/*.lml`, `TERMS_OF_SERVICE.md` and `data/unicode_db.txt` into `compiler/embedded.lml`, with SHA-256 hashes in `g_manifest`.
 3. The seed builds stage 1 from the embedded data plus `compiler/lumel.lml`.
 4. Stage 1 builds stage 2 from the same source.
 5. The result is copied to `bin/lumel.exe`, and `bin` is cleared of all other files first.
@@ -136,7 +151,7 @@ A user module can import built-in modules and other user modules from its own fo
 
 ## Built-in calls
 
-Core: `say`, `err`, `exit`, `text`, `number`, `type`, `count`, `text_at`, `text_find`, `text_part`, `args`, `exe_path`, `env`, `run_tool`, `input`.
+Core: `say`, `err`, `exit`, `text`, `sha256`, `number`, `type`, `count`, `text_at`, `text_find`, `text_part`, `args`, `exe_path`, `env`, `run_tool`, `input`.
 
 Math: `abs`, `sqrt`, `power`, `ceil`, `floor`, `round`, `min`, `max`, `sin`, `cos`, `tan`, `log`, `exp`, `random`.
 
@@ -159,8 +174,8 @@ Time and system: `clock_ms`, `sleep_ms`, `env`, `run_tool`, `c_compile`.
 
 ## Tests
 
-`tests/01_hello.lml` to `tests/11_user_module.lml` cover the core language, built-in calls, records,
-sorting, imports, duplicate imports, transitive imports, user modules and all 15 modules.
+`tests/01_hello.lml` to `tests/12_sha256.lml` cover the core language, built-in calls, records,
+sorting, imports, duplicate imports, transitive imports, user modules, all 15 modules and SHA-256.
 
 ## Limits
 
@@ -169,4 +184,4 @@ sorting, imports, duplicate imports, transitive imports, user modules and all 15
 - `lumel version`, `lumel modules`, `lumel check`, `lumel terms`, `lumel unicode` and the setup wizard work without MSVC.
 - lumel is still growing. It does not yet match every feature of Rust or C++.
 - The binary is over 16 MB because it contains real code and the Unicode 16 database. It is not padded.
-- Memory efficiency is not yet at the level of Rust or C++. The runtime uses simple manual memory handling and does not yet have a borrow checker or a full garbage collector.
+- Memory efficiency is not yet at the level of Rust or C++. The runtime uses simple manual memory handling and does not yet have a borrow checker or a full garbage collector. See [LANGUAGE_PLAN.md](LANGUAGE_PLAN.md) for the researched plan.
