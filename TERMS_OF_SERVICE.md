@@ -18,8 +18,10 @@ We give you a personal, worldwide, royalty-free, non-exclusive licence to downlo
 
 The setup wizard can make these changes on your Windows computer:
 
-- Copy lumel.exe to the install folder that you choose. The default is %USERPROFILE%\.lumel\bin.
-- Add that folder to your user PATH when you accept the PATH option.
+- Create the install folder that you choose. The default is %USERPROFILE%\.lumel.
+- Copy lumel.exe to the bin folder and to a versioned toolchain folder under toolchains, like Rust setup does.
+- Write a settings.toml file and create cache, downloads and tmp folders under the install folder.
+- Add the bin folder to your user PATH when you accept the PATH option.
 - Create a user file link for .lml files when you accept the file link option.
 - Remove those changes when you run `lumel uninstall`.
 

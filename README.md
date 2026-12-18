@@ -15,7 +15,21 @@ Run `bin\lumel.exe` with no arguments, or run `bin\lumel.exe install`, to start 
 3. Asks whether to add the folder to your user PATH.
 4. Asks whether to set the `.lml` file link.
 5. Shows a review and asks you to proceed.
-6. Installs, verifies the file and reports success.
+6. Installs, verifies the files and reports success.
+
+The install layout follows the Rust setup tool:
+
+```
+%USERPROFILE%\.lumel\
+  settings.toml
+  bin\lumel.exe
+  toolchains\1.3.0-x86_64-pc-windows-msvc\bin\lumel.exe
+  cache\
+  downloads\
+  tmp\
+```
+
+`lumel settings` prints the settings file.
 
 Useful options:
 
@@ -27,7 +41,7 @@ bin\lumel.exe terms
 bin\lumel.exe uninstall
 ```
 
-`--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall` removes the install, the PATH entry and the `.lml` link.
+`--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall [--dir path]` removes the install, the PATH entry and the `.lml` link.
 
 ## Use
 
