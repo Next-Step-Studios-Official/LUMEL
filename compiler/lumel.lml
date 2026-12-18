@@ -772,7 +772,7 @@ task mn_help() {
     say("     lumel build file.lml -o out.exe")
     say("     lumel check file.lml")
     say("     lumel install [--dry-run] [--yes] [--no-path] [--no-link] [--dir path]")
-    say("     lumel uninstall [--yes]")
+    say("     lumel uninstall [--yes] [--dir path]")
     say("     lumel terms")
     say("     lumel settings")
     say("     lumel unicode info U+0041")
@@ -804,6 +804,28 @@ task mn_confirm(prompt, def_yes) {
         return false
     }
     return def_yes
+}
+
+task mn_check_root(root, home) {
+    if root == "" {
+        return "the install folder is empty"
+    }
+    if count(root) <= 3 {
+        return "the install folder cannot be a drive root"
+    }
+    if not contains(root, ":") {
+        return "the install folder must be an absolute path"
+    }
+    if contains(root, "..") {
+        return "the install folder cannot contain .."
+    }
+    if contains(root, "'") or contains(root, "\"") {
+        return "the install folder cannot contain quote characters"
+    }
+    if lower(root) == lower(home) {
+        return "the install folder cannot be your user folder"
+    }
+    return ""
 }
 
 task mn_wizard() {
@@ -914,6 +936,11 @@ task mn_wizard() {
                 set settings_path = path_join(root, "settings.toml")
             }
         }
+    }
+    make root_err = mn_check_root(root, home)
+    if root_err != "" {
+        err("lumel setup: " + root_err + ".")
+        exit(1)
     }
     make do_path = true
     make do_link = true
@@ -1067,7 +1094,8 @@ task mn_uninstall() {
         err("lumel: I could not find USERPROFILE.")
         exit(1)
     }
-    make root = path_join(home, ".lumel")
+    make default_root = path_join(home, ".lumel")
+    make root = default_root
     make auto_yes = false
     make custom_root = ""
     make ai = 2
@@ -1092,7 +1120,19 @@ task mn_uninstall() {
     if custom_root != "" {
         set root = replace(custom_root, "/", "\\")
     }
+    make root_err = mn_check_root(root, home)
+    if root_err != "" {
+        err("lumel: " + root_err + ".")
+        exit(1)
+    }
+    make marker_a = path_join(root, "settings.toml")
+    make marker_b = path_join(path_join(root, "bin"), "lumel.exe")
+    if not file_exists(marker_a) and not file_exists(marker_b) {
+        err("lumel: I did not find a lumel install in " + root + ". Nothing was removed.")
+        exit(1)
+    }
     make dest_dir = path_join(root, "bin")
+    make dest = path_join(dest_dir, "lumel.exe")
     if not auto_yes {
         say("This removes lumel from " + root + " and removes the PATH entry and .lml link.")
         make go = mn_confirm("Remove lumel? [y/N]: ", false)
@@ -1107,7 +1147,11 @@ task mn_uninstall() {
         err("lumel: I could not remove the PATH entry.")
         exit(1)
     }
-    make rp = "if (Test-Path 'HKCU:\\Software\\Classes\\.lml') { Remove-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Recurse -Force -ErrorAction SilentlyContinue }; if (Test-Path 'HKCU:\\Software\\Classes\\lumelFile') { Remove-Item -Path 'HKCU:\\Software\\Classes\\lumelFile' -Recurse -Force -ErrorAction SilentlyContinue }; exit 0"
+    make is_default = "0"
+    if lower(root) == lower(default_root) {
+        set is_default = "1"
+    }
+    make rp = "$remove=$false; if ('" + is_default + "' -eq '1') { $remove=$true } else { $k='HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command'; if (Test-Path $k) { $v=[string](Get-ItemProperty -Path $k).'(default)'; if ($v.IndexOf('" + dest + "',[System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $remove=$true } } }; if ($remove) { if (Test-Path 'HKCU:\\Software\\Classes\\.lml') { Remove-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Recurse -Force -ErrorAction SilentlyContinue }; if (Test-Path 'HKCU:\\Software\\Classes\\lumelFile') { Remove-Item -Path 'HKCU:\\Software\\Classes\\lumelFile' -Recurse -Force -ErrorAction SilentlyContinue } }; exit 0"
     make rp_res = mn_ps(rp)
     if not rp_res[1] {
         err("lumel: I could not remove the .lml file link.")

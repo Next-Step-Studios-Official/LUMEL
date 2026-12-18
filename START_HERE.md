@@ -52,7 +52,7 @@ lumel.exe uninstall [--yes] [--dir path]
 `--dir path` or `--prefix path` sets a different install folder.
 `lumel terms` prints the full Terms of Service and Terms of Use.
 `lumel settings` prints `settings.toml`.
-`lumel uninstall` removes the install folder, the PATH entry and the `.lml` link.
+`lumel uninstall` removes the install folder, the PATH entry and the `.lml` link. It removes a folder only when it contains `settings.toml` or `bin\lumel.exe`. It rejects drive roots, your user folder and relative paths.
 
 ## Other commands
 

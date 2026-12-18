@@ -41,7 +41,7 @@ bin\lumel.exe terms
 bin\lumel.exe uninstall
 ```
 
-`--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall [--dir path]` removes the install, the PATH entry and the `.lml` link.
+`--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall [--dir path]` removes the install, the PATH entry and the `.lml` link. It removes a folder only when it contains `settings.toml` or `bin\lumel.exe`, and it rejects drive roots, your user folder and relative paths.
 
 ## Use
 
