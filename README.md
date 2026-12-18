@@ -2,9 +2,31 @@
 
 lumel is a scripting and programming language by Next Step Studios. It compiles `.lml` files to native Windows programs.
 
-Everything needed to use lumel is in one lowercase file: `bin/lumel.exe`. The compiler, runtime, 15 standard library modules and install commands are all inside that file.
+Everything needed to install and use lumel is in one lowercase file: `bin/lumel.exe`. The setup wizard, compiler, runtime, 15 standard library modules, terms of service and a Unicode 16 database are all inside that file.
 
 Docs page: https://next-step-studios-official.github.io/lumel
+
+## Setup wizard
+
+Run `bin\lumel.exe` with no arguments, or run `bin\lumel.exe install`, to start the setup wizard. It works like the Rust setup tool:
+
+1. Shows the Terms of Service and Terms of Use and asks you to type `yes` to accept them.
+2. Asks for the install folder (default `%USERPROFILE%\.lumel`).
+3. Asks whether to add the folder to your user PATH.
+4. Asks whether to set the `.lml` file link.
+5. Shows a review and asks you to proceed.
+6. Installs, verifies the file and reports success.
+
+Useful options:
+
+```bat
+bin\lumel.exe install --dry-run
+bin\lumel.exe install --yes
+bin\lumel.exe terms
+bin\lumel.exe uninstall
+```
+
+`--dry-run` shows the steps without changing the computer. `--yes` accepts the terms and uses the default options. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall` removes the install, the PATH entry and the `.lml` link.
 
 ## Use
 
@@ -14,14 +36,6 @@ bin\lumel.exe modules
 bin\lumel.exe build hello.lml -o hello.exe
 hello.exe
 ```
-
-Install for the current user:
-
-```bat
-bin\lumel.exe install
-```
-
-This copies `lumel.exe` to `%USERPROFILE%\.lumel\bin\lumel.exe`, adds that folder to the user PATH and sets the `.lml` file link. Remove it with `lumel.exe uninstall`.
 
 ## Standard library
 
@@ -41,7 +55,14 @@ Modules: `math`, `list`, `text`, `record`, `stats`, `sorting`, `set`, `matrix`, 
 
 `import "name"` checks the built-in library first. If no built-in module has that name, it loads `name.lml` from the folder that holds the source file.
 
-Building a program needs MSVC on the machine. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place. `lumel version`, `lumel modules` and `lumel check` work without MSVC.
+## Unicode lookup
+
+`lumel.exe` carries a Unicode 16.0 database with 294,579 character records. It does not go into programs that you compile, so your programs stay small.
+
+```bat
+bin\lumel.exe unicode info U+1F600
+bin\lumel.exe unicode search snowflake
+```
 
 ## Build from source
 
@@ -49,12 +70,14 @@ Building a program needs MSVC on the machine. Set `LUMEL_VCVARS` to the full pat
 rebuild.bat
 ```
 
-The build uses MSVC. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is in a different place.
+The build uses MSVC. Set `LUMEL_VCVARS` to the full path of `vcvars64.bat` if Visual Studio is installed in a different place.
 
-The build compiles a small C seed, embeds the runtime and library, builds the compiler, and then builds the compiler again with itself. The final output is `bin/lumel.exe`. A temporary `build_tmp` folder is removed at the end.
+The build compiles a small C seed, embeds the runtime, library, terms and Unicode data, builds the compiler, and then builds the compiler again with itself. The final output is `bin/lumel.exe`. A temporary `build_tmp` folder is removed at the end.
+
+The executable is over 16 MB because it carries real data and code. It has no padding.
+
+Building a program with `lumel build` needs MSVC on the machine. `lumel version`, `lumel modules`, `lumel check`, `lumel terms` and `lumel unicode` work without it.
 
 ## Status
 
-lumel is early and still growing. It is not yet as large as Rust or C++. The executable has no padding: its size comes from real compiler, runtime and library code.
-
-See [START_HERE.md](START_HERE.md) for the full reference.
+lumel is early and still growing. It is not yet as large as Rust or C++, and it cannot yet promise the memory efficiency of Rust or C++. See [START_HERE.md](START_HERE.md) for the full reference.

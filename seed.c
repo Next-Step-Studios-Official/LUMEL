@@ -127,7 +127,7 @@ static void sd_adduniq(char*** arr, int* n, const char* s) {
     (*arr)[*n] = sd_strf("%s", s); (*n)++;
 }
 static int sd_builtin(const char* n) {
-    const char* bs[] = { "say","err","exit","text","number","count","append","remove","find","split","join","trim","lower","upper","index","read_path","write_path","file_exists","remove_file","make_dir","list_dir","path_join","file_name","dir_name","temp_dir","temp_path","args","exe_path","c_compile","env","run_tool","type","put","get","has","drop","keys","sort","abs","sqrt","power","ceil","sin","cos","tan","log","exp","starts_with","ends_with","contains","replace","reverse","slice","input","clock_ms","sleep_ms","random","copy_file","file_size","read_lines","write_lines","min","max","floor","round", NULL };
+    const char* bs[] = { "say","err","exit","text","number","count","text_at","text_find","text_part","append","remove","find","split","join","trim","lower","upper","index","read_path","write_path","file_exists","remove_file","make_dir","list_dir","path_join","file_name","dir_name","temp_dir","temp_path","args","exe_path","c_compile","env","run_tool","type","put","get","has","drop","keys","sort","abs","sqrt","power","ceil","sin","cos","tan","log","exp","starts_with","ends_with","contains","replace","reverse","slice","input","clock_ms","sleep_ms","random","copy_file","file_size","read_lines","write_lines","min","max","floor","round", NULL };
     int i;
     for (i = 0; bs[i]; i++) if (strcmp(bs[i], n) == 0) return 1;
     return 0;

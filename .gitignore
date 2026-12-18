@@ -4,3 +4,5 @@ target/
 *.exe
 !bin/lumel.exe
 compiler/embedded.lml
+
+rebuild.log

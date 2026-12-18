@@ -335,6 +335,40 @@ static LmValue lm_bi_number(LmValue v) {
     { char* end = NULL; double d = strtod(v.s, &end); if (end == v.s || *end != '\0') lm_die("that text is not a number."); return lm_num(d); }
 }
 static LmValue lm_bi_count(LmValue v) { return lm_num((double)lm_count_val(v)); }
+static LmValue lm_bi_text_at(LmValue s, LmValue idxv) {
+    static const char* last_s = NULL;
+    static size_t last_len = 0;
+    size_t len, pos; char buf[2];
+    if (s.kind != 4) lm_die("text_at needs text and a position.");
+    if (s.s == last_s) len = last_len;
+    else { len = strlen(s.s); last_s = s.s; last_len = len; }
+    pos = (size_t)lm_as_num(idxv);
+    if (pos < 1 || pos > len) return lm_text("");
+    buf[0] = s.s[pos - 1]; buf[1] = '\0';
+    return lm_text(buf);
+}
+static LmValue lm_bi_text_find(LmValue s, LmValue needle, LmValue startv) {
+    size_t start, len;
+    const char* p;
+    if (s.kind != 4 || needle.kind != 4) lm_die("text_find needs three values.");
+    start = (size_t)lm_as_num(startv); len = strlen(s.s);
+    if (start < 1) start = 1;
+    if (start > len) return lm_num(0);
+    p = strstr(s.s + start - 1, needle.s);
+    return lm_num(p ? (double)(p - s.s + 1) : 0);
+}
+static LmValue lm_bi_text_part(LmValue s, LmValue startv, LmValue lenv) {
+    size_t start, len, slen; char* out; LmValue v;
+    if (s.kind != 4) lm_die("text_part needs text, a start and a length.");
+    slen = strlen(s.s); start = (size_t)lm_as_num(startv); len = (size_t)lm_as_num(lenv);
+    if (start < 1) start = 1;
+    if (start > slen + 1) start = slen + 1;
+    if (len > slen - (start - 1)) len = slen - (start - 1);
+    out = (char*)malloc(len + 1);
+    if (!out) lm_die("lumel ran out of memory.");
+    memcpy(out, s.s + start - 1, len); out[len] = '\0';
+    v = lm_text(out); free(out); return v;
+}
 static LmValue lm_bi_append(LmValue list, LmValue item) { return lm_append(list, item); }
 static LmValue lm_bi_remove(LmValue list, LmValue pos) { return lm_remove(list, pos); }
 static LmValue lm_bi_index(LmValue base, LmValue idx) { return lm_index(base, idx); }

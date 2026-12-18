@@ -75,7 +75,7 @@ task add_uniq(lst, s) {
 }
 
 task is_builtin(name) {
-    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" {
+    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" or name == "text_at" or name == "text_find" or name == "text_part" {
         return true
     }
     return false
@@ -110,13 +110,12 @@ task is_alnum(c) {
 }
 
 task lx_lex(src) {
-    make chars = split(src, "")
-    make n = count(chars)
+    make n = count(src)
     make i = 1
     make line = 1
     set g_toks = []
     while i <= n {
-        make c = chars[i]
+        make c = text_at(src, i)
         if c == "\n" {
             set line = line + 1
             set i = i + 1
@@ -127,7 +126,7 @@ task lx_lex(src) {
                 if c == "#" {
                     make cdone = false
                     while i <= n and not cdone {
-                        make cc = chars[i]
+                        make cc = text_at(src, i)
                         if cc == "\n" {
                             set cdone = true
                         } else {
@@ -139,7 +138,7 @@ task lx_lex(src) {
                         make word = ""
                         make wdone = false
                         while i <= n and not wdone {
-                            make wc = chars[i]
+                            make wc = text_at(src, i)
                             if is_alnum(wc) {
                                 set word = word + wc
                                 set i = i + 1
@@ -153,7 +152,7 @@ task lx_lex(src) {
                             make num = ""
                             make ndone = false
                             while i <= n and not ndone {
-                                make nc = chars[i]
+                                make nc = text_at(src, i)
                                 if is_digit(nc) or nc == "." {
                                     set num = num + nc
                                     set i = i + 1
@@ -165,45 +164,59 @@ task lx_lex(src) {
                         } else {
                             if c == "\"" {
                                 set i = i + 1
-                                make val = ""
-                                make closed = false
-                                while i <= n and not closed {
-                                    make sc = chars[i]
-                                    if sc == "\"" {
-                                        set closed = true
-                                        set i = i + 1
-                                    } else {
-                                        if sc == "\\" {
-                                            set i = i + 1
-                                            make ec = chars[i]
-                                            if ec == "n" {
-                                                set val = val + "\n"
-                                            } else {
-                                                if ec == "t" {
-                                                    set val = val + "\t"
-                                                } else {
-                                                    if ec == "r" {
-                                                        set val = val + "\r"
-                                                    } else {
-                                                        set val = val + ec
-                                                    }
-                                                }
-                                            }
-                                            set i = i + 1
-                                        } else {
-                                            if sc == "\n" {
-                                                set line = line + 1
-                                            }
-                                            set val = val + sc
-                                            set i = i + 1
-                                        }
+                                make fast = false
+                                make qpos = text_find(src, "\"", i)
+                                if qpos > 0 {
+                                    make cand = text_part(src, i, qpos - i)
+                                    if not contains(cand, "\\") {
+                                        set fast = true
+                                        set g_toks = append(g_toks, ["str", cand, line])
+                                        make nls = split(cand, "\n")
+                                        set line = line + count(nls) - 1
+                                        set i = qpos + 1
                                     }
                                 }
-                                set g_toks = append(g_toks, ["str", val, line])
+                                if not fast {
+                                    make vparts = []
+                                    make closed = false
+                                    while i <= n and not closed {
+                                        make sc = text_at(src, i)
+                                        if sc == "\"" {
+                                            set closed = true
+                                            set i = i + 1
+                                        } else {
+                                            if sc == "\\" {
+                                                set i = i + 1
+                                                make ec = text_at(src, i)
+                                                if ec == "n" {
+                                                    set vparts = append(vparts, "\n")
+                                                } else {
+                                                    if ec == "t" {
+                                                        set vparts = append(vparts, "\t")
+                                                    } else {
+                                                        if ec == "r" {
+                                                            set vparts = append(vparts, "\r")
+                                                        } else {
+                                                            set vparts = append(vparts, ec)
+                                                        }
+                                                    }
+                                                }
+                                                set i = i + 1
+                                            } else {
+                                                if sc == "\n" {
+                                                    set line = line + 1
+                                                }
+                                                set vparts = append(vparts, sc)
+                                                set i = i + 1
+                                            }
+                                        }
+                                    }
+                                    set g_toks = append(g_toks, ["str", join(vparts, ""), line])
+                                }
                             } else {
                                 make two = c
                                 if i + 1 <= n {
-                                    set two = c + chars[i + 1]
+                                    set two = c + text_at(src, i + 1)
                                 }
                                 if two == "==" or two == "!=" or two == "<=" or two == ">=" {
                                     set g_toks = append(g_toks, ["sym", two, line])
@@ -223,33 +236,12 @@ task lx_lex(src) {
 }
 
 task c_quote(s) {
-    make chars = split(s, "")
-    make parts = ["\""]
-    for each c in chars {
-        if c == "\\" {
-            set parts = append(parts, "\\\\")
-        } else {
-            if c == "\"" {
-                set parts = append(parts, "\\\"")
-            } else {
-                if c == "\n" {
-                    set parts = append(parts, "\\n")
-                } else {
-                    if c == "\r" {
-                        set parts = append(parts, "\\r")
-                    } else {
-                        if c == "\t" {
-                            set parts = append(parts, "\\t")
-                        } else {
-                            set parts = append(parts, c)
-                        }
-                    }
-                }
-            }
-        }
-    }
-    set parts = append(parts, "\"")
-    return join(parts, "")
+    make a = replace(s, "\\", "\\\\")
+    set a = replace(a, "\"", "\\\"")
+    set a = replace(a, "\n", "\\n")
+    set a = replace(a, "\r", "\\r")
+    set a = replace(a, "\t", "\\t")
+    return "\"" + a + "\""
 }
 
 task ex_base() {
@@ -775,13 +767,23 @@ task build_file(src_path, out_path, do_build) {
 }
 
 task mn_help() {
-    say("lumel 1.1.0")
-    say("Use: lumel build file.lml -o out.exe")
+    say("lumel 1.2.0")
+    say("Use: lumel                        start the setup wizard")
+    say("     lumel build file.lml -o out.exe")
     say("     lumel check file.lml")
-    say("     lumel install")
-    say("     lumel uninstall")
+    say("     lumel install [--dry-run] [--yes]")
+    say("     lumel uninstall [--yes]")
+    say("     lumel terms")
+    say("     lumel unicode info U+0041")
+    say("     lumel unicode search letter")
     say("     lumel modules")
     say("     lumel version")
+}
+
+task mn_terms() {
+    for each ln in g_terms_lines {
+        say(ln)
+    }
 }
 
 task mn_ps(script) {
@@ -789,38 +791,165 @@ task mn_ps(script) {
     return r
 }
 
-task mn_install() {
+task mn_confirm(prompt, def_yes) {
+    make a = lower(trim(input(prompt)))
+    if a == "" {
+        return def_yes
+    }
+    if a == "y" or a == "yes" {
+        return true
+    }
+    if a == "n" or a == "no" {
+        return false
+    }
+    return def_yes
+}
+
+task mn_wizard() {
     make self = exe_path()
     make home = env("USERPROFILE")
     if home == "" {
-        err("lumel: I could not find USERPROFILE.")
+        err("lumel setup: I could not find USERPROFILE.")
         exit(1)
     }
+    make dry = false
+    make auto_yes = false
+    make ai = 2
+    while ai <= count(g_args) {
+        if g_args[ai] == "--dry-run" {
+            set dry = true
+        }
+        if g_args[ai] == "--yes" {
+            set auto_yes = true
+        }
+        if g_args[ai] == "--accept-terms" {
+            set auto_yes = true
+        }
+        set ai = ai + 1
+    }
+    say("========================================")
+    say(" lumel setup wizard 1.2.0")
+    say("========================================")
+    say("Welcome to lumel!")
+    say("lumel is a scripting and programming language.")
+    say("This wizard installs lumel for your Windows user account.")
+    say("")
     make root = path_join(home, ".lumel")
     make dest_dir = path_join(root, "bin")
     make dest = path_join(dest_dir, "lumel.exe")
+    if file_exists(dest) {
+        say("An existing lumel installation was found in " + root + ".")
+        say("Setup will update it.")
+        say("")
+    }
+    say("Step 1 of 4: Terms of Service and Terms of Use")
+    say("Before you install lumel, you must accept the Terms of Service and Terms of Use.")
+    say("Type 'lumel terms' at any time to read them again.")
+    if not auto_yes {
+        make view = lower(trim(input("Type 'terms' to read the full terms, or press Enter to continue: ")))
+        if view == "terms" {
+            mn_terms()
+            say("")
+        }
+        make accepted = lower(trim(input("Type 'yes' to accept the Terms of Service and Terms of Use: ")))
+        if accepted != "yes" {
+            say("Setup stopped. You did not accept the terms.")
+            exit(1)
+        }
+    } else {
+        say("Terms accepted with --yes.")
+    }
+    say("")
+    say("Step 2 of 4: Install options")
+    if not auto_yes {
+        make folder = trim(input("Install folder [" + root + "]: "))
+        if folder != "" {
+            set root = folder
+            set dest_dir = path_join(root, "bin")
+            set dest = path_join(dest_dir, "lumel.exe")
+        }
+    }
+    make do_path = true
+    make do_link = true
+    if not auto_yes {
+        set do_path = mn_confirm("Add lumel to your user PATH? [Y/n]: ", true)
+        set do_link = mn_confirm("Set the .lml file link? [Y/n]: ", true)
+    }
+    say("")
+    say("Step 3 of 4: Review")
+    say("  Version:     1.2.0")
+    say("  Install to:  " + dest)
+    say("  Add to PATH: " + text(do_path))
+    say("  .lml link:   " + text(do_link))
+    say("  Library:     15 modules, built in")
+    say("  Unicode DB:  294,579 records, built in")
+    say("  Terms:       accepted")
+    say("")
+    if not auto_yes {
+        make go = mn_confirm("Proceed with installation? [Y/n]: ", true)
+        if not go {
+            say("Setup cancelled. Nothing was changed.")
+            exit(0)
+        }
+    }
+    say("Step 4 of 4: Installing")
+    if dry {
+        say("[dry-run] Would create " + dest_dir)
+        say("[dry-run] Would copy " + self + " to " + dest)
+        if do_path {
+            say("[dry-run] Would add " + dest_dir + " to the user PATH")
+        }
+        if do_link {
+            say("[dry-run] Would set the .lml file link")
+        }
+        say("Dry run complete. Nothing was changed.")
+        exit(0)
+    }
     if dir_name(self) != dest_dir {
+        say("  Creating the install folder and copying lumel.exe...")
         make cp = "New-Item -ItemType Directory -Force -Path '" + dest_dir + "' | Out-Null; Copy-Item -LiteralPath '" + self + "' -Destination '" + dest + "' -Force"
         make cp_res = mn_ps(cp)
         if not cp_res[1] {
-            err("lumel: I could not copy lumel.exe.")
+            err("lumel setup: I could not copy lumel.exe.")
+            exit(1)
+        }
+    } else {
+        say("  lumel.exe is already in the install folder.")
+    }
+    if not file_exists(dest) {
+        err("lumel setup: the installed lumel.exe was not found.")
+        exit(1)
+    }
+    say("  Verified " + dest)
+    if do_path {
+        say("  Adding the install folder to your user PATH...")
+        make pp = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($null -eq $p){$p=''}; if(-not (($p -split ';') -contains '" + dest_dir + "')){ [Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';') + ';" + dest_dir + "'), 'User') }"
+        make pp_res = mn_ps(pp)
+        if not pp_res[1] {
+            err("lumel setup: I could not add the PATH entry.")
             exit(1)
         }
     }
-    make pp = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($null -eq $p){$p=''}; if(-not (($p -split ';') -contains '" + dest_dir + "')){ [Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';') + ';" + dest_dir + "'), 'User') }"
-    make pp_res = mn_ps(pp)
-    if not pp_res[1] {
-        err("lumel: I could not add the PATH entry.")
-        exit(1)
+    if do_link {
+        say("  Setting the .lml file link...")
+        make rp = "New-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\.lml' -Name '(default)' -Value 'lumelFile'; New-Item -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Name '(default)' -Value '\"" + dest + "\" \"%1\"'"
+        make rp_res = mn_ps(rp)
+        if not rp_res[1] {
+            err("lumel setup: I could not set the .lml file link.")
+            exit(1)
+        }
     }
-    make rp = "New-Item -Path 'HKCU:\\Software\\Classes\\.lml' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\.lml' -Name '(default)' -Value 'lumelFile'; New-Item -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\\Software\\Classes\\lumelFile\\shell\\open\\command' -Name '(default)' -Value '\"" + dest + "\" \"%1\"'"
-    make rp_res = mn_ps(rp)
-    if not rp_res[1] {
-        err("lumel: I could not set the .lml file link.")
-        exit(1)
+    say("")
+    say("lumel 1.2.0 is installed.")
+    say("Install folder: " + root)
+    if do_path {
+        say("Open a new terminal and run: lumel version")
+    } else {
+        say("Run: " + dest + " version")
     }
-    say("lumel 1.1.0 is installed in " + root)
-    say("Open a new terminal and run: lumel version")
+    if not auto_yes {
+        input("Press Enter to close setup...")
+    }
 }
 
 task mn_modules() {
@@ -839,6 +968,22 @@ task mn_uninstall() {
     }
     make root = path_join(home, ".lumel")
     make dest_dir = path_join(root, "bin")
+    make auto_yes = false
+    make ai = 2
+    while ai <= count(g_args) {
+        if g_args[ai] == "--yes" {
+            set auto_yes = true
+        }
+        set ai = ai + 1
+    }
+    if not auto_yes {
+        say("This removes lumel from " + root + " and removes the PATH entry and .lml link.")
+        make go = mn_confirm("Remove lumel? [y/N]: ", false)
+        if not go {
+            say("Uninstall cancelled.")
+            exit(0)
+        }
+    }
     make pp = "$p=[Environment]::GetEnvironmentVariable('Path','User'); if($p){ $parts=$p -split ';' | Where-Object { $_ -ne '" + dest_dir + "' }; [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User') }"
     make pp_res = mn_ps(pp)
     if not pp_res[1] {
@@ -856,15 +1001,63 @@ task mn_uninstall() {
     say("lumel was removed. The folder " + root + " will be deleted in a moment.")
 }
 
+task mn_unicode() {
+    if count(g_args) < 3 {
+        say("Use: lumel unicode info U+0041")
+        say("     lumel unicode search letter")
+        exit(1)
+    }
+    make sub = lower(g_args[2])
+    make lines = split(join(g_udb, ""), "\n")
+    if sub == "info" {
+        make want = upper(trim(g_args[3]))
+        if starts_with(want, "U+") {
+            set want = slice(want, 3, count(want) - 2)
+        }
+        while count(want) < 4 {
+            set want = "0" + want
+        }
+        make key = "U+" + want + ";"
+        for each ln in lines {
+            if starts_with(ln, key) {
+                say(ln)
+                say("Fields: codepoint;name;category;combining;bidi;east_asian;mirrored;decimal;digit;numeric;decomposition;uppercase;lowercase;titlecase;utf8")
+                exit(0)
+            }
+        }
+        say("No Unicode record for " + key)
+        exit(1)
+    }
+    if sub == "search" {
+        make needle = lower(g_args[3])
+        make hits = 0
+        for each ln in lines {
+            if starts_with(ln, "U+") and contains(lower(ln), needle) {
+                say(ln)
+                set hits = hits + 1
+                if hits >= 50 {
+                    say("... first 50 matches shown.")
+                    exit(0)
+                }
+            }
+        }
+        say(text(hits) + " matches.")
+        exit(0)
+    }
+    say("Use: lumel unicode info U+0041")
+    say("     lumel unicode search letter")
+    exit(1)
+}
+
 make g_args = args()
 
 if count(g_args) < 1 {
-    mn_help()
-    exit(1)
+    mn_wizard()
+    exit(0)
 }
 set g_cmd = g_args[1]
 if g_cmd == "version" {
-    say("lumel 1.1.0")
+    say("lumel 1.2.0")
     exit(0)
 }
 if g_cmd == "help" {
@@ -872,11 +1065,19 @@ if g_cmd == "help" {
     exit(0)
 }
 if g_cmd == "install" {
-    mn_install()
+    mn_wizard()
     exit(0)
 }
 if g_cmd == "uninstall" {
     mn_uninstall()
+    exit(0)
+}
+if g_cmd == "terms" {
+    mn_terms()
+    exit(0)
+}
+if g_cmd == "unicode" {
+    mn_unicode()
     exit(0)
 }
 if g_cmd == "modules" {
