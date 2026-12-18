@@ -771,7 +771,7 @@ task mn_help() {
     say("Use: lumel                        start the setup wizard")
     say("     lumel build file.lml -o out.exe")
     say("     lumel check file.lml")
-    say("     lumel install [--dry-run] [--yes]")
+    say("     lumel install [--dry-run] [--yes] [--no-path] [--no-link] [--dir path]")
     say("     lumel uninstall [--yes]")
     say("     lumel terms")
     say("     lumel unicode info U+0041")
@@ -814,6 +814,9 @@ task mn_wizard() {
     }
     make dry = false
     make auto_yes = false
+    make no_path = false
+    make no_link = false
+    make custom_root = ""
     make ai = 2
     while ai <= count(g_args) {
         if g_args[ai] == "--dry-run" {
@@ -825,6 +828,24 @@ task mn_wizard() {
         if g_args[ai] == "--accept-terms" {
             set auto_yes = true
         }
+        if g_args[ai] == "--no-path" {
+            set no_path = true
+        }
+        if g_args[ai] == "--no-link" {
+            set no_link = true
+        }
+        if g_args[ai] == "--dir" {
+            if ai + 1 <= count(g_args) {
+                set custom_root = g_args[ai + 1]
+                set ai = ai + 1
+            }
+        }
+        if g_args[ai] == "--prefix" {
+            if ai + 1 <= count(g_args) {
+                set custom_root = g_args[ai + 1]
+                set ai = ai + 1
+            }
+        }
         set ai = ai + 1
     }
     say("========================================")
@@ -835,6 +856,9 @@ task mn_wizard() {
     say("This wizard installs lumel for your Windows user account.")
     say("")
     make root = path_join(home, ".lumel")
+    if custom_root != "" {
+        set root = custom_root
+    }
     make dest_dir = path_join(root, "bin")
     make dest = path_join(dest_dir, "lumel.exe")
     if file_exists(dest) {
@@ -857,23 +881,39 @@ task mn_wizard() {
             exit(1)
         }
     } else {
-        say("Terms accepted with --yes.")
+        say("Terms accepted with --yes. The terms follow:")
+        mn_terms()
+        say("")
     }
     say("")
     say("Step 2 of 4: Install options")
-    if not auto_yes {
-        make folder = trim(input("Install folder [" + root + "]: "))
-        if folder != "" {
-            set root = folder
-            set dest_dir = path_join(root, "bin")
-            set dest = path_join(dest_dir, "lumel.exe")
+    if custom_root != "" {
+        say("  Using install folder from the command line: " + root)
+    } else {
+        if not auto_yes {
+            make folder = trim(input("Install folder [" + root + "]: "))
+            if folder != "" {
+                set root = folder
+                set dest_dir = path_join(root, "bin")
+                set dest = path_join(dest_dir, "lumel.exe")
+            }
         }
     }
     make do_path = true
     make do_link = true
+    if no_path {
+        set do_path = false
+    }
+    if no_link {
+        set do_link = false
+    }
     if not auto_yes {
-        set do_path = mn_confirm("Add lumel to your user PATH? [Y/n]: ", true)
-        set do_link = mn_confirm("Set the .lml file link? [Y/n]: ", true)
+        if not no_path {
+            set do_path = mn_confirm("Add lumel to your user PATH? [Y/n]: ", true)
+        }
+        if not no_link {
+            set do_link = mn_confirm("Set the .lml file link? [Y/n]: ", true)
+        }
     }
     say("")
     say("Step 3 of 4: Review")

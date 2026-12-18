@@ -28,12 +28,15 @@ Options:
 ```
 lumel.exe install --dry-run
 lumel.exe install --yes
+lumel.exe install --yes --no-path --no-link --dir C:\path\to\folder
 lumel.exe terms
 lumel.exe uninstall
 ```
 
 `--dry-run` shows the steps without changing the computer.
-`--yes` accepts the terms and uses the default options.
+`--yes` prints the terms, accepts them and uses the default options.
+`--no-path` skips the PATH change. `--no-link` skips the `.lml` file link.
+`--dir path` or `--prefix path` sets a different install folder.
 `lumel terms` prints the full Terms of Service and Terms of Use.
 `lumel uninstall` removes the install, the PATH entry and the `.lml` link.
 
@@ -119,7 +122,7 @@ A user module can import built-in modules and other user modules from its own fo
 
 ## Built-in calls
 
-Core: `say`, `err`, `exit`, `text`, `number`, `type`, `count`, `text_at`, `args`, `exe_path`, `env`, `run_tool`, `input`.
+Core: `say`, `err`, `exit`, `text`, `number`, `type`, `count`, `text_at`, `text_find`, `text_part`, `args`, `exe_path`, `env`, `run_tool`, `input`.
 
 Math: `abs`, `sqrt`, `power`, `ceil`, `floor`, `round`, `min`, `max`, `sin`, `cos`, `tan`, `log`, `exp`, `random`.
 

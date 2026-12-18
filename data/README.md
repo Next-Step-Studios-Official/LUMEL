@@ -1,0 +1,35 @@
+# Unicode database
+
+`unicode_db.txt` is the Unicode 16.0.0 character database. It was generated on 18 December 2026 from Python 3.14 `unicodedata` (unidata version 16.0.0). It has 294,579 records.
+
+It is embedded into `lumel.exe` by `tools/embed.lml`. It is not copied into programs that you compile with `lumel build`.
+
+## Record format
+
+One record per line, with 15 semicolon-separated fields:
+
+```
+codepoint;name;category;combining;bidi;east_asian;mirrored;decimal;digit;numeric;decomposition;uppercase;lowercase;titlecase;utf8
+```
+
+Example:
+
+```
+U+0041;LATIN CAPITAL LETTER A;Lu;0;L;Na;N;;;;;;U+0061;;41
+```
+
+- `codepoint`: `U+` followed by four or more hex digits.
+- `name`: official Unicode name, or empty when Unicode has no name.
+- `category`: two-letter Unicode general category (`Lu`, `Ll`, `So`, `Cn` and so on).
+- `combining`: canonical combining class.
+- `bidi`: bidirectional class.
+- `east_asian`: East Asian width (`N`, `W`, `F`, `H`, `Na`, `A`).
+- `mirrored`: `Y` or `N`.
+- `decimal`, `digit`, `numeric`: numeric values when present.
+- `decomposition`: Unicode decomposition mapping when present.
+- `uppercase`, `lowercase`, `titlecase`: simple case mapping as `U+` code points when different from the character.
+- `utf8`: UTF-8 bytes in hex, or `surrogate` for surrogate code points.
+
+Only assigned code points are stored. The first two lines of the file are comments that start with `#`.
+
+Use `lumel unicode info U+0041` to read one record, and `lumel unicode search <text>` to search names and fields.

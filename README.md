@@ -22,11 +22,12 @@ Useful options:
 ```bat
 bin\lumel.exe install --dry-run
 bin\lumel.exe install --yes
+bin\lumel.exe install --yes --no-path --no-link --dir C:\path\to\folder
 bin\lumel.exe terms
 bin\lumel.exe uninstall
 ```
 
-`--dry-run` shows the steps without changing the computer. `--yes` accepts the terms and uses the default options. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall` removes the install, the PATH entry and the `.lml` link.
+`--dry-run` shows the steps without changing the computer. `--yes` prints the terms, accepts them and uses the default options. `--no-path` skips the PATH change. `--no-link` skips the `.lml` file link. `--dir path` or `--prefix path` sets a different install folder. `lumel terms` prints the full Terms of Service and Terms of Use. `lumel uninstall` removes the install, the PATH entry and the `.lml` link.
 
 ## Use
 
