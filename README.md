@@ -91,7 +91,7 @@ For RS Code, use its CLI:
 "%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension editors\vscode\lumel-1.3.0.vsix
 ```
 
-After install, open any `.lml` file. You get syntax colors, the Lumel file icon, snippets, red squiggles for errors, and a play button on the tab bar. **Lumel: Build and Run File** builds the file and runs it in a terminal, so `input(...)` works. **Lumel: Check File** checks it without running.
+After install, reload VS Code or RS Code if it was open (**Developer: Reload Window**). Then open any `.lml` file. You get syntax colors, the Lumel file icon, snippets, red squiggles for errors, and a play button on the tab bar. **Lumel: Build and Run File** builds the file and runs it in a terminal, so `input(...)` works. **Lumel: Check File** checks it without running; saving also checks when `lumel.checkOnSave` is on.
 
 Set `lumel.compilerPath` in Settings, or run **Lumel: Choose lumel.exe**, to point the extension at `lumel.exe`. If the setting is empty, the extension finds `bin\lumel.exe` in the open folder, `%USERPROFILE%\.lumel\bin\lumel.exe`, or `lumel.exe` on PATH. The extension has no npm dependencies. See [editors/vscode/README.md](editors/vscode/README.md) for full steps.
 

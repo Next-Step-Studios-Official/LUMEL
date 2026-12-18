@@ -106,9 +106,9 @@ Terminal install for RS Code:
 "%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension editors\vscode\lumel-1.3.0.vsix
 ```
 
-Open any `.lml` file. The extension gives syntax colors, the Lumel file icon, snippets, error squiggles on save, and a play button on the tab bar.
+Reload VS Code or RS Code if it was open (**Developer: Reload Window**). Then open any `.lml` file. The extension gives syntax colors, the Lumel file icon, snippets, error squiggles on save, and a play button on the tab bar.
 **Lumel: Build and Run File** builds the file and runs it in a terminal so `input(...)` works.
-**Lumel: Check File** checks without running.
+**Lumel: Check File** checks without running. The setting `lumel.checkOnSave` controls the check on save (default: on).
 
 Set `lumel.compilerPath` in Settings, or run **Lumel: Choose lumel.exe**, to point the extension at `lumel.exe`.
 If the setting is empty, the extension looks for `bin\lumel.exe` in the open folder, `%USERPROFILE%\.lumel\bin\lumel.exe` and `lumel.exe` on PATH.

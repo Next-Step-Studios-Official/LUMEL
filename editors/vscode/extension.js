@@ -11,6 +11,7 @@ let output;
 let diagnostics;
 let statusBar;
 const terminalExes = new Map();
+const checkSeq = new Map();
 
 function activate(context) {
   output = vscode.window.createOutputChannel('Lumel');
@@ -218,7 +219,11 @@ async function handleSpawnError(err, compiler, quiet) {
 async function checkDocument(doc, quiet) {
   const compiler = resolveCompiler(doc.uri);
   const filePath = doc.uri.fsPath;
+  const key = doc.uri.toString ? doc.uri.toString() : filePath;
+  const seq = (checkSeq.get(key) || 0) + 1;
+  checkSeq.set(key, seq);
   const result = await spawnCompiler(compiler, ['check', filePath], path.dirname(filePath));
+  if (checkSeq.get(key) !== seq) return false;
   if (result.spawnError) {
     publishErrors(doc, []);
     await handleSpawnError(result.spawnError, compiler, quiet);

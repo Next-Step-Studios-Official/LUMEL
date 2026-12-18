@@ -19,7 +19,7 @@ In VS Code or RS Code:
 2. Select the `...` menu at the top of the Extensions view.
 3. Select **Install from VSIX...**.
 4. Choose `lumel-1.3.0.vsix`.
-5. Reload the window if the editor asks.
+5. Reload the window if the editor asks. In a running VS Code window, press `Ctrl+Shift+P` and run **Developer: Reload Window** after the install.
 
 From a terminal:
 
@@ -42,7 +42,12 @@ You can also drag the VSIX file onto the Extensions view in some editors.
 3. Press `Ctrl+Shift+P` and choose **Lumel: Check File** to check without running.
 4. The **Lumel** Output panel shows build messages and check errors.
 
-## Setting: where lumel.exe is
+## Settings
+
+- `lumel.compilerPath`: full path to `lumel.exe`. It can be empty to use auto-detection.
+- `lumel.checkOnSave`: check the file after each save. Default: `true`.
+
+### Where lumel.exe is
 
 Search for `lumel.compilerPath` in Settings, or run **Lumel: Choose lumel.exe** from the command palette.
 
@@ -69,4 +74,4 @@ The extension has no npm dependencies. From this folder:
 npx @vscode/vsce package --no-dependencies
 ```
 
-The icon source is `assets/lumel.ico` in the main Lumel repo. The extension copies use `icons/lumel.png` and `icons/icon.png`.
+The icon source is `assets/lumel.ico` in the main Lumel repo. The extension uses `icons/icon.png` for both the extension icon and the `.lml` file icon.
