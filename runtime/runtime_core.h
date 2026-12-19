@@ -247,7 +247,14 @@ static LmValue lm_bi_sort(LmValue list) {
 
 static LmValue lm_index(LmValue base, LmValue idxv) {
     int idx;
-    if (base.kind != 5) lm_die("index with [...] needs a list.");
+    if (base.kind == 6) {
+        int pos;
+        if (idxv.kind != 4) lm_die("record index needs a field name.");
+        pos = lm_rec_find(base.rec, idxv.s);
+        if (pos < 0) lm_die("record has no field with that name.");
+        return base.rec->vals[pos];
+    }
+    if (base.kind != 5) lm_die("index with [...] needs a list or record.");
     idx = (int)lm_as_num(idxv);
     if (idx < 1 || idx > base.list->len) lm_die("list position is outside the list.");
     return base.list->items[idx - 1];
@@ -660,7 +667,15 @@ static LmValue lm_bi_dir_name(LmValue p) {
     s = lm_copy_str(p.s);
     a = strrchr(s, '\\'); b = strrchr(s, '/');
     if (b && (!a || b > a)) a = b;
-    if (a) *a = '\0';
+    if (!a) { free(s); return lm_text("."); }
+    *a = '\0';
+    if (s[0] == '\0') {
+        char root = (p.s[0] == '/' || p.s[0] == '\\') ? p.s[0] : '.';
+        char rs[2];
+        rs[0] = root; rs[1] = '\0';
+        free(s);
+        return lm_text(rs);
+    }
     { LmValue v = lm_null(); v.kind = 4; v.s = s; return v; }
 }
 static LmValue lm_bi_temp_dir(void) {
@@ -1112,7 +1127,6 @@ static LmValue lm_bi_http_listen(LmValue portv) {
     int port = (int)lm_as_num(portv);
     lm_sock_t s;
     struct sockaddr_in addr;
-    int yes = 1;
     if (port < 1 || port > 65535) return lm_num(-1);
 #ifdef _WIN32
     {
@@ -1122,7 +1136,17 @@ static LmValue lm_bi_http_listen(LmValue portv) {
 #endif
     s = socket(AF_INET, SOCK_STREAM, 0);
     if (s == LM_BAD_SOCK) return lm_num(-1);
-    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&yes, (lm_socklen_t)sizeof(yes));
+#ifdef _WIN32
+    {
+        int excl = 1;
+        setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&excl, (lm_socklen_t)sizeof(excl));
+    }
+#else
+    {
+        int yes = 1;
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&yes, (lm_socklen_t)sizeof(yes));
+    }
+#endif
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons((unsigned short)port);

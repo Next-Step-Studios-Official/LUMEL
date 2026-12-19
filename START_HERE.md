@@ -190,6 +190,7 @@ Math: `abs`, `sqrt`, `power`, `ceil`, `floor`, `round`, `min`, `max`, `sin`, `co
 Text: `split`, `join`, `trim`, `lower`, `upper`, `starts_with`, `ends_with`, `contains`, `replace`, `reverse`, `slice`, `find`.
 
 List and record: `append`, `remove`, `find`, `sort`, `index`, `put`, `get`, `has`, `drop`, `keys`.
+Read a record field with a dot (`player.name`) or a text key (`player[key]` or `player["name"]`). `put` adds or changes a field and `drop` removes a field; both return the record. `get` reads a field with a default when it is missing.
 
 File and path: `read_path`, `write_path`, `file_exists`, `remove_file`, `make_dir`, `list_dir`, `path_join`, `file_name`, `dir_name`, `temp_dir`, `temp_path`, `copy_file`, `file_size`, `read_lines`, `write_lines`.
 
