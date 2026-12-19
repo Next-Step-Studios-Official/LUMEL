@@ -553,7 +553,17 @@ int main(int argc, char **argv) {
         "d.textContent=msg;d.style.display='block';clearTimeout(window.__lumelToastT);window.__lumelToastT=setTimeout(function(){d.style.display='none';},3200);"
         "}catch(e){}};"
         "})();");
-    w.bind("lumelEvent", [&](std::string, std::string msg, void *) { engine.send_event(msg); }, nullptr);
+    w.bind("lumelEvent", [&](std::string, std::string req, void *) {
+      // webview sends the JS arguments as a JSON array string, for example
+      // ["NAV|/studio"].  Unwrap the first string so the engine gets the
+      // plain message it expects.
+      std::string msg = req;
+      if (!msg.empty() && msg[0] == '[') {
+        std::string first = webview::json_parse(msg, "", 0);
+        if (!first.empty()) msg = first;
+      }
+      engine.send_event(msg);
+    }, nullptr);
     w.set_html(kLoadingHtml);
 
     engine.reader = std::thread([&]() {
