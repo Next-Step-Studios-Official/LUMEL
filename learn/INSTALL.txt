@@ -106,6 +106,12 @@ LINUX
     Setup adds a file entry for .lml files. If your desktop asks what to
     open them with, choose LUMEL Learn.
 
+  Remove LUMEL Learn installed by Setup:
+    Delete ~/.local/share/LUMEL, ~/.local/share/applications/lumel-learn.desktop,
+    ~/.local/share/mime/packages/lumel.xml, and any desktop shortcut.
+    Remove the PATH line from ~/.profile, ~/.bashrc, and ~/.zshrc.
+    For the .deb package, run: sudo apt remove lumel-learn
+
   Editor extension (.vsix):
     In VS Code or RS Code, open Extensions, click the "..." menu, choose
     "Install from VSIX...", and pick editors/lumel-1.4.0.vsix.
@@ -129,8 +135,8 @@ macOS
     examples together in one folder. You can move LUMEL Learn.app anywhere.
 
   .lml source files:
-    Right-click a .lml file, choose Open With, then LUMEL Learn (or another
-    editor). LUMEL Learn shows the code and the build command.
+    Start LUMEL Learn directly. Finder Open With for .lml files is not
+    connected in this build.
 
   Editor extension (.vsix):
     In VS Code or RS Code, open Extensions, click the "..." menu, choose

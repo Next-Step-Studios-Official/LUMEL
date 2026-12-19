@@ -114,9 +114,11 @@ None of the installers are signed with a paid code signing certificate.
   **Open**, then confirm. For the portable `.zip`, unzip it and right-click
   **LUMEL Learn.app**, then choose **Open**. You can also allow the app in
   **System Settings > Privacy & Security**.
-- **`.lml` files and the `.vsix` extension:** setup registers `.lml` files so
-  they open in LUMEL Learn and shows the code. In VS Code or RS Code use
-  **Extensions > ... > Install from VSIX** and pick `lumel-1.4.0.vsix`.
+- **`.lml` files and the `.vsix` extension:** Windows setup registers `.lml`
+  files, and Linux setup and the `.deb` register the `text/x-lumel` MIME type,
+  so files open in LUMEL Learn and show the code. On macOS, start LUMEL Learn
+  directly; Finder Open With is not connected in this build. In VS Code or RS
+  Code use **Extensions > ... > Install from VSIX** and pick `lumel-1.4.0.vsix`.
 
 If you do not trust the download, do not run it. The full source is here.
 `INSTALL.txt` has the complete per-system, per-file guide.

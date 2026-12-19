@@ -126,6 +126,8 @@ Section "LUMEL Learn desktop app (required)" SecLearn
   Call CleanOldDir
   StrCpy $R0 "$LOCALAPPDATA\Programs\Lumel"
   Call CleanOldDir
+  StrCpy $R0 "$PROFILE\.lumel"
+  Call CleanOldDir
   Delete "$SMPROGRAMS\Lumel Learn\LUMEL Learn.lnk"
   Delete "$SMPROGRAMS\Lumel Learn\Uninstall LUMEL Learn.lnk"
   RMDir "$SMPROGRAMS\Lumel Learn"

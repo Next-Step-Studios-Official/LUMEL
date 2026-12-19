@@ -170,6 +170,7 @@ jobs:
           test -f "$SQ/usr/share/lumel-setup/docs/INSTALL.txt"
           "$SQ/usr/share/lumel-setup/bin/lumel" version | grep -q '1\.4\.0'
           python3 tools/test_setup.py --engine "$SQ/usr/bin/runtime/LumelLearnEngine" --install-dir "$PWD/build/ci/setup-install" --platform linux
+          python3 tools/test_finalize_linux.py --engine "$SQ/usr/bin/runtime/LumelLearnEngine" --install-dir "$PWD/build/ci/setup-real"
           python3 tools/smoke_engine.py --engine "$PWD/build/ci/setup-install/runtime/LumelLearnEngine" --assets-dir "$PWD/build/ci/setup-install" --data-dir "$PWD/build/ci/smoke-setup"
 
           export WEBKIT_DISABLE_COMPOSITING_MODE=1

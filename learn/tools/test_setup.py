@@ -38,9 +38,12 @@ def find_payload(engine):
 
 
 class SetupEngine:
-    def __init__(self, engine, payload, install, home):
+    def __init__(self, engine, payload, install, home, test_mode=True):
         env = dict(os.environ)
-        env["LUMEL_SETUP_TEST"] = "1"
+        if test_mode:
+            env["LUMEL_SETUP_TEST"] = "1"
+        else:
+            env.pop("LUMEL_SETUP_TEST", None)
         env["HOME"] = str(home)
         cmd = [str(engine), "--setup", "--install-dir", str(install)]
         if payload is not None:
@@ -141,6 +144,7 @@ def main():
             docs = install / "Contents" / "Resources"
             examples = docs / "examples"
             audio = macos / "audio"
+            assert (docs / "AppIcon.icns").exists(), "macOS app icon missing"
         else:
             exe = ".exe" if os.name == "nt" else ""
             host = install / ("LumelLearn" + exe)
@@ -151,6 +155,7 @@ def main():
             examples = install / "examples"
             audio = install / "audio"
             assert not (install / "app").exists(), "old app subfolder should not be created"
+            assert (install / "icon" / "lumel-learn.png").exists(), "app icon missing"
         assert host.exists(), "host binary not installed: " + str(host)
         assert engine_dest.exists(), "engine binary not installed in runtime: " + str(engine_dest)
         mp3s = list(audio.glob("*.mp3"))

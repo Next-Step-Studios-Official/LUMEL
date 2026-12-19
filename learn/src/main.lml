@@ -1134,7 +1134,7 @@ task render_certificate_page() {
         if disp_name == "" {
             set disp_name = "Lumel Learner"
         }
-        set parts = append(parts, "<div class='cert'><div class='cert-mark'>" + ui_icon_svg() + "</div><div class='cert-kicker'>Lumel Learn</div><h1>Certificate of Completion</h1><p>This certificate is for</p><div class='cert-name'>" + esc(disp_name) + "</div><p>for finishing all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " mini projects in the Lumel language course, written completely in Lumel.</p><div class='cert-seal'>" + text(total_lessons()) + " lessons &middot; " + text(total_projects()) + " projects &middot; Lumel 1.3</div></div>")
+        set parts = append(parts, "<div class='cert'><div class='cert-mark'>" + ui_icon_svg() + "</div><div class='cert-kicker'>Lumel Learn</div><h1>Certificate of Completion</h1><p>This certificate is for</p><div class='cert-name'>" + esc(disp_name) + "</div><p>for finishing all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " mini projects in the Lumel language course, written completely in Lumel.</p><div class='cert-seal'>" + text(total_lessons()) + " lessons &middot; " + text(total_projects()) + " projects &middot; Lumel 1.4</div></div>")
         set parts = append(parts, "<div class='card no-print' style='margin-top:18px'><h2 style='margin-top:0'>Your name</h2><form method='post' action='/certificate' class='search-row'><input class='name-input' type='text' name='name' maxlength='80' value='" + esc(g_learner_name) + "' placeholder='Type your name' aria-label='Name for the certificate'><button class='btn-primary' type='submit'>Save name</button></form><p class='small muted'>Your name and progress stay on this computer.</p><div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'><button type='button' id='printBtn' class='btn-primary'>Print or save as PDF</button><a class='btn' href='/'>Back to home</a></div></div>")
     } else {
         make ld = count(g_done_lessons)
@@ -1912,18 +1912,35 @@ task setup_finalize_linux() {
         run_tool("rm", ["-rf", old], "")
         set g_setup_log = g_setup_log + "\nOld LumelLearn folder was removed."
     }
+    make olddot = path_join(home, ".lumel")
+    if olddot != g_setup_dir and file_exists(olddot) {
+        run_tool("rm", ["-rf", olddot], "")
+        set g_setup_log = g_setup_log + "\nOld ~/.lumel folder was removed."
+    }
     if g_setup_shortcut_opt {
-        make appdir = path_join(path_join(path_join(home, ".local"), "share"), "applications")
+        make share = path_join(path_join(home, ".local"), "share")
+        make appdir = path_join(share, "applications")
         ensure_dir_path(appdir)
         make entry = "[Desktop Entry]\nType=Application\nName=LUMEL Learn\nComment=Calm offline course for Lumel\nExec=\"" + host + "\" %f\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;\nMimeType=text/x-lumel;\n"
-        write_path(path_join(appdir, "lumel-learn.desktop"), entry)
+        make menu = path_join(appdir, "lumel-learn.desktop")
+        write_path(menu, entry)
+        chmod_exec(menu)
+        make mimepkg = path_join(path_join(share, "mime"), "packages")
+        ensure_dir_path(mimepkg)
+        make mimedir = path_join(share, "mime")
+        make xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"text/x-lumel\">\n    <comment>Lumel source file</comment>\n    <glob pattern=\"*.lml\"/>\n  </mime-type>\n</mime-info>\n"
+        write_path(path_join(mimepkg, "lumel.xml"), xml)
+        run_tool("sh", ["-c", "command -v update-mime-database >/dev/null 2>&1 && update-mime-database \"$1\" >/dev/null 2>&1 || true", "sh", mimedir], "")
+        run_tool("sh", ["-c", "command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database \"$1\" >/dev/null 2>&1 || true", "sh", appdir], "")
         make desk = path_join(home, "Desktop")
         if file_exists(desk) {
             remove_file(path_join(desk, "LumelLearn.desktop"))
-            write_path(path_join(desk, "LUMEL Learn.desktop"), entry)
-            set g_setup_log = g_setup_log + "\nDesktop and app menu shortcuts added."
+            make deskfile = path_join(desk, "LUMEL Learn.desktop")
+            write_path(deskfile, entry)
+            chmod_exec(deskfile)
+            set g_setup_log = g_setup_log + "\nDesktop and app menu shortcuts added. .lml files open with LUMEL Learn."
         } else {
-            set g_setup_log = g_setup_log + "\nApp menu shortcut added."
+            set g_setup_log = g_setup_log + "\nApp menu shortcut added. .lml files open with LUMEL Learn."
         }
     }
     if g_setup_path_opt {
@@ -1933,13 +1950,15 @@ task setup_finalize_linux() {
         copy_file(path_join(setup_compiler_dir(), "lumel"), dst)
         chmod_exec(dst)
         make line = "export PATH=\"$HOME/.local/bin:$PATH\""
-        make prof = path_join(home, ".profile")
-        make old = ""
-        if file_exists(prof) {
-            set old = read_path(prof)
-        }
-        if not contains(old, ".local/bin") {
-            write_path(prof, old + "\n" + line + "\n")
+        for each rc in [".profile", ".bashrc", ".zshrc"] {
+            make prof = path_join(home, rc)
+            make oldrc = ""
+            if file_exists(prof) {
+                set oldrc = read_path(prof)
+            }
+            if not contains(oldrc, ".local/bin") {
+                write_path(prof, oldrc + "\n" + line + "\n")
+            }
         }
         set g_setup_log = g_setup_log + "\nCompiler linked at " + dst + ". Open a new terminal to use lumel."
     } else {
@@ -2103,7 +2122,11 @@ task render_setup_page() {
         if log == "" {
             set log = "Install complete."
         }
-        make b = "<h1>LUMEL Learn is ready</h1><p class='lead'>Setup finished. You can open the app now or close this window.</p><div class='setup-card'><p><strong>Install folder:</strong> " + esc(g_setup_dir) + "</p><p class='setup-log'>" + esc(trim(log)) + "</p><div class='setup-actions'><form method='post' action='/setup/launch'><button class='btn btn-primary' type='submit'>Open Lumel Learn</button></form><form method='post' action='/setup/quit'><button class='btn' type='submit'>Close</button></form></div></div>"
+        make head = "<h1>LUMEL Learn is ready</h1><p class='lead'>Setup finished. You can open the app now or close this window.</p>"
+        if g_setup_errors > 0 {
+            set head = "<h1>Setup finished with errors</h1><p class='lead'>Some files could not be copied. Read the messages below and run Setup again.</p><div class='setup-error'>" + text(g_setup_errors) + " file copies failed.</div>"
+        }
+        make b = head + "<div class='setup-card'><p><strong>Install folder:</strong> " + esc(g_setup_dir) + "</p><p class='setup-log'>" + esc(trim(log)) + "</p><div class='setup-actions'><form method='post' action='/setup/launch'><button class='btn btn-primary' type='submit'>Open Lumel Learn</button></form><form method='post' action='/setup/quit'><button class='btn' type='submit'>Close</button></form></div></div>"
         return setup_shell("Finished - LUMEL Learn Setup", b)
     }
     return setup_shell("LUMEL Learn Setup", "<h1>LUMEL Learn Setup</h1><div class='setup-card'><a class='btn btn-primary' href='/setup/terms'>Start</a></div>")

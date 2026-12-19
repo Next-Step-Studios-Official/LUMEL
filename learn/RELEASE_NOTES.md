@@ -43,9 +43,10 @@ narration for every lesson, and the Lumel 1.4.0 toolchain.
 - **Nine ready-to-run examples** in `examples/` on every system, also copied
   into the install folder.
 - **Open `.lml` files with LUMEL Learn.** Windows setup adds a `.lml` file
-  association (optional checkbox), macOS registers the file type, and Linux
-  setup and the `.deb` add a MIME entry. Opening a file shows the code and
-  the build command.
+  association (optional checkbox), and Linux setup and the `.deb` add a
+  `text/x-lumel` MIME entry. Opening a file shows the code and the build
+  command. On macOS, start LUMEL Learn directly; Finder Open With for `.lml`
+  files is not connected in this build.
 - **One setup and one portable file per system.** No separate compiler-only
   Windows setup. Linux has a setup AppImage and a `.deb` inside a `.zip`.
   macOS has a setup `.dmg` and a portable app `.zip` for arm64 and x64.
