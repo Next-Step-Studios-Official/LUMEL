@@ -155,7 +155,7 @@ jobs:
           set -eu
           cd learn
           ls -lh dist
-          test "$(ls dist | wc -l)" = "2"
+          test "$(ls dist | wc -l | tr -d ' ')" = "2"
           APPIMG="$PWD/dist/LUMEL-Learn-1.1.0-linux-x64.AppImage"
           DEBZIP="$PWD/dist/LUMEL-Learn-1.1.0-linux-x64-deb.zip"
           test -f "$APPIMG" && test -f "$DEBZIP"
@@ -169,7 +169,7 @@ jobs:
           test -f "$SQ/usr/share/lumel-setup/editors/lumel-1.4.0.vsix"
           test -f "$SQ/usr/share/lumel-setup/docs/INSTALL.txt"
           "$SQ/usr/share/lumel-setup/bin/lumel" version | grep -q '1\.4\.0'
-          python3 tools/test_setup.py --engine "$SQ/usr/bin/runtime/LumelLearnEngine" --payload "$SQ/usr/share/lumel-setup" --install-dir "$PWD/build/ci/setup-install" --platform linux
+          python3 tools/test_setup.py --engine "$SQ/usr/bin/runtime/LumelLearnEngine" --install-dir "$PWD/build/ci/setup-install" --platform linux
           python3 tools/smoke_engine.py --engine "$PWD/build/ci/setup-install/runtime/LumelLearnEngine" --assets-dir "$PWD/build/ci/setup-install" --data-dir "$PWD/build/ci/smoke-setup"
 
           export WEBKIT_DISABLE_COMPOSITING_MODE=1
@@ -234,7 +234,7 @@ jobs:
           cd learn
           export WEBKIT_DISABLE_COMPOSITING_MODE=1
           ls -lh dist
-          test "$(ls dist | wc -l)" = "2"
+          test "$(ls dist | wc -l | tr -d ' ')" = "2"
           rm -rf build/ci && mkdir -p build/ci/zip build/ci/dmg
           ditto -x -k dist/LUMEL-Learn-1.1.0-macOS-arm64.zip build/ci/zip
           A="$PWD/build/ci/zip/LUMEL Learn.app"
@@ -264,7 +264,7 @@ jobs:
           test "$(ls "$S/Contents/Resources/payload/app/audio"/*.mp3 | wc -l | tr -d ' ')" = "240"
           test "$(ls "$S/Contents/Resources/payload/examples"/*.lml | wc -l | tr -d ' ')" -ge 9
           test -f "$S/Contents/Resources/payload/editors/lumel-1.4.0.vsix"
-          python3 tools/test_setup.py --engine "$S/Contents/MacOS/runtime/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
+          python3 tools/test_setup.py --engine "$S/Contents/MacOS/runtime/LumelLearnEngine" --install-dir "$PWD/build/ci/setup-install" --platform macos
           python3 tools/smoke_engine.py --engine "$PWD/build/ci/setup-install/Contents/MacOS/runtime/LumelLearnEngine" --assets-dir "$PWD/build/ci/setup-install/Contents/MacOS" --data-dir "$PWD/build/ci/smoke-setup"
           hdiutil detach "$PWD/build/ci/dmg"
           echo 'macOS arm64 checks passed.'
@@ -295,7 +295,7 @@ jobs:
           cd learn
           export WEBKIT_DISABLE_COMPOSITING_MODE=1
           ls -lh dist
-          test "$(ls dist | wc -l)" = "2"
+          test "$(ls dist | wc -l | tr -d ' ')" = "2"
           rm -rf build/ci && mkdir -p build/ci/zip build/ci/dmg
           ditto -x -k dist/LUMEL-Learn-1.1.0-macOS-x64.zip build/ci/zip
           A="$PWD/build/ci/zip/LUMEL Learn.app"
@@ -325,7 +325,7 @@ jobs:
           test "$(ls "$S/Contents/Resources/payload/app/audio"/*.mp3 | wc -l | tr -d ' ')" = "240"
           test "$(ls "$S/Contents/Resources/payload/examples"/*.lml | wc -l | tr -d ' ')" -ge 9
           test -f "$S/Contents/Resources/payload/editors/lumel-1.4.0.vsix"
-          python3 tools/test_setup.py --engine "$S/Contents/MacOS/runtime/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
+          python3 tools/test_setup.py --engine "$S/Contents/MacOS/runtime/LumelLearnEngine" --install-dir "$PWD/build/ci/setup-install" --platform macos
           python3 tools/smoke_engine.py --engine "$PWD/build/ci/setup-install/Contents/MacOS/runtime/LumelLearnEngine" --assets-dir "$PWD/build/ci/setup-install/Contents/MacOS" --data-dir "$PWD/build/ci/smoke-setup"
           hdiutil detach "$PWD/build/ci/dmg"
           echo 'macOS x64 checks passed.'

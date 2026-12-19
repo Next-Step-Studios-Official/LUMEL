@@ -1746,6 +1746,15 @@ task setup_payload_dir() {
     if file_exists(c3) {
         return c3
     }
+    make up2 = path_join(up, "..")
+    make c4 = path_join(path_join(up2, "share"), "lumel-setup")
+    if file_exists(c4) {
+        return c4
+    }
+    make c5 = path_join(path_join(up2, "Resources"), "payload")
+    if file_exists(c5) {
+        return c5
+    }
     return c1
 }
 

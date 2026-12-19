@@ -19,13 +19,34 @@ import urllib.parse
 from pathlib import Path
 
 
+def find_payload(engine):
+    """Find the setup payload from the engine path, like the app does."""
+    base = Path(engine).resolve().parent
+    candidates = [
+        base / "payload",
+        base / "share" / "lumel-setup",
+        base / "Resources" / "payload",
+        base.parent / "share" / "lumel-setup",
+        base.parent / "Resources" / "payload",
+        base.parent.parent / "share" / "lumel-setup",
+        base.parent.parent / "Resources" / "payload",
+    ]
+    for c in candidates:
+        if (c / "app").exists():
+            return c
+    return None
+
+
 class SetupEngine:
     def __init__(self, engine, payload, install, home):
         env = dict(os.environ)
         env["LUMEL_SETUP_TEST"] = "1"
         env["HOME"] = str(home)
+        cmd = [str(engine), "--setup", "--install-dir", str(install)]
+        if payload is not None:
+            cmd[2:2] = ["--payload-dir", str(payload)]
         self.p = subprocess.Popen(
-            [str(engine), "--setup", "--payload-dir", str(payload), "--install-dir", str(install)],
+            cmd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
         )
         self.html = self.read_page()
@@ -80,19 +101,15 @@ def main():
     shutil.rmtree(install, ignore_errors=True)
     shutil.rmtree(home, ignore_errors=True)
     home.mkdir(parents=True, exist_ok=True)
-    payload = args.payload
-    if not payload:
-        c1 = engine.parent / "share" / "lumel-setup"
-        c2 = engine.parent.parent / "share" / "lumel-setup"
-        if c1.exists():
-            payload = str(c1)
-        elif c2.exists():
-            payload = str(c2)
-        else:
-            payload = str(engine.parent / "payload")
-    payload = Path(payload).resolve()
-    if not (payload / "app").exists():
-        raise AssertionError("payload app folder not found under " + str(payload))
+    payload = None
+    if args.payload:
+        payload = Path(args.payload).resolve()
+        if not (payload / "app").exists():
+            raise AssertionError("payload app folder not found under " + str(payload))
+    else:
+        found = find_payload(engine)
+        if found is None:
+            raise AssertionError("payload app folder not found near engine " + str(engine))
 
     is_mac = args.platform == "macos" or ".app/contents/macos" in str(engine).lower()
     e = SetupEngine(engine, payload, install, home)
