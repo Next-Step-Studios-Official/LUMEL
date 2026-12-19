@@ -1,4 +1,17 @@
 // lumel runtime: tiny plain C core for Windows, Linux and macOS.
+#ifndef _WIN32
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE 1
+#endif
+#ifdef __APPLE__
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
+#endif
 #ifdef _WIN32
 #define _CRT_SECURE_NO_WARNINGS
 #include <winsock2.h>
