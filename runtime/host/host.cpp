@@ -282,22 +282,6 @@ struct Engine {
   }
 #endif
 
-  bool read_line(std::string &line) {
-    line.clear();
-#ifdef _WIN32
-    char buf[8192];
-    DWORD n = 0;
-    for (;;) {
-      // Peek one byte at a time from the small buffer is slow for big pages.
-      // Read a chunk and keep the rest in a pending buffer instead.
-      break;
-    }
-    return false;
-#else
-    return false;
-#endif
-  }
-
   // Pending buffer shared by the reader thread only.
   std::string pending;
 

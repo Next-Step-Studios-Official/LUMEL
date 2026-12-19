@@ -7,7 +7,7 @@ LUMEL is the home of the Lumel programming language and **LUMEL Learn**, a calm 
 - `bin/lumel.exe`: the Lumel 1.3.0 compiler for Windows, one file, about 755 KB.
 - `runtime/`, `compiler/`, `stdlib/`, `tools/`: compiler source, runtime, 21 standard modules, and build tools.
 - `runtime/host/`: the native desktop window host for LUMEL Learn (Windows, Linux, macOS) with the system web view.
-- `learn/`: LUMEL Learn 1.0.0, written in Lumel. It has 60 lessons in 12 units, 12 projects, 18 animated slide lessons, 60 saved narration WAV files, Music Studio (mini notation, synth, words voice, karaoke, MIDI, WAV export), Word Lab, expanded review, glossary, reference, progress, and certificate.
+- `learn/`: LUMEL Learn 1.0.0, written in Lumel. It has 60 lessons in 12 units, 12 projects, 19 animated slide lessons, 60 saved narration WAV files, Music Studio (mini notation, synth, words voice, karaoke, MIDI, WAV export), Word Lab, expanded review, glossary, reference, progress, and certificate.
 - `editors/vscode/`: the Lumel extension for VS Code and RS Code (version 1.3.0). Runs keep the terminal open and show "Press Enter to close".
 - `TERMS_OF_SERVICE.md`: the terms shown in every setup wizard.
 - `.github/workflows/build.yml`: builds and tests the compiler, app, and installers on Windows, Linux, and macOS.

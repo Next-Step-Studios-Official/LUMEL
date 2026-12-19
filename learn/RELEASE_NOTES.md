@@ -9,7 +9,7 @@ LUMEL Learn is a calm offline course for the Lumel language, built with Lumel 1.
 - **60 lessons in 12 units**: 30 new lessons cover music patterns, words and lyrics, desktop windows, files and data, web APIs, games and graphics, testing, packages, and everyday tools.
 - **12 tested projects**: six new projects include Music Pattern Player, Lyrics Karaoke Player, Desktop Notes App, Data Tracker, Mini Game, and Study Planner.
 - **Offline narration**: 60 WAV files (about 58 minutes, 148 MB installed) made with the Windows SAPI voice. Each lesson has a saved narration button. Files stay on your computer.
-- **18 animated slide lessons** with calm captions, optional spoken captions, and a slide player.
+- **19 animated slide lessons** with calm captions, optional spoken captions, and a slide player.
 - **Music Studio**: Strudel-style mini notation in Lumel, built-in synth and drums, sample import, WAV export, live pads and keys, USB MIDI, songs saved as text files, and a words track spoken by your computer voice with karaoke highlight.
 - **Word Lab**: offline poems, raps, stories, and rhyme ideas from word lists. Send them straight to Music Studio.
 - **Expanded glossary and code reference** for music, words, window tools, JSON, CSV, web helpers, tests, packages, and setup.

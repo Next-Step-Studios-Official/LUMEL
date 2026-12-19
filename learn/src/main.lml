@@ -23,6 +23,11 @@ make g_lines = []
 make g_done_lessons = []
 make g_done_projects = []
 make g_learner_name = ""
+make g_ui_theme = "light"
+make g_ui_textsize = "normal"
+make g_ui_contrast = "off"
+make g_ui_calm = "on"
+make g_ui_settings_path = ""
 make g_resp_html = ""
 make g_resp_redirect = ""
 make g_assets_dir = ""
@@ -312,12 +317,89 @@ task save_progress() {
     write_path(g_progress_path, join(out, "\n") + "\n")
 }
 
+task load_ui_settings() {
+    set g_ui_theme = "light"
+    set g_ui_textsize = "normal"
+    set g_ui_contrast = "off"
+    set g_ui_calm = "on"
+    if g_ui_settings_path != "" and file_exists(g_ui_settings_path) {
+        make ls = read_lines(g_ui_settings_path)
+        for each ln in ls {
+            make p = split(ln, "||")
+            if count(p) >= 2 {
+                if p[1] == "theme" {
+                    if p[2] == "dark" {
+                        set g_ui_theme = "dark"
+                    }
+                    if p[2] == "light" {
+                        set g_ui_theme = "light"
+                    }
+                }
+                if p[1] == "textsize" {
+                    if p[2] == "small" or p[2] == "normal" or p[2] == "large" or p[2] == "xlarge" {
+                        set g_ui_textsize = p[2]
+                    }
+                }
+                if p[1] == "contrast" {
+                    if p[2] == "high" or p[2] == "off" {
+                        set g_ui_contrast = p[2]
+                    }
+                }
+                if p[1] == "calm" {
+                    if p[2] == "on" or p[2] == "off" {
+                        set g_ui_calm = p[2]
+                    }
+                }
+            }
+        }
+    }
+}
+
+task save_ui_settings() {
+    if g_ui_settings_path == "" {
+        return
+    }
+    ensure_dir_path(g_data_dir)
+    make out = []
+    set out = append(out, "theme||" + g_ui_theme)
+    set out = append(out, "textsize||" + g_ui_textsize)
+    set out = append(out, "contrast||" + g_ui_contrast)
+    set out = append(out, "calm||" + g_ui_calm)
+    write_path(g_ui_settings_path, join(out, "\n") + "\n")
+}
+
+task apply_ui_setting(key, val) {
+    if key == "theme" {
+        if val == "light" or val == "dark" {
+            set g_ui_theme = val
+            save_ui_settings()
+        }
+    }
+    if key == "textsize" {
+        if val == "small" or val == "normal" or val == "large" or val == "xlarge" {
+            set g_ui_textsize = val
+            save_ui_settings()
+        }
+    }
+    if key == "contrast" {
+        if val == "high" or val == "off" {
+            set g_ui_contrast = val
+            save_ui_settings()
+        }
+    }
+    if key == "calm" {
+        if val == "on" or val == "off" {
+            set g_ui_calm = val
+            save_ui_settings()
+        }
+    }
+}
+
 task load_progress() {
     set g_done_lessons = []
     set g_done_projects = []
     set g_learner_name = ""
-    if g_progress_path != "" and file_exists(g_progress_path) {
-        make ls = read_lines(g_progress_path)
+    if g_progress_path != "" and file_exists(g_progress_path) {        make ls = read_lines(g_progress_path)
         for each ln in ls {
             make p = split(ln, "||")
             if count(p) >= 2 {
@@ -768,6 +850,7 @@ task shell(title, active, body) {
     set parts = append(parts, "<div class='main'>")
     set parts = append(parts, render_topbar("Lumel Learn 1.0"))
     set parts = append(parts, "<main id='main' class='wrap'>" + body + "</main></div></div>")
+    set parts = append(parts, "<script>window.__llSettings={'ll-theme':'" + g_ui_theme + "','ll-textsize':'" + g_ui_textsize + "','ll-contrast':'" + g_ui_contrast + "','ll-calm':'" + g_ui_calm + "'};</script>")
     set parts = append(parts, "<script>" + ui_js() + "\n" + studio_js() + "</script></body></html>")
     return join(parts, "\n")
 }
@@ -2118,8 +2201,10 @@ task run_app() {
     ensure_dir_path(g_data_dir)
     ensure_dir_path(songs_dir())
     set g_progress_path = path_join(g_data_dir, "progress.txt")
+    set g_ui_settings_path = path_join(g_data_dir, "settings.txt")
     parse_course()
     load_progress()
+    load_ui_settings()
     window_title("Lumel Learn")
     set g_method = "GET"
     set g_path = "/"
@@ -2170,6 +2255,10 @@ task run_app() {
                             } else {
                                 if etype == "SAVEFAIL" {
                                     window_toast("The file could not be saved.")
+                                } else {
+                                    if etype == "SET" {
+                                        apply_ui_setting(pad_part(ep, 2), pad_part(ep, 3))
+                                    }
                                 }
                             }
                         }

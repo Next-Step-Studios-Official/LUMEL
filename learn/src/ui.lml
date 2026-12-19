@@ -498,10 +498,17 @@ task ui_js() {
 (function () {
   var root = document.documentElement;
   function get(k, def) {
+    try { if (window.__llSettings && typeof window.__llSettings[k] === 'string') { return window.__llSettings[k]; } } catch (e) {}
     try { var v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; }
   }
   function put(k, v) {
     try { localStorage.setItem(k, v); } catch (e) {}
+    try {
+      if (window.__llSettings) {
+        window.__llSettings[k] = v;
+        if (window.__llSend) { window.__llSend('SET|' + k.replace('ll-', '') + '|' + v); }
+      }
+    } catch (e) {}
   }
   function setAttr(name, value) {
     root.setAttribute(name, value);
