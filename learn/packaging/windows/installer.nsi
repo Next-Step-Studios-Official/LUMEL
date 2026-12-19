@@ -138,6 +138,9 @@ Section "LUMEL Learn desktop app (required)" SecLearn
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumel"
   DeleteRegKey HKCU "Software\Lumel"
 
+  ; Clear stale files from an old Lumel folder. On Windows, Lumel and LUMEL are the same folder.
+  RMDir /r "$INSTDIR"
+
   SetOutPath "$INSTDIR"
   File "${ROOT}\build\win\LumelLearn.exe"
   SetOutPath "$INSTDIR\runtime"

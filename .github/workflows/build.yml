@@ -97,7 +97,7 @@ jobs:
           if (-not (Test-Path (Join-Path $dir 'docs\UNSIGNED.txt'))) { throw 'UNSIGNED.txt missing from install' }
           if ((Get-ChildItem (Join-Path $dir 'examples\*.lml')).Count -lt 9) { throw 'examples missing from install' }
           if (Test-Path $old1) { throw 'old LumelLearn folder was not cleaned' }
-          if (Test-Path $old2) { throw 'old Lumel folder was not cleaned' }
+          if (Test-Path (Join-Path $old2 'old.txt')) { throw 'old Lumel folder files were not cleaned' }
           $smb = ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB
           Write-Host ("installed size MB: " + [math]::Round($smb, 1))
           if ($smb -lt 80) { throw 'installed app is under 80 MB' }

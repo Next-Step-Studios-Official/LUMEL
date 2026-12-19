@@ -173,6 +173,7 @@ def build_lesson(lumel, tmp, records, l):
     env = dict(os.environ)
     env["TMP"] = str(tdir)
     env["TEMP"] = str(tdir)
+    env["TMPDIR"] = str(tdir)
     crows = [r["a"].replace("`", "\"") for r in records if r["ctx"] == lid and r["kind"] == "C"]
     if not crows:
         raise AssertionError("Lesson %s has no code sample" % lid)
@@ -322,6 +323,7 @@ def main():
             env = dict(os.environ)
             env["TMP"] = str(tdir)
             env["TEMP"] = str(tdir)
+            env["TMPDIR"] = str(tdir)
             src = d / name
             src.write_bytes((ROOT / "projects" / name).read_bytes())
             r = run_cmd([str(lumel), "build", str(src), "-o", str(d / "project.exe")], env=env)
