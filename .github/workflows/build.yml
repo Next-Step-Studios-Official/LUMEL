@@ -25,12 +25,16 @@ jobs:
         working-directory: learn
         run: |
           $env:LUMEL_BIN = (Resolve-Path ..\bin\lumel.exe).Path
+          $vc = Join-Path $env:VSINSTALLDIR 'VC\Auxiliary\Build\vcvars64.bat'
+          if (Test-Path $vc) { $env:LUMEL_VCVARS = $vc }
           python tools/check_content.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows host, engine, portable zip, combined setup, and compiler setup
         shell: pwsh
         run: |
           $app = (Get-Location).Path
+          $vc = Join-Path $env:VSINSTALLDIR 'VC\Auxiliary\Build\vcvars64.bat'
+          if (Test-Path $vc) { $env:LUMEL_VCVARS = $vc }
           $nsis = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $nsis)) {
             choco install nsis -y --no-progress
@@ -206,8 +210,8 @@ jobs:
           ditto -x -k dist/LumelLearn-1.0.0-macOS-arm64.zip build/ci/zip
           A="$PWD/build/ci/zip/LUMEL Learn.app"
           test -x "$A/Contents/MacOS/LumelLearn" && test -x "$A/Contents/MacOS/LumelLearnEngine"
-          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l)" = "60"
-          SIZE=$(du -sm "$A" | cut -f1)
+          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l | tr -d ' ')" = "60"
+          SIZE=$(du -sm "$A" | cut -f1 | tr -d ' ')
           echo "app size MB: $SIZE"
           test "$SIZE" -ge 100
           python3 tools/smoke_engine.py --engine "$A/Contents/MacOS/LumelLearnEngine" --assets-dir "$A/Contents/MacOS" --data-dir "$PWD/build/ci/data"
@@ -222,7 +226,7 @@ jobs:
           hdiutil attach dist/LumelLearn-1.0.0-macOS-arm64.dmg -nobrowse -mountpoint "$PWD/build/ci/dmg"
           S="$PWD/build/ci/dmg/LUMEL Learn Setup.app"
           test -x "$S/Contents/MacOS/LUMEL Learn Setup"
-          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l)" = "60"
+          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l | tr -d ' ')" = "60"
           python3 tools/test_setup.py --engine "$S/Contents/MacOS/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
           hdiutil detach "$PWD/build/ci/dmg"
           echo 'macOS arm64 checks passed.'
@@ -254,8 +258,8 @@ jobs:
           ditto -x -k dist/LumelLearn-1.0.0-macOS-x64.zip build/ci/zip
           A="$PWD/build/ci/zip/LUMEL Learn.app"
           test -x "$A/Contents/MacOS/LumelLearn" && test -x "$A/Contents/MacOS/LumelLearnEngine"
-          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l)" = "60"
-          SIZE=$(du -sm "$A" | cut -f1)
+          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l | tr -d ' ')" = "60"
+          SIZE=$(du -sm "$A" | cut -f1 | tr -d ' ')
           echo "app size MB: $SIZE"
           test "$SIZE" -ge 100
           python3 tools/smoke_engine.py --engine "$A/Contents/MacOS/LumelLearnEngine" --assets-dir "$A/Contents/MacOS" --data-dir "$PWD/build/ci/data"
@@ -270,7 +274,7 @@ jobs:
           hdiutil attach dist/LumelLearn-1.0.0-macOS-x64.dmg -nobrowse -mountpoint "$PWD/build/ci/dmg"
           S="$PWD/build/ci/dmg/LUMEL Learn Setup.app"
           test -x "$S/Contents/MacOS/LUMEL Learn Setup"
-          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l)" = "60"
+          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l | tr -d ' ')" = "60"
           python3 tools/test_setup.py --engine "$S/Contents/MacOS/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
           hdiutil detach "$PWD/build/ci/dmg"
           echo 'macOS x64 checks passed.'
