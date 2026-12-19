@@ -86,5 +86,21 @@ The portable app is also in the .zip file: open LUMEL Learn.app directly.
 EOF
 cp "build/macos/OPEN-SETUP.txt" "$DMG/Read Me First.txt"
 rm -f "dist/LumelLearn-${VER}-macOS-${ARCH_LABEL}.dmg"
-hdiutil create -volname "LUMEL Learn Setup" -srcfolder "$DMG" -ov -format UDZO "dist/LumelLearn-${VER}-macOS-${ARCH_LABEL}.dmg"
+created=0
+for attempt in 1 2 3 4 5; do
+  if hdiutil create -volname "LUMEL Learn Setup ${ARCH_LABEL}" -srcfolder "$DMG" -ov -format UDZO "dist/LumelLearn-${VER}-macOS-${ARCH_LABEL}.dmg"; then
+    created=1
+    break
+  fi
+  echo "hdiutil create failed (attempt $attempt). Cleaning up and retrying..."
+  for mp in /Volumes/LUMEL*; do
+    if [ -d "$mp" ]; then hdiutil detach "$mp" -force >/dev/null 2>&1 || true; fi
+  done
+  rm -f "dist/LumelLearn-${VER}-macOS-${ARCH_LABEL}.dmg"
+  sleep 5
+done
+if [ "$created" != "1" ]; then
+  echo "hdiutil create failed after retries" >&2
+  exit 1
+fi
 ls -lh dist
