@@ -1,0 +1,334 @@
+# stdlib/regex.lml - small pattern matcher. Use: import "regex"
+# Supports literals, . (any char), * + ? quantifiers, ^ and $ anchors,
+# [abc] and [a-z] classes (with leading ^ to negate), and \d \w \s escapes.
+# It does not support groups or alternation.
+
+task rx_is_digit(c) {
+    return contains("0123456789", c)
+}
+
+task rx_is_word(c) {
+    if rx_is_digit(c) {
+        return true
+    }
+    if c == "_" {
+        return true
+    }
+    make l = lower(c)
+    return l >= "a" and l <= "z"
+}
+
+task rx_is_space(c) {
+    return c == " " or c == "\t" or c == "\n" or c == "\r"
+}
+
+task rx_atom_end(pat, pi) {
+    make plen = count(pat)
+    if pi > plen {
+        return pi
+    }
+    make c = text_at(pat, pi)
+    if c == "\\" {
+        return pi + 2
+    }
+    if c == "[" {
+        make j = pi + 1
+        while j <= plen {
+            if text_at(pat, j) == "]" {
+                return j + 1
+            }
+            set j = j + 1
+        }
+        return pi + 1
+    }
+    return pi + 1
+}
+
+task rx_class_raw(spec, c) {
+    make n = count(spec)
+    make i = 1
+    while i <= n {
+        make ch = text_at(spec, i)
+        if ch == "\\" and i + 1 <= n {
+            make e = lower(text_at(spec, i + 1))
+            if e == "d" and rx_is_digit(c) {
+                return true
+            }
+            if e == "w" and rx_is_word(c) {
+                return true
+            }
+            if e == "s" and rx_is_space(c) {
+                return true
+            }
+            if e == "d" or e == "w" or e == "s" {
+                set i = i + 2
+            } else {
+                if c == text_at(spec, i + 1) {
+                    return true
+                }
+                set i = i + 2
+            }
+        } else {
+            if i + 2 <= n and text_at(spec, i + 1) == "-" {
+                make lo = ch
+                make hi = text_at(spec, i + 2)
+                if c >= lo and c <= hi {
+                    return true
+                }
+                set i = i + 3
+            } else {
+                if c == ch {
+                    return true
+                }
+                set i = i + 1
+            }
+        }
+    }
+    return false
+}
+
+task rx_class_match(spec, c) {
+    make s = spec
+    make neg = false
+    if starts_with(s, "^") {
+        set neg = true
+        set s = slice(s, 2, count(s) - 1)
+    }
+    make hit = rx_class_raw(s, c)
+    if neg {
+        return not hit
+    }
+    return hit
+}
+
+task rx_atom_match(pat, api, c) {
+    make plen = count(pat)
+    if api > plen {
+        return false
+    }
+    make ch = text_at(pat, api)
+    if ch == "\\" {
+        if api + 1 > plen {
+            return false
+        }
+        make e = lower(text_at(pat, api + 1))
+        if e == "d" {
+            return rx_is_digit(c)
+        }
+        if e == "w" {
+            return rx_is_word(c)
+        }
+        if e == "s" {
+            return rx_is_space(c)
+        }
+        if e == "n" {
+            return c == "\n"
+        }
+        if e == "t" {
+            return c == "\t"
+        }
+        return c == text_at(pat, api + 1)
+    }
+    if ch == "." {
+        return true
+    }
+    if ch == "[" {
+        make ae = rx_atom_end(pat, api)
+        if ae == api + 1 {
+            return c == "["
+        }
+        return rx_class_match(slice(pat, api + 1, ae - api - 2), c)
+    }
+    return ch == c
+}
+
+task rx_m(pat, pi, txt, ti) {
+    make plen = count(pat)
+    make tlen = count(txt)
+    if pi > plen {
+        return ti
+    }
+    make c = text_at(pat, pi)
+    if c == "$" and pi == plen {
+        if ti == tlen + 1 {
+            return ti
+        }
+        return 0
+    }
+    make ae = rx_atom_end(pat, pi)
+    make q = ""
+    if ae <= plen {
+        set q = text_at(pat, ae)
+    }
+    if q == "*" {
+        return rx_rep(pat, pi, txt, ti, ae + 1)
+    }
+    if q == "+" {
+        if ti <= tlen and rx_atom_match(pat, pi, text_at(txt, ti)) {
+            return rx_rep(pat, pi, txt, ti + 1, ae + 1)
+        }
+        return 0
+    }
+    if q == "?" {
+        if ti <= tlen and rx_atom_match(pat, pi, text_at(txt, ti)) {
+            make r1 = rx_m(pat, ae + 1, txt, ti + 1)
+            if r1 != 0 {
+                return r1
+            }
+        }
+        return rx_m(pat, ae + 1, txt, ti)
+    }
+    if ti <= tlen and rx_atom_match(pat, pi, text_at(txt, ti)) {
+        return rx_m(pat, ae, txt, ti + 1)
+    }
+    return 0
+}
+
+task rx_rep(pat, api, txt, ti, npi) {
+    make tlen = count(txt)
+    if ti <= tlen and rx_atom_match(pat, api, text_at(txt, ti)) {
+        make r = rx_rep(pat, api, txt, ti + 1, npi)
+        if r != 0 {
+            return r
+        }
+    }
+    return rx_m(pat, npi, txt, ti)
+}
+
+task rx_find_from(pat, txt, from) {
+    make tlen = count(txt)
+    make pos = from
+    if pos < 1 {
+        set pos = 1
+    }
+    while pos <= tlen + 1 {
+        make e = rx_m(pat, 1, txt, pos)
+        if e != 0 {
+            return [pos, e]
+        }
+        set pos = pos + 1
+    }
+    return [0, 0]
+}
+
+task rx_strip_anchor(pattern) {
+    if starts_with(pattern, "^") {
+        return [true, slice(pattern, 2, count(pattern) - 1)]
+    }
+    return [false, pattern]
+}
+
+task rx_first(pattern, text) {
+    make info = rx_strip_anchor(pattern)
+    if info[1] {
+        make e = rx_m(info[2], 1, text, 1)
+        if e != 0 {
+            return [1, e]
+        }
+        return [0, 0]
+    }
+    return rx_find_from(info[2], text, 1)
+}
+
+# True when the pattern matches anywhere in the text.
+task regex_test(pattern, text) {
+    make b = rx_first(pattern, text)
+    return b[1] != 0
+}
+
+# True when the whole text matches the pattern.
+task regex_match(pattern, text) {
+    make info = rx_strip_anchor(pattern)
+    make e = rx_m(info[2], 1, text, 1)
+    return e != 0 and e == count(text) + 1
+}
+
+# First matched piece of text, or an empty text when nothing matches.
+task regex_find(pattern, text) {
+    make b = rx_first(pattern, text)
+    if b[1] == 0 {
+        return ""
+    }
+    return slice(text, b[1], b[2] - b[1])
+}
+
+# 1-based start of the first match, or 0 when nothing matches.
+task regex_find_index(pattern, text) {
+    make b = rx_first(pattern, text)
+    return b[1]
+}
+
+# All non-empty matches, in order.
+task regex_find_all(pattern, text) {
+    make info = rx_strip_anchor(pattern)
+    make out = []
+    make pos = 1
+    make tlen = count(text)
+    make go = true
+    while go and pos <= tlen {
+        make b = [0, 0]
+        if info[1] {
+            make e0 = rx_m(info[2], 1, text, 1)
+            if e0 != 0 {
+                set b = [1, e0]
+            }
+            set go = false
+        } else {
+            set b = rx_find_from(info[2], text, pos)
+        }
+        if b[1] == 0 {
+            set go = false
+        } else {
+            if b[2] > b[1] {
+                set out = append(out, slice(text, b[1], b[2] - b[1]))
+                set pos = b[2]
+            } else {
+                set pos = b[1] + 1
+            }
+        }
+    }
+    return out
+}
+
+# Replace every non-overlapping match with the replacement text.
+task regex_replace(pattern, text, replacement) {
+    make info = rx_strip_anchor(pattern)
+    make pat = info[2]
+    make anchored = info[1]
+    make out = ""
+    make pos = 1
+    make tlen = count(text)
+    make done = false
+    make guard = 0
+    while not done and guard < 20000 {
+        set guard = guard + 1
+        if anchored {
+            make e0 = rx_m(pat, 1, text, 1)
+            if e0 != 0 {
+                make tail = slice(text, e0, tlen + 1 - e0)
+                return replacement + tail
+            }
+            return text
+        }
+        make b = rx_find_from(pat, text, pos)
+        if b[1] == 0 {
+            set out = out + slice(text, pos, tlen + 1 - pos)
+            set done = true
+        } else {
+            set out = out + slice(text, pos, b[1] - pos)
+            set out = out + replacement
+            if b[2] > b[1] {
+                set pos = b[2]
+            } else {
+                if b[1] <= tlen {
+                    set out = out + slice(text, b[1], 1)
+                }
+                set pos = b[1] + 1
+            }
+            if pos > tlen {
+                set done = true
+            }
+        }
+    }
+    return out
+}

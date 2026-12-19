@@ -1,4 +1,4 @@
-# course.lml - Joins the six unit data modules and the reference data.
+# course.lml - Joins the unit data modules and the reference data.
 
 import "course_u1"
 import "course_u2"
@@ -12,8 +12,94 @@ import "course_u9"
 import "course_u10"
 import "course_u11"
 import "course_u12"
+import "course_u13"
+import "course_u14"
+import "course_u15"
+import "course_u16"
+import "course_u17"
+import "course_u18"
+import "course_u19"
+import "course_u20"
+import "course_u21"
+import "course_u22"
+import "course_u23"
+import "course_u24"
 import "reference"
 
 task course_text() {
-    return u1_data() + "\n" + u2_data() + "\n" + u3_data() + "\n" + u4_data() + "\n" + u5_data() + "\n" + u6_data() + "\n" + u7_data() + "\n" + u8_data() + "\n" + u9_data() + "\n" + u10_data() + "\n" + u11_data() + "\n" + u12_data()
+    make all = u1_data()
+    make u = 2
+    while u <= 24 {
+        if u == 2 {
+            set all = all + "\n" + u2_data()
+        }
+        if u == 3 {
+            set all = all + "\n" + u3_data()
+        }
+        if u == 4 {
+            set all = all + "\n" + u4_data()
+        }
+        if u == 5 {
+            set all = all + "\n" + u5_data()
+        }
+        if u == 6 {
+            set all = all + "\n" + u6_data()
+        }
+        if u == 7 {
+            set all = all + "\n" + u7_data()
+        }
+        if u == 8 {
+            set all = all + "\n" + u8_data()
+        }
+        if u == 9 {
+            set all = all + "\n" + u9_data()
+        }
+        if u == 10 {
+            set all = all + "\n" + u10_data()
+        }
+        if u == 11 {
+            set all = all + "\n" + u11_data()
+        }
+        if u == 12 {
+            set all = all + "\n" + u12_data()
+        }
+        if u == 13 {
+            set all = all + "\n" + u13_data()
+        }
+        if u == 14 {
+            set all = all + "\n" + u14_data()
+        }
+        if u == 15 {
+            set all = all + "\n" + u15_data()
+        }
+        if u == 16 {
+            set all = all + "\n" + u16_data()
+        }
+        if u == 17 {
+            set all = all + "\n" + u17_data()
+        }
+        if u == 18 {
+            set all = all + "\n" + u18_data()
+        }
+        if u == 19 {
+            set all = all + "\n" + u19_data()
+        }
+        if u == 20 {
+            set all = all + "\n" + u20_data()
+        }
+        if u == 21 {
+            set all = all + "\n" + u21_data()
+        }
+        if u == 22 {
+            set all = all + "\n" + u22_data()
+        }
+        if u == 23 {
+            set all = all + "\n" + u23_data()
+        }
+        if u == 24 {
+            set all = all + "\n" + u24_data()
+        }
+        set u = u + 1
+    }
+    return all
 }

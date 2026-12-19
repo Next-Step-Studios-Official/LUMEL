@@ -96,6 +96,96 @@ PS||make color = trim(input(`Favorite color? `))
 PS||say(`I like ` + color + ` too.`)
 Q||order||Put these lines in a working order.||say(`Hi ` + name)~~make name = trim(input(`Name? `))||2,1||You need the answer before you can use it.
 Q||choice||What kind of value does input give back?||Text~~A number~~A list||1||input gives text. Use number to convert it.
+L||u1l6||1||Showing two lines||4
+I||Each say call prints one line. You can print as many lines as you need, in the order you write them.
+H||One line for each say
+P||The computer runs each say from top to bottom. Put the lines in the order you want people to read them.
+C||say(`Welcome to Lumel.`)
+C||say(`Line two is here.`)
+C||say(`Line three ends the list.`)
+H||Leave a blank line
+P||A say call with empty text prints an empty line. It can separate two parts of your output.
+C||say(`Before`)
+C||say(``)
+C||say(`After`)
+K||Each say prints one line, from top to bottom.
+PR||Write three say lines that print Ready, Set, and Go on three lines.||Use one say call for each word.
+PS||say(`Ready`)
+PS||say(`Set`)
+PS||say(`Go`)
+Q||order||Put the lines in order so the program prints Good, then Morning, then Team.||say(`Morning`)~~say(`Team`)~~say(`Good`)||3,1,2||Programs run from top to bottom.
+Q||choice||What does say do after it prints the text?||Starts a new line~~Deletes the text~~Asks for input||1||say ends the line, so the next say prints below it.
+Q||blank||Which call prints text on the screen?||say||_||say is the call for printing.
+L||u1l7||1||Asking better questions||4
+I||A clear prompt tells the user what to type. Good input makes a program calm and easy to use.
+H||Say what you need
+P||Put a short question inside input. Then clean the answer with trim and store it in a variable.
+C||make city = trim(input(`Type a city name: `))
+C||say(`You chose ` + city + `.`)
+H||Ask for a number
+P||input always gives text. Wrap it with trim and number when you need a number for math.
+C||make count_books = number(trim(input(`How many books do you want? `)))
+C||say(`You want ` + text(count_books) + ` books.`)
+K||A clear prompt tells the user what to type and what form it should take.
+PR||Ask for a favorite animal and print a short sentence with the answer.||Use trim(input(...)) and +.
+PS||make animal = trim(input(`Type your favorite animal: `))
+PS||say(`Your favorite animal is ` + animal + `.`)
+Q||choice||Which prompt is clearest for the user?||Type a whole number from 1 to 10:~~Enter a value:~~Input:||1||It says what to type and the range.
+Q||blank||Which call removes extra spaces at the start and end of text?||trim||_||trim cleans the ends of text.
+Q||tf||input gives back text, even when the user types digits.||True~~False||1||True. Use number to turn typed digits into a number.
+L||u1l8||1||Fixing small mistakes||4
+I||Small mistakes are normal when you write code. Most first errors come from a missing quote, a missing bracket, or joining a number with text.
+H||Check quotes and brackets
+P||Every text value needs a double quote on both sides. Every call needs an opening and a closing parenthesis. Here is a correct program about food.
+C||make food = `rice`
+C||say(`I like ` + food + `.`)
+H||Join numbers with text
+P||You cannot join text and a number with +. Wrap the number in text first. This fixed program prints the age.
+C||make age = 12
+C||say(`Age: ` + text(age))
+K||Most small mistakes are a missing quote, a missing bracket, or a missing text call.
+PR||Fix this line in your head: say(`Total: ` + 5). Write the working line.||Wrap the number with text.
+PS||say(`Total: ` + text(5))
+Q||choice||What is wrong with say(`Total: ` + 5)?||A number is joined with text without text()~~The word say is too short~~Nothing is wrong||1||Use text(5) to turn the number into text first.
+Q||blank||Which call turns a number into text?||text||_||text(5) gives the text 5.
+Q||tf||A missing closing parenthesis is a common small mistake.||True~~False||1||True. Every call needs both parentheses.
+L||u1l9||1||Reading error messages||4
+I||An error message is a helper. It points to a line and says what went wrong. Read it slowly and fix one thing at a time.
+H||Find the line number
+P||The checker shows the file name and the line number with the problem. Go to that line first. Read the words after it for the reason.
+C||# Error messages point to one line at a time.
+C||say(`Start with line one.`)
+C||say(`Fix one mistake, then run again.`)
+H||Fix the first error first
+P||When there are many errors, they often hide each other. Fix the first one, save, and check again. The list usually gets shorter.
+C||make points = 3
+C||say(`Points: ` + text(points))
+K||Fix the first error first. Later errors often go away on their own.
+PR||Write a comment line that reminds you to fix the first error before the rest.||Start the comment with #.
+PS||# Fix the first error, then run the program again.
+Q||choice||What should you do first when you see an error message?||Read the line number and fix that mistake~~Delete the whole program~~Ignore it||1||Start with the first reported line.
+Q||order||Put these steps in a good order to fix a program.||Save and run again~~Read the error message~~Fix the first mistake||2,3,1||Read first, then fix, then run.
+Q||blank||Which symbol starts a comment?||#||_||A hash starts a comment.
+L||u1l10||1||Mini review: your first tools||4
+I||You have learned the first tools: say, input, variables, numbers, and text. This lesson puts them together in one small program.
+H||Put the pieces together
+P||Read a name with input. Keep a number in a variable. Join text and numbers with + and text(). Show each result with say.
+C||say(`Mini Review`)
+C||make name = trim(input(`Your name: `))
+C||make lucky = 7
+C||say(`Hello, ` + name + `.`)
+C||say(`Two plus three is ` + text(2 + 3) + `.`)
+C||say(`Lucky number: ` + text(lucky))
+H||Check your tools
+P||Read the program again. Find the input call, the make lines, the math, and the say lines. Each part has one clear job.
+K||You can already read input, store values, do math, and show output.
+PR||Write a small program that prints a greeting, a sum, and a goodbye.||Use say, +, and text.
+PS||say(`Hello`)
+PS||say(`Sum: ` + text(4 + 6))
+PS||say(`Goodbye`)
+Q||choice||Which call turns text into a number?||number~~text~~trim||1||number changes number text into a number.
+Q||blank||Which call prints a value and starts a new line?||say||_||say is the printing call.
+Q||tf||You can join text and a number with + without text().||True~~False||2||False. Wrap the number with text first.
 PRJ||u1||Tip Splitter||Split a bill between friends.||tip_splitter.lml
 H||What you will build
 P||This program asks for the bill, the number of people, and the tip percent. It prints the tip, the total, and what each person pays.

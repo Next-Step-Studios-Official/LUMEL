@@ -1,0 +1,76 @@
+# stdlib/ids.lml - short ids and slugs. Use: import "ids"
+
+import "hash"
+
+# Repeatable id built from a seed text. Same seed and length give the same id.
+task id_from_text(seed, length) {
+    make want = floor(length)
+    if want < 1 {
+        return ""
+    }
+    make alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+    make out = ""
+    make round = 1
+    while count(out) < want {
+        make v = hash_djb2(seed + ":" + text(round))
+        make step = 0
+        while step < 6 and count(out) < want {
+            make d = v % 36
+            set out = out + text_at(alphabet, d + 1)
+            set v = floor(v / 36)
+            set step = step + 1
+        }
+        set round = round + 1
+    }
+    return out
+}
+
+# Random id with lowercase letters and digits. Default length is 8.
+task id_random(length) {
+    make want = floor(length)
+    if want < 1 {
+        set want = 8
+    }
+    make alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+    make out = ""
+    make i = 1
+    while i <= want {
+        make d = floor(random() * 36) % 36
+        if d < 0 {
+            set d = -d
+        }
+        set out = out + text_at(alphabet, d + 1)
+        set i = i + 1
+    }
+    return out
+}
+
+# Random id with a clear prefix, for example id_prefixed("note").
+task id_prefixed(prefix) {
+    return prefix + "_" + id_random(8)
+}
+
+# Clean a title into a lowercase slug with single dashes.
+task id_slug(s) {
+    make out = ""
+    make last_dash = false
+    for each ch in split(lower(s), "") {
+        make is_ok = false
+        if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") {
+            set is_ok = true
+        }
+        if is_ok {
+            set out = out + ch
+            set last_dash = false
+        } else {
+            if not last_dash and out != "" {
+                set out = out + "-"
+                set last_dash = true
+            }
+        }
+    }
+    while ends_with(out, "-") {
+        set out = slice(out, 1, count(out) - 1)
+    }
+    return out
+}

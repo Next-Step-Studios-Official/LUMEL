@@ -1,0 +1,406 @@
+# course_u20.lml - Unit 20: Testing, debugging, and clean code.
+
+task u20_data() {
+    return "
+U||20||Testing, debugging, and clean code||Find bugs with calm steps, small tests, clear names, and simple tasks.
+L||u20l1||20||What is a bug?||4
+I||A bug is a mistake in a program. Programs do exactly what we wrote, so a bug often means the code does something different from what we meant.
+H||See the difference
+P||First say what the program should do. Then run it and compare the result with your plan. A small difference between the plan and the result points to the bug.
+C||task price_with_tax(price) {
+C||    return price + price / 10
+C||}
+C||say(`Should be 110`)
+C||say(`Got: ` + text(price_with_tax(100)))
+H||One change at a time
+P||Change one thing, run again, and check the result. Small steps make it clear which change fixed the bug.
+C||task double(n) {
+C||    return n + n
+C||}
+C||say(text(double(6)))
+K||A bug is a gap between what you meant and what the code does. Test one change at a time.
+PR||Write a task that returns the square of a number and print it for 5.||Multiply the number by itself.
+PS||task square(n) {
+PS||    return n * n
+PS||}
+PS||say(text(square(5)))
+Q||choice||What is a bug?||A mistake in a program~~A kind of music track~~A saved file||1||A bug is a mistake that makes a program behave in the wrong way.
+Q||tf||Programs usually do what the code says, even when that is not what you meant.||True~~False||1||True. The computer follows the code as written.
+Q||blank||Which word means a mistake in a program?||bug||_||A bug is a mistake in a program.
+L||u20l2||20||Reading error messages||4
+I||An error message is help, not a scolding. It tells you where the program stopped and what went wrong.
+H||Read the first line
+P||Start at the top of the message. It names the problem and often the line number. Go to that line and look for a missing bracket, a wrong name, or a bad value. When read_path fails, for example, Lumel says could not read the file.
+C||task safe_divide(a, b) {
+C||    if b == 0 {
+C||        say(`Error: cannot divide by zero. Check the second number.`)
+C||        return 0
+C||    }
+C||    return a / b
+C||}
+C||say(text(safe_divide(12, 3)))
+C||say(text(safe_divide(12, 0)))
+H||Common fixes
+P||A missing closing brace, a name spelled two ways, and text used as a number are common causes. Run lumel check to find syntax errors before you run the program.
+C||make count_items = 3
+C||if count_items > 2 {
+C||    say(`Three or more items.`)
+C||} else {
+C||    say(`Fewer than three items.`)
+C||}
+SLIDE||Errors point to a line||The message names the problem and often the line where it happened.
+SLIDE||Read the top first||Start at the first line of the message before you change anything.
+SLIDE||Check brackets and names||A missing brace or a misspelled name causes many errors.
+SLIDE||Ask what the value was||Print the value near the error line to see what the program held.
+K||Error messages name the problem. Read the first line, go to that line, and check values.
+PR||Print a friendly message when the second number of a divide task is zero.||Use if b == 0 before dividing.
+PS||task divide(a, b) {
+PS||    if b == 0 {
+PS||        say(`Cannot divide by zero.`)
+PS||        return 0
+PS||    }
+PS||    return a / b
+PS||}
+PS||say(text(divide(10, 0)))
+Q||choice||Where should you start reading an error message?||At the first line, which names the problem~~At the last random word~~Only after running again||1||The top of the message names the problem.
+Q||order||Put these steps in order when a program stops with an error.||Go to the line named in the message~~Read the first line of the message~~Fix one thing and run again||2,1,3||Read the problem, find the line, then make one fix.
+Q||tf||An error message can name a line number to help you find the problem.||True~~False||1||True. Use the line number to go straight to the trouble spot.
+L||u20l3||20||Printing values to debug||4
+I||When a value looks wrong, print it. Printing values shows what the program really holds at that step.
+H||Use say with labels
+P||Print a label and the value together, like total = 12. Labels make the output easy to read in a long log.
+C||make items = [4, 7, 9]
+C||make total = 0
+C||make i = 1
+C||while i <= count(items) {
+C||    set total = total + items[i]
+C||    say(`after item ` + text(i) + `: total = ` + text(total))
+C||    set i = i + 1
+C||}
+C||say(`Final total: ` + text(total))
+H||Print types and counts
+P||If a value acts strange, print type(value). Text and numbers need different operations. Also print count(list) to check the size before a loop.
+C||make label = `42`
+C||say(type(label))
+C||say(text(count(split(label, ``))) + ` digits`)
+K||Print labeled values and types to see what the program holds.
+PR||Print the value of a counter variable and its type.||Use say and type.
+PS||make counter = 7
+PS||say(`counter = ` + text(counter))
+PS||say(type(counter))
+Q||choice||Why print a label like total = 12 while debugging?||It shows which value is being printed~~It makes the program shorter~~It hides errors||1||A label tells you which value the line shows.
+Q||blank||Which built-in call tells you if a value is text, number, list, or record?||type||_||type returns the kind of value.
+Q||tf||Printing count(list) can show that a loop will run the number of times you expect.||True~~False||1||True. The count tells you how many items are in the list.
+L||u20l4||20||Small tests by hand||4
+I||A test is a comparison that says this should equal that. You can write small tests by hand before you use a test module.
+H||Write a check
+P||Call a task with a known input and compare the result with the answer you know. Print ok when they match and a clear note when they do not.
+C||task add(a, b) {
+C||    return a + b
+C||}
+C||make got = add(2, 3)
+C||make want = 5
+C||if got == want {
+C||    say(`ok add`)
+C||} else {
+C||    say(`FAIL add: got ` + text(got) + `, wanted ` + text(want))
+C||}
+H||Test more than one case
+P||Use a list of inputs and expected answers. A loop runs every case, so you can add a new case with one line.
+C||make cases = [[1, 1, 2], [2, 3, 5], [10, 5, 15]]
+C||make passed = 0
+C||for each c in cases {
+C||    if add(c[1], c[2]) == c[3] {
+C||        set passed = passed + 1
+C||    }
+C||}
+C||say(`Passed ` + text(passed) + ` of ` + text(count(cases)))
+K||A hand test compares a known input with the expected answer. Lists of cases make it easy to add more.
+PR||Write one check that double(4) equals 8.||Compare the result with 8 and print ok.
+PS||task double(n) {
+PS||    return n * 2
+PS||}
+PS||if double(4) == 8 {
+PS||    say(`ok double`)
+PS||}
+Q||choice||What is a hand test?||A check that compares a known input with the expected answer~~A kind of loop~~A file format||1||A hand test checks one known input and its answer.
+Q||blank||Which word does the lesson print when a hand check passes?||ok||_||It prints ok when got and want match.
+Q||tf||A list of test cases lets you add a new case with one line.||True~~False||1||True. Add one inner list with the inputs and the answer.
+L||u20l5||20||The test module basics||5
+I||The test module gives you ready test calls. Each passing test prints ok. A failing test prints FAIL and stops with a clear message.
+H||Test equal, true, and close
+P||test_equal checks two values. test_true and test_false check a true or false result. test_close checks numbers that may differ by a small amount.
+C||import `test`
+C||task add(a, b) {
+C||    return a + b
+C||}
+C||test_equal(`add small`, add(2, 3), 5)
+C||test_true(`add is over four`, add(2, 3) > 4)
+C||test_false(`add is zero`, add(2, 3) == 0)
+C||test_close(`half`, 1 / 2, 0.5, 0.001)
+H||Test text contains
+P||test_contains checks that a piece of text appears in a longer text. This is handy for checking the title of a report.
+C||test_contains(`title line`, `Lumel Report`, `Lumel`)
+C||say(`Tests done.`)
+SLIDE||Built for clear results||Each test prints one line, so a run is easy to scan.
+SLIDE||One test, one rule||Name each test after the rule it checks.
+SLIDE||Passing tests print ok||A calm line of ok results shows the rules still hold.
+SLIDE||A failure stops and tells you why||Read the FAIL line to see what value came out and what you wanted.
+K||The test module turns checks into clear ok or FAIL lines. Name each test after its rule.
+PR||Write a test_equal that checks 3 times 4 is 12.||Import test and call test_equal.
+PS||import `test`
+PS||test_equal(`three times four`, 3 * 4, 12)
+Q||choice||What does test_equal check?||That two values are the same~~That a file exists~~That a window opens||1||test_equal compares two values and prints ok when they match.
+Q||blank||Which test module call checks that a value is true?||test_true||_||test_true passes when the value is true.
+Q||tf||test_contains checks that a piece of text appears inside a longer text.||True~~False||1||True. It looks for the smaller text inside the longer one.
+L||u20l6||20||Edge cases||4
+I||An edge case is an unusual input at the edge of what your program allows: empty text, zero, one item, or a very large number.
+H||Empty and zero
+P||Test empty lists, empty text, and zero before you trust a task. Decide what each one should do and write it down as a test.
+C||task first_word(line) {
+C||    make parts = split(trim(line), ` `)
+C||    make out = []
+C||    for each w in parts {
+C||        if trim(w) != `` {
+C||            set out = append(out, w)
+C||        }
+C||    }
+C||    if count(out) == 0 {
+C||        return `(none)`
+C||    }
+C||    return out[1]
+C||}
+C||say(first_word(`calm code`))
+C||say(first_word(`   `))
+H||Boundaries
+P||Check the smallest and largest values in your range. For a list of three items, test that item 1 and item 3 work, and that an empty list is handled before the loop.
+C||make items = []
+C||if count(items) == 0 {
+C||    say(`No items to show.`)
+C||} else {
+C||    say(items[1])
+C||}
+K||Edge cases are normal inputs at the ends: empty, zero, one, and the largest value.
+PR||Write a safe task that returns 0 for an empty list and item 1 otherwise.||Check count(items) == 0 first.
+PS||task first_item(items) {
+PS||    if count(items) == 0 {
+PS||        return 0
+PS||    }
+PS||    return items[1]
+PS||}
+PS||say(text(first_item([])))
+PS||say(text(first_item([8, 9])))
+Q||choice||Which of these is an edge case?||An empty list~~A normal three item list~~A title that is one word||1||An empty list is at the edge, because it has no items to read.
+Q||tf||A program should handle an empty list before it tries to read item 1.||True~~False||1||True. Reading item 1 of an empty list causes an error.
+Q||blank||Which edge value often causes division problems?||zero||_||Dividing by zero stops the program, so check for zero first.
+L||u20l7||20||Refactoring names||5
+I||Refactoring means changing code to make it clearer without changing what it does. Clear names and small tasks do most of the work.
+H||Choose clear names
+P||Use names that say what the value means. A short task with one job is easier to read than a long block with names like x and y. When you rename something, run the program again to check the result did not change.
+C||task total_price(cents, count_items) {
+C||    return cents * count_items
+C||}
+C||make price_each = 250
+C||make count_items = 3
+C||make total = total_price(price_each, count_items)
+C||say(`Total: ` + text(total) + ` cents`)
+H||Small tasks with one job
+P||Move a rule into its own task when it becomes hard to read. Give the task a verb name like format_line or find_total. Smaller tasks are easier to test.
+C||task format_line(name, score) {
+C||    return name + `: ` + text(score)
+C||}
+C||say(format_line(`Ada`, 42))
+C||say(format_line(`Jon`, 37))
+SLIDE||Same result, clearer code||Refactoring improves the shape of code without changing what it prints.
+SLIDE||Good names carry meaning||A clear name tells the reader what a value or task is for.
+SLIDE||One task, one job||A small task with a single purpose is easy to read and test.
+SLIDE||Test after every change||Run the program and its tests right after a rename or move.
+K||Refactoring changes the shape of code, not its results. Test again after each change.
+PR||Rename a task called calc and a variable called n to clearer names, then print the result.||Use a verb for the task and a meaning name for the value.
+PS||task double_score(score) {
+PS||    return score * 2
+PS||}
+PS||make final_score = double_score(7)
+PS||say(text(final_score))
+Q||choice||What does refactoring change?||The shape of the code while keeping the same results~~The output of the tests~~The computer hardware||1||Refactoring makes code clearer without changing what it does.
+Q||blank||Which task name is clearer: double_score or ds? Type the clearer name.||double_score||_||double_score tells the reader what the task does.
+Q||tf||After refactoring, you should run the tests again.||True~~False||1||True. Tests show that the result stayed the same.
+L||u20l8||20||Breaking big tasks into small ones||4
+I||Big jobs feel easy when you split them into small tasks. Each task does one clear part and gives back a result.
+H||Steps as tasks
+P||List the steps in order. For a report, you might clean the text, count the words, and show the result. Each step can be a task with a clear name.
+C||import `text`
+C||task clean(line) {
+C||    return lower(trim(line))
+C||}
+C||task count_clean(line) {
+C||    return count(words(clean(line)))
+C||}
+C||make line = `  Lumel makes calm code  `
+C||say(`Clean: ` + clean(line))
+C||say(`Words: ` + text(count_clean(line)))
+H||Call tasks in order
+P||A top task can call the small tasks in order. This makes the main flow easy to read, like a recipe.
+C||task report(line) {
+C||    say(`Text: ` + clean(line))
+C||    say(`Words: ` + text(count_clean(line)))
+C||}
+C||report(`Keep it short`)
+K||Split a big job into small, named tasks and call them in order.
+PR||Write two tasks: one doubles a number, one adds one, then print add_one(double(4)).||Keep each task to one line of math.
+PS||task double(n) {
+PS||    return n * 2
+PS||}
+PS||task add_one(n) {
+PS||    return n + 1
+PS||}
+PS||say(text(add_one(double(4))))
+Q||choice||Why split a big job into small tasks?||Each task is easier to read and test~~It makes the program stop~~It removes the need for results||1||Small tasks are easier to read, test, and fix.
+Q||order||Put these steps in order for the report task.||The words are counted and printed~~Make a line of text~~Call report with the line||2,3,1||Make the line, call the task, then read what it prints.
+Q||tf||Small named tasks can be called in order by one top task.||True~~False||1||True. The top task reads like a short recipe.
+L||u20l9||20||Checklists before sharing||5
+I||A checklist is a calm way to catch mistakes before other people run your program. Run it every time you share a change.
+H||Your sharing checklist
+P||Check four things. One: the program builds with no error. Two: the tests pass. Three: empty and zero inputs work. Four: the help text says what the program does.
+C||import `test`
+C||task is_ready(has_errors, tests_pass, help_text) {
+C||    return (not has_errors) and tests_pass and count(trim(help_text)) > 0
+C||}
+C||say(text(is_ready(false, true, `Type a line and press Enter.`)))
+C||say(text(is_ready(true, true, `Type a line and press Enter.`)))
+H||A checklist in code
+P||Lists of steps in your notes help too. Read them from top to bottom and tick each one. If something fails, fix it before you share.
+C||make steps = [`build`, `test`, `try empty input`, `read the help text`]
+C||make done = 0
+C||for each step in steps {
+C||    say(`[ ] ` + step)
+C||    set done = done + 1
+C||}
+C||say(`Checklist items: ` + text(done))
+SLIDE||Build before you share||Run the build and fix every error before anyone else sees the program.
+SLIDE||Tests must pass||A passing test list is proof that the main rules still work.
+SLIDE||Try edge cases||Empty text, zero, and one item are quick checks that catch many bugs.
+SLIDE||Read the help text||The help text should say what the program does and how to start.
+K||A short checklist before sharing catches mistakes while they are cheap to fix.
+PR||Write a test that checks a help text is not empty.||Use test_true or test_equal.
+PS||import `test`
+PS||make help_text = `Type a line and press Enter.`
+PS||test_true(`help text has words`, count(trim(help_text)) > 0)
+Q||choice||Which item belongs on a sharing checklist?||Run the tests and try empty input~~Change every name~~Add more colors||1||Tests and edge cases show that the program is ready.
+Q||blank||Which Lumel command checks a file for syntax errors without building it?||check||_||lumel check looks for syntax errors.
+Q||tf||A help text should tell the user what the program does and how to start.||True~~False||1||True. Clear help makes a program easy to use.
+L||u20l10||20||Review: bug hunt||5
+I||This review brings the unit together. You will test a tiny score tool, find its limits, and keep the tests beside the code.
+H||Read, test, and fix
+P||The task should add a bonus to a score and never go over 100. Read the task, then run each test. When a test fails, read the FAIL line, change one line, and run again.
+C||import `test`
+C||task add_bonus(score, bonus) {
+C||    make total = score + bonus
+C||    if total > 100 {
+C||        set total = 100
+C||    }
+C||    return total
+C||}
+C||test_equal(`bonus`, add_bonus(40, 10), 50)
+C||test_equal(`cap at 100`, add_bonus(95, 10), 100)
+C||test_equal(`empty bonus`, add_bonus(70, 0), 70)
+C||say(`All score checks passed.`)
+H||Keep the tests
+P||Keep the tests beside the task in your project file. When you change the task later, run the tests first to see that the cap and the normal path still work.
+C||say(`Next: try one wrong expected value and read the FAIL line.`)
+PR||Write a task capped(score) that returns at most 100, and test it with test_equal.||Use an if to cap the value, then import test.
+PS||import `test`
+PS||task capped(score) {
+PS||    if score > 100 {
+PS||        return 100
+PS||    }
+PS||    return score
+PS||}
+PS||test_equal(`capped at 100`, capped(120), 100)
+Q||choice||What should add_bonus(95, 10) return when scores are capped at 100?||100~~105~~95||1||95 plus 10 is 105, and the cap brings it back to 100.
+Q||order||Put these steps in order to fix the bug in the score tool.||Run the tests again~~Find the line that gives the wrong result~~Change one line to fix it||2,3,1||Find the cause, make one change, then test again.
+Q||blank||Which test module call checks that a value is false?||test_false||_||test_false passes when the value is false.
+PRJ||u20||Mini Test Suite||Run small checks on a few tasks, count the passes and fails, and print a clear summary.||mini_test_suite.lml
+H||What you will build
+P||This project defines four tiny tasks: add, double, is_even, and a check helper. It runs six checks, counts how many passed and failed, and prints a summary. An optional question at the end adds one failing check so you can read a FAIL line.
+STEP||Start a new file called mini_test_suite.lml.
+STEP||Write the tasks add, double, and is_even.
+STEP||Write check_equal to print ok or a FAIL line and return true or false.
+STEP||Run the six checks, then count each result in passed and failed.
+STEP||Ask the optional question and add one more check when the answer is y.
+K||Small checks plus a passed and failed count show the health of a program at a glance.
+C||task add(a, b) {
+C||    return a + b
+C||}
+C||
+C||task double(n) {
+C||    return n * 2
+C||}
+C||
+C||task is_even(n) {
+C||    return n % 2 == 0
+C||}
+C||
+C||task check_equal(name, got, want) {
+C||    if got == want {
+C||        say(`ok ` + name)
+C||        return true
+C||    }
+C||    say(`FAIL ` + name + `: got ` + text(got) + `, wanted ` + text(want))
+C||    return false
+C||}
+C||
+C||task run_suite() {
+C||    say(`Mini Test Suite`)
+C||    make passed = 0
+C||    make failed = 0
+C||    if check_equal(`add small`, add(2, 3), 5) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    if check_equal(`add zero`, add(7, 0), 7) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    if check_equal(`double even`, double(4), 8) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    if check_equal(`double zero`, double(0), 0) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    if check_equal(`ten is even`, is_even(10), true) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    if check_equal(`seven is even`, is_even(7), false) {
+C||        set passed = passed + 1
+C||    } else {
+C||        set failed = failed + 1
+C||    }
+C||    make extra = lower(trim(input(`Add a failing check to see a FAIL line? (y/N): `)))
+C||    if extra == `y` {
+C||        if check_equal(`double three is seven`, double(3), 7) {
+C||            set passed = passed + 1
+C||        } else {
+C||            set failed = failed + 1
+C||        }
+C||    }
+C||    say(`passed: ` + text(passed))
+C||    say(`failed: ` + text(failed))
+C||    if failed == 0 {
+C||        say(`All checks passed.`)
+C||    } else {
+C||        say(`Some checks failed. Read each FAIL line.`)
+C||    }
+C||}
+C||
+C||run_suite()
+"
+}

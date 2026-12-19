@@ -123,6 +123,120 @@ PS||    say(plan)
 PS||}
 Q||choice||What should you share with a program?||The source file and a short note~~Only a screenshot~~Nothing||1||Source lets people learn and change the program.
 Q||blank||Which command checks a Lumel file without building it?||check||_||lumel check file.lml checks the file.
+L||u6l6||6||A debugging plan||4
+I||A bug is a mistake in a program. Debugging means finding the mistake and fixing it. A simple plan keeps you calm.
+H||Show the values
+P||When the result is wrong, print the values that lead to it. A wrong total is easier to fix when you can see the price and the count.
+C||make price = 12
+C||make count_items = 4
+C||make total = price * count_items
+C||say(`price = ` + text(price))
+C||say(`count = ` + text(count_items))
+C||say(`total = ` + text(total))
+H||Test one small piece
+P||Check one step with numbers you know. If 150 minutes should be 2 hours and 30 minutes, test that one calculation alone.
+C||make minutes = 150
+C||make hours = floor(minutes / 60)
+C||say(text(hours) + ` hours and ` + text(minutes % 60) + ` minutes`)
+K||Print the values and test one small piece at a time.
+PR||Write two lines that print the label total and the value of a variable score.||Use say with + and text.
+PS||make score = 7
+PS||say(`total = ` + text(score))
+Q||choice||What is a good first step when a result is wrong?||Show the values that lead to it~~Rewrite the whole program~~Delete the file||1||Seeing the values shows where the mistake starts.
+Q||blank||Which call prints a value so you can check it?||say||_||say shows values on the screen.
+Q||tf||A bug is a mistake in a program that you can fix.||True~~False||1||True. Bugs are normal, and a plan helps you find them.
+L||u6l7||6||Writing clear docs||4
+I||A few lines of notes at the top of a file help people understand and run your program. Good docs are short and useful.
+H||A file header
+P||Write what the program does, what input it needs, and what it prints. Use comment lines that start with #.
+C||# temperature.lml - converts Celsius to Fahrenheit
+C||# Input: one number in Celsius
+C||# Output: the value in Fahrenheit
+C||make celsius = 20
+C||make fahrenheit = round(celsius * 9 / 5 + 32)
+C||say(text(celsius) + ` C is ` + text(fahrenheit) + ` F`)
+H||Explain the why
+P||Comments inside the code should explain a rule that is not obvious. Do not repeat what the line already says.
+C||# Multiply by 9/5 and add 32 to change C to F.
+C||say(`Change the number 20 to try another value.`)
+K||A few clear comment lines help people run and change your program.
+PR||Write three comment lines for a program that converts steps to meters. Say what it does, the input, and the output.||Start each line with #.
+PS||# steps_to_meters.lml - converts steps to meters
+PS||# Input: a number of steps
+PS||# Output: an estimated distance in meters
+Q||choice||What belongs at the top of a program file?||A short note about what it does and needs~~A long story~~Nothing||1||A short header helps people run the file.
+Q||blank||Which symbol starts a comment?||#||_||A hash starts a comment.
+Q||tf||Comments are run as part of the program.||True~~False||2||False. Lumel skips comments when the program runs.
+L||u6l8||6||Team habits||4
+I||Good habits help when people work together. Clear tasks, small changes, and plain names make a project easy to share.
+H||One job per task
+P||Keep each task short and name it by its job. A teammate can read greet and know what it does without reading the body.
+C||task greet(name) {
+C||    return `Hello, ` + name + `!`
+C||}
+C||task double(n) {
+C||    return n * 2
+C||}
+C||say(greet(`Ada`))
+C||say(greet(`Lin`))
+C||say(text(double(21)))
+H||Make small changes
+P||Change one thing, test it, and then change the next thing. If something breaks, you know which change caused it.
+K||Small clear tasks and small changes make teamwork easier.
+PR||Write a task called team_name that returns Lumel Team. Call it and print the result.||Use task, return, and say.
+PS||task team_name() {
+PS||    return `Lumel Team`
+PS||}
+PS||say(team_name())
+Q||choice||Which habit helps a team most?||Small clear tasks and small changes~~One huge task with no name~~No comments at all||1||Small pieces are easier to read, test, and share.
+Q||blank||Which word sends a value back from a task?||return||_||return gives the result to the caller.
+Q||tf||Many changes at once are easier to check than one small change.||True~~False||2||False. One small change at a time is easier to test.
+L||u6l9||6||Sharing checklist||4
+I||Before you share a program, run a short checklist. It helps other people start your program without confusion.
+H||The checklist
+P||Test normal input and strange input. Read your prompts out loud. Then share the source file and a short note that says how to run it.
+C||make checks = [`Run with normal input`, `Try empty input`, `Read the prompts aloud`, `Share the .lml file`]
+C||for each check in checks {
+C||    say(`[ ] ` + check)
+C||}
+H||A short note
+P||A note can be two lines. Say what the program does and how to start it.
+C||say(`Study Timer - type minutes and press Enter.`)
+C||say(`Made with Lumel Learn.`)
+K||Test, read your prompts, and share the source with a short note.
+PR||Make a list with three sharing steps and print them with for each.||Start each line with a dash.
+PS||make share = [`Test the program`, `Write a short README`, `Share the .lml file`]
+PS||for each step in share {
+PS||    say(`- ` + step)
+PS||}
+Q||choice||Which item belongs on a sharing checklist?||Test normal and strange input~~Hide the source file~~Skip the prompts||1||Test both normal and strange input before sharing.
+Q||blank||Which call turns a number into text before you join it with +?||text||_||Use text to turn the number into text first.
+Q||tf||You should only test the best input before you share a program.||True~~False||2||False. Test normal input and edge cases such as empty input.
+L||u6l10||6||Course check-in||4
+I||You have reached the end of the first six units. Take a moment to see what you can do now and what to try next.
+H||Look back at your skills
+P||You can read input, store values, make choices, repeat with loops, use lists, records, files, tasks, and modules. That is a strong core for every program you will build.
+C||make skills = [`input and output`, `values and text`, `choices and loops`, `lists and records`, `files and tasks`]
+C||make n = 1
+C||while n <= count(skills) {
+C||    say(text(n) + `. ` + skills[n])
+C||    set n = n + 1
+C||}
+H||Pick your next step
+P||Choose one small project that helps you in your own day. Plan it in a few lines, build the smallest version, and test it.
+C||make next_steps = [`Build a small tool`, `Read the reference`, `Try a new project`]
+C||for each step in next_steps {
+C||    say(`Next: ` + step)
+C||}
+K||Keep building small projects, and review the lessons when you need them.
+PR||Make a list of two things you want to build and print them with for each.||Use a list of text values and say.
+PS||make ideas = [`a budget helper`, `a reading log`]
+PS||for each idea in ideas {
+PS||    say(idea)
+PS||}
+Q||choice||What is a good next step after this course?||Build small projects and keep practicing~~Stop learning~~Only read without coding||1||Small projects turn lessons into skill.
+Q||blank||Which call prints text on the screen?||say||_||say prints a value and starts a new line.
+Q||order||Put these steps for a new project in a good order.||Share it with a friend~~Plan it in a few lines~~Build it and test it||2,3,1||Plan, build and test, then share.
 PRJ||u6||Final Project: Quiz Game||Build a three-question quiz that keeps score.||quiz_game.lml
 H||What you will build
 P||This final project uses input, text, numbers, if, tasks, and score keeping. The player answers three questions and sees the score at the end.

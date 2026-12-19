@@ -441,7 +441,13 @@ int main(int argc, char **argv) {
   exe_dir = exe_full.parent_path();
   exe_name_utf8 = fs_path_utf8(exe_full.filename());
   if (engine_arg.empty()) {
-    engine_arg = fs_path_utf8(exe_dir / L"LumelLearnEngine.exe");
+    std::error_code ec;
+    fs::path rt = exe_dir / L"runtime" / L"LumelLearnEngine.exe";
+    if (fs::exists(rt, ec)) {
+      engine_arg = fs_path_utf8(rt);
+    } else {
+      engine_arg = fs_path_utf8(exe_dir / L"LumelLearnEngine.exe");
+    }
   }
 #else
   char exe_buf[4096];
@@ -467,7 +473,15 @@ int main(int argc, char **argv) {
     exe_name_utf8 = fs::path(argv[0]).filename().string();
   }
 #endif
-  if (engine_arg.empty()) engine_arg = (exe_dir / "LumelLearnEngine").string();
+  if (engine_arg.empty()) {
+    std::error_code ec;
+    fs::path rt = exe_dir / "runtime" / "LumelLearnEngine";
+    if (fs::exists(rt, ec)) {
+      engine_arg = rt.string();
+    } else {
+      engine_arg = (exe_dir / "LumelLearnEngine").string();
+    }
+  }
 #endif
   {
     std::string low = exe_name_utf8;

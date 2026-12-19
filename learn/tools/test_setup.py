@@ -3,11 +3,11 @@
 
 The test uses LUMEL_SETUP_TEST=1 so the engine skips real shortcuts, PATH
 changes, and editor extension installs. It still copies the app, narration,
-compiler, VSIX, and docs into a temporary install folder.
+compiler, VSIX, examples, and docs into a temporary install folder.
 
 Usage:
   python3 tools/test_setup.py --engine path/to/LumelLearnEngine --payload path/to/payload --install-dir temp/install
-On macOS pass --platform macos so the ~/Applications bundle layout is checked.
+On macOS pass --platform macos so the app bundle layout is checked.
 """
 import argparse
 import base64
@@ -82,7 +82,6 @@ def main():
     home.mkdir(parents=True, exist_ok=True)
     payload = args.payload
     if not payload:
-        # Installed AppImage layout: usr/bin/LumelLearnEngine with ../share/lumel-setup
         c1 = engine.parent / "share" / "lumel-setup"
         c2 = engine.parent.parent / "share" / "lumel-setup"
         if c1.exists():
@@ -116,29 +115,36 @@ def main():
                 assert "LUMEL Learn is ready" in h, "finish page missing"
         assert "Test mode" in h, "test mode log line missing"
         if is_mac:
-            app = install / "Contents" / "MacOS"
-            host = app / "LumelLearn"
-            engine_dest = app / "LumelLearnEngine"
+            macos = install / "Contents" / "MacOS"
+            host = macos / "LumelLearn"
+            engine_dest = macos / "runtime" / "LumelLearnEngine"
             assert (install / "Contents" / "Info.plist").exists(), "Info.plist missing"
-            compiler = home / ".lumel" / "bin" / "lumel"
-            vsix = home / ".lumel" / "editors" / "lumel-1.3.0.vsix"
+            compiler = macos / "bin" / "lumel"
+            vsix = macos / "editors" / "lumel-1.4.0.vsix"
             docs = install / "Contents" / "Resources"
+            examples = docs / "examples"
+            audio = macos / "audio"
         else:
-            app = install / "app" if (install / "app").exists() else install
             exe = ".exe" if os.name == "nt" else ""
-            host = app / ("LumelLearn" + exe)
-            engine_dest = app / ("LumelLearnEngine" + exe)
+            host = install / ("LumelLearn" + exe)
+            engine_dest = install / "runtime" / ("LumelLearnEngine" + exe)
             compiler = install / "bin" / ("lumel" + exe)
-            vsix = install / "editors" / "lumel-1.3.0.vsix"
+            vsix = install / "editors" / "lumel-1.4.0.vsix"
             docs = install / "docs"
+            examples = install / "examples"
+            audio = install / "audio"
+            assert not (install / "app").exists(), "old app subfolder should not be created"
         assert host.exists(), "host binary not installed: " + str(host)
-        assert engine_dest.exists(), "engine binary not installed"
-        wavs = list((app / "audio").glob("*.wav"))
-        assert len(wavs) == 60, f"expected 60 audio files, got {len(wavs)}"
+        assert engine_dest.exists(), "engine binary not installed in runtime: " + str(engine_dest)
+        mp3s = list(audio.glob("*.mp3"))
+        assert len(mp3s) == 240, f"expected 240 mp3 audio files, got {len(mp3s)}"
+        assert not list(audio.glob("*.wav")), "old WAV audio files should not be installed"
         assert compiler.exists(), "compiler not installed: " + str(compiler)
         assert vsix.exists(), "vsix not installed: " + str(vsix)
         assert (docs / "README.md").exists() and (docs / "TERMS_OF_SERVICE.md").exists(), "docs not installed"
-        print("ok setup wizard: welcome, terms, options, 6 progress steps, finish, app, audio, compiler, vsix")
+        assert (docs / "INSTALL.txt").exists() and (docs / "UNSIGNED.txt").exists(), "install and unsigned guide missing"
+        assert len(list(examples.glob("*.lml"))) >= 9, "example programs missing"
+        print("ok setup wizard: welcome, terms, options, 6 progress steps, finish, one LUMEL folder, 240 mp3, runtime engine, examples, compiler, vsix")
         e.quit()
     except Exception:
         e.kill()

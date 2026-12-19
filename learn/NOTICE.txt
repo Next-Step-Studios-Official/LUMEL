@@ -1,20 +1,22 @@
-Lumel Learn 1.0.0
+LUMEL Learn 1.1.0 with Lumel 1.4.0
 Copyright (c) 2026 Next Step Studios
 
-This app is written in Lumel. It runs a local web server on 127.0.0.1
-and opens the course in your default browser.
+LUMEL Learn is a calm, offline course for the Lumel language. It runs in a
+real desktop window with the system web view and saves your progress on this
+computer.
 
 - No account is needed.
 - No data leaves your computer.
 - No tracking, ads, or telemetry.
 - Progress is saved in a small text file on this computer.
 
-Builds are not signed with a paid code signing certificate.
-Windows SmartScreen or macOS Gatekeeper may warn you. Only run files
-from the official GitHub release page if you trust the source.
+Builds are not signed with a paid code signing certificate. Windows
+SmartScreen or macOS Gatekeeper may warn you. Only run files from the
+official GitHub release page if you trust the source. Read INSTALL.txt for
+how to open unsigned builds on each system.
 
-Full source: https://github.com/Next-Step-Studios-Official/lumel-learn
-Lumel language: https://github.com/Next-Step-Studios-Official/lumel
+Full source: https://github.com/Next-Step-Studios-Official/LUMEL
+Lumel language: https://github.com/Next-Step-Studios-Official/LUMEL
 
 The software is provided "as is", without warranty of any kind.
 See LICENSE for details.

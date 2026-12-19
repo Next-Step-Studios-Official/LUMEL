@@ -1,0 +1,30 @@
+# 05_word_stats.lml - Count words, characters, and find the longest word.
+# Press Enter to use the sample sentence.
+
+task main() {
+    make raw = trim(input("Write a sentence (blank uses a sample): "))
+    make line = raw
+    if line == "" {
+        set line = "Lumel makes calm and useful programs"
+    }
+    make words = []
+    make t = ""
+    for each w in split(line, " ") {
+        set t = trim(w)
+        if t != "" {
+            set words = append(words, t)
+        }
+    }
+    say("Sentence: " + line)
+    say("Words: " + text(count(words)))
+    say("Characters: " + text(count(line)))
+    make longest = ""
+    for each w in words {
+        if count(w) > count(longest) {
+            set longest = w
+        }
+    }
+    say("Longest word: " + longest)
+}
+
+main()

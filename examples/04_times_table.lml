@@ -1,0 +1,20 @@
+# 04_times_table.lml - Print a times table.
+# Press Enter to use the number 5.
+
+task main() {
+    make raw = trim(input("Number for the table (blank for 5): "))
+    make n = 5
+    if raw != "" {
+        set n = number(raw)
+    }
+    say("Times table for " + text(n))
+    make i = 1
+    make line = ""
+    while i <= 12 {
+        set line = text(n) + " x " + text(i) + " = " + text(n * i)
+        say(line)
+        set i = i + 1
+    }
+}
+
+main()

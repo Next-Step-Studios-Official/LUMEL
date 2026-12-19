@@ -1,0 +1,78 @@
+import "csv"
+import "text"
+
+task sort_by_grade(rows) {
+    make out = []
+    make placed = false
+    make next = []
+    for each r in rows {
+        set placed = false
+        set next = []
+        for each s in out {
+            if not placed and r.grade > s.grade {
+                set next = append(next, r)
+                set placed = true
+            }
+            set next = append(next, s)
+        }
+        if not placed {
+            set next = append(next, r)
+        }
+        set out = next
+    }
+    return out
+}
+
+say("Grade Book")
+say("Type each student as name,grade. Press Enter on a blank line to finish.")
+make rows = []
+make asking = true
+make line = ""
+make cells = []
+make g = 0
+make ok = true
+while asking {
+    set line = trim(input("Student: "))
+    if line == "" {
+        set asking = false
+    } else {
+        set cells = csv_parse_line(line)
+        set ok = false
+        if count(cells) >= 2 {
+            if is_digits(trim(cells[2])) {
+                set g = number(trim(cells[2]))
+                set ok = true
+            }
+        }
+        if ok {
+            set rows = append(rows, { name: trim(cells[1]), grade: g })
+        } else {
+            say("Skip (use name,grade with a whole number grade): " + line)
+        }
+    }
+}
+if count(rows) == 0 {
+    say("No rows typed. Using sample grades.")
+    set rows = [{ name: "Ana", grade: 90 }, { name: "Ben", grade: 78 }, { name: "Cleo", grade: 85 }]
+}
+make total = 0
+make top = rows[1]
+make low = rows[1]
+for each r in rows {
+    set total = total + r.grade
+    if r.grade > top.grade {
+        set top = r
+    }
+    if r.grade < low.grade {
+        set low = r
+    }
+}
+make ranked = sort_by_grade(rows)
+say("Students: " + text(count(rows)))
+say("Average: " + text(round(total / count(rows) * 10) / 10))
+say("Highest: " + top.name + " (" + text(top.grade) + ")")
+say("Lowest: " + low.name + " (" + text(low.grade) + ")")
+say("Sorted by grade:")
+for each r in ranked {
+    say(r.name + ": " + text(r.grade))
+}

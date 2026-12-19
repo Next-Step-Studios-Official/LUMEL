@@ -1,0 +1,47 @@
+import "text"
+
+task shift_text(s, shift) {
+    make lower_letters = "abcdefghijklmnopqrstuvwxyz"
+    make upper_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    make sh = ((shift % 26) + 26) % 26
+    make chars = split(s, "")
+    make out = ""
+    for each ch in chars {
+        make lp = find(lower_letters, ch)
+        if lp > 0 {
+            make np = (lp - 1 + sh) % 26 + 1
+            set out = out + slice(lower_letters, np, 1)
+        } else {
+            make up = find(upper_letters, ch)
+            if up > 0 {
+                make nup = (up - 1 + sh) % 26 + 1
+                set out = out + slice(upper_letters, nup, 1)
+            } else {
+                set out = out + ch
+            }
+        }
+    }
+    return out
+}
+
+task run_cipher() {
+    say("Caesar Cipher")
+    make text_in = trim(input("Message (press Enter for hello lumel): "))
+    make shift_in = trim(input("Shift number (press Enter for 3): "))
+    make message = "hello lumel"
+    if text_in != "" {
+        set message = text_in
+    }
+    make shift = 3
+    if shift_in != "" and is_digits(shift_in) {
+        set shift = number(shift_in)
+    }
+    make encoded = shift_text(message, shift)
+    make decoded = shift_text(encoded, 0 - shift)
+    say("Message: " + message)
+    say("Shift: " + text(shift))
+    say("Encoded: " + encoded)
+    say("Decoded: " + decoded)
+}
+
+run_cipher()

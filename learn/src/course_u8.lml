@@ -97,6 +97,134 @@ PS||say(text(words_count(`learn a lot and take your shot`)))
 Q||choice||Which page helps you make a rap draft from word lists?||Word Lab~~Certificate~~Glossary||1||Word Lab makes poems, raps, stories, and rhyme lists offline.
 Q||blank||Which button sends Word Lab words to the Music Studio?||Send to Music Studio||_||The Send to Music Studio button moves your words into a song.
 Q||tf||You should read and edit a generated rap before you perform it.||True~~False||1||True. Editing helps the words fit your voice.
+L||u8l6||8||Counting syllables||4
+I||A syllable is one beat of sound inside a word. Counting syllables helps you fit words to a beat.
+H||Count vowel groups
+P||The words module counts syllables by looking at vowel groups. For example, lumel has two syllables and beat has one. Keep the words short when the beat is fast.
+C||import `words`
+C||task show_counts() {
+C||    for each w in [`beat`, `lumel`, `music`, `calm`] {
+C||        say(w + `: ` + text(words_syllables(w)) + ` syllable(s)`)
+C||    }
+C||}
+C||show_counts()
+H||Fit a line to the beat
+P||A four step beat is easy to fill with about four syllables. Say the line aloud while you tap the beat. If a line feels crowded, swap a long word for a short one.
+C||say(`Three words, three syllables: ` + text(words_syllables(`make a beat`)))
+SLIDE||What is a syllable||A syllable is one beat of sound inside a word.
+SLIDE||Count vowel groups||The words module counts groups of vowels to estimate syllables.
+SLIDE||Match the beat||Short words fit fast beats. Longer words need more room.
+K||Syllables help you match words to the length of a beat.
+PR||Count the syllables in `music`.||Call words_syllables.
+PS||import `words`
+PS||say(text(words_syllables(`music`)))
+Q||choice||What is a syllable?||One beat of sound in a word~~A line in a poem~~A kind of drum||1||A syllable is one beat of sound inside a word.
+Q||blank||Which words call counts the syllables in a word?||words_syllables||_||words_syllables(`lumel`) returns 2.
+Q||tf||The word beat has one syllable.||True~~False||1||True. Beat has one vowel group.
+L||u8l7||8||Rhyme banks||4
+I||A rhyme bank is a small list of words that rhyme. Keep a few banks and pick from them when you write lyrics.
+H||Find rhymes in a list
+P||words_find_rhymes takes a word and a word list and returns the words that rhyme with it. It looks at the letters at the end of each word. The word itself is never returned.
+C||import `words`
+C||make bank = [`light`, `night`, `day`, `play`, `sound`, `round`]
+C||make r1 = words_find_rhymes(`night`, bank)
+C||say(`Rhymes for night: ` + join(r1, `, `))
+C||make r2 = words_find_rhymes(`day`, bank)
+C||say(`Rhymes for day: ` + join(r2, `, `))
+H||Grow your bank
+P||Start with short words you use often. Add new words as you find them. Check the rhyme score when you are not sure two words sound alike.
+C||say(`night and light score: ` + text(words_rhyme_score(`night`, `light`)))
+SLIDE||A bank is a list||Keep rhyming words together in a short list.
+SLIDE||Search the bank||words_find_rhymes returns the words that rhyme.
+SLIDE||Check the score||A score of 2 or more means the endings sound close.
+K||A rhyme bank saves time and keeps your lines consistent.
+PR||Find the words in the list [cat, hat, dog, sun] that rhyme with hat.||Use words_find_rhymes.
+PS||import `words`
+PS||say(join(words_find_rhymes(`hat`, [`cat`, `hat`, `dog`, `sun`]), `, `))
+Q||choice||What does words_find_rhymes return?||A list of rhyming words~~A single number~~A song file||1||It returns a list of words from the list you pass in.
+Q||blank||Which words call gives a rhyme score from 0 to 3?||words_rhyme_score||_||words_rhyme_score compares the last letters of two words.
+Q||tf||A word is returned as a rhyme for itself.||True~~False||2||False. words_find_rhymes skips the word itself.
+L||u8l8||8||Verse and chorus shapes||4
+I||Songs often repeat a chorus between verses. A clear shape helps listeners remember the song.
+H||Verse then chorus
+P||A verse tells a new part of the story. A chorus repeats the same main line. Keep the chorus short and strong. Store each part as a record with a kind and a line.
+C||task show_song(parts) {
+C||    make i = 1
+C||    while i <= count(parts) {
+C||        make p = parts[i]
+C||        say(text(i) + `. ` + p.kind + ` - ` + p.line)
+C||        set i = i + 1
+C||    }
+C||}
+C||make song = [{ kind: `Verse 1`, line: `I took a step into the light` }, { kind: `Chorus`, line: `Keep the beat and hold it tight` }, { kind: `Verse 2`, line: `The room was calm and full of sound` }, { kind: `Chorus`, line: `Keep the beat and hold it tight` }]
+C||show_song(song)
+H||Pick a plan
+P||Verse, chorus, verse, chorus is a common plan. Two verses then two choruses is another. Pick one plan before you write so the song stays focused.
+C||say(`Plan: ` + join([`Verse 1`, `Chorus`, `Verse 2`, `Chorus`], ` / `))
+SLIDE||The chorus repeats||The same short line comes back between verses.
+SLIDE||Verses tell the story||Each verse adds a new picture or idea.
+SLIDE||Choose a shape||A clear plan keeps the song easy to follow.
+K||A repeated chorus gives a song its shape.
+PR||Make a record for a chorus line with kind and line fields. Print the line.||Use braces with kind and line.
+PS||make c = { kind: `Chorus`, line: `Hold the beat` }
+PS||say(c.kind + `: ` + c.line)
+Q||choice||What does a chorus usually do?||Repeats the main line~~Tells a brand new story every time~~Removes the beat||1||A chorus repeats so listeners can join in.
+Q||blank||Which song part usually repeats between verses?||chorus||_||The chorus comes back after each verse.
+Q||tf||A chorus is usually shorter and easier to remember than a verse.||True~~False||1||True. Short repeated lines are easier to remember.
+L||u8l9||8||Telling a story with words||4
+I||A short story has a start, a problem, and an end. You can plan it with three short lines.
+H||Three story steps
+P||Keep one line for the start, one for the problem, and one for the end. Pick words that move the story forward. Then count the words in each line to see how it fits a beat.
+C||import `words`
+C||make start = `A calm drummer sat by the door`
+C||make problem = `The beat went quiet and would not play`
+C||make ending = `One small step brought the rhythm back`
+C||say(start)
+C||say(problem)
+C||say(ending)
+C||say(`Words: ` + text(words_count(start)) + `, ` + text(words_count(problem)) + `, ` + text(words_count(ending)))
+H||Trim and sharpen
+P||If a line is too long, remove words that do not add meaning. Read each line aloud. The right line is easy to say and easy to picture.
+C||say(`Short version: ` + replace(problem, `and would not play`, `and stopped`))
+SLIDE||Start with a picture||Give the listener one clear scene in the first line.
+SLIDE||Add a problem||The problem makes the listener want to hear the end.
+SLIDE||Close the story||A short ending feels complete.
+K||A simple story has a start, a problem, and an end.
+PR||Write three short lines for a story: start, problem, and end. Print them.||Use three make lines and three say calls.
+PS||make s = `A seed sat in the soil`
+PS||make p = `No rain came for days`
+PS||make e = `Then one drop woke it up`
+PS||say(s)
+PS||say(p)
+PS||say(e)
+Q||choice||What are the three parts of a short story?||Start, problem, end~~Drum, bass, lead~~Title, menu, button||1||A short story has a start, a problem, and an end.
+Q||order||Put the story steps in order.||The end~~The start~~The problem||2,3,1||A story starts, then shows a problem, then ends.
+Q||tf||Short lines are easier to perform over a beat.||True~~False||1||True. Short lines leave room to breathe.
+L||u8l10||8||Mini review: words and voices||4
+I||You have used word lists, syllable counts, rhymes, song shapes, and computer voices. This review ties them together.
+H||One small toolkit
+P||words_split gives the words. words_syllables counts beats inside a word. words_find_rhymes helps you pick endings. words_count checks the line length.
+C||import `words`
+C||make line = `make a calm and steady beat`
+C||say(`Words: ` + text(words_count(line)))
+C||say(`Word list: ` + join(words_split(line), ` / `))
+C||say(`Syllables in music: ` + text(words_syllables(`music`)))
+H||Read it aloud
+P||Pick a topic you know. Write four short lines. Add one rhyme pair. Read it aloud slowly. Then try the lines as a words track in Music Studio and check that each word fits the beat.
+C||say(`Goal: four lines, one rhyme pair, one calm read aloud.`)
+SLIDE||Count and split||Words are easier to shape when you can count and list them.
+SLIDE||Use a rhyme bank||A small bank helps you finish a line.
+SLIDE||Try the voice||A computer voice shows which words are hard to say on the beat.
+K||Clear words, steady syllables, and a small rhyme bank make a strong lyric.
+PR||Print the word count and first word of any line.||Use words_count, words_split, and count.
+PS||import `words`
+PS||make l = `calm words flow`
+PS||make ws = words_split(l)
+PS||say(text(count(ws)) + ` words, first: ` + ws[1])
+Q||choice||Which call splits a line into a list of words?||words_split~~words_count~~words_acrostic||1||words_split returns a list of words.
+Q||blank||Which call counts the words in a line?||words_count||_||words_count counts the words in a text line.
+Q||tf||Reading a lyric aloud helps you find words that are hard to say on the beat.||True~~False||1||True. Your own voice shows where a line trips.
+Q||order||Put these lines in order to count and list words.||say(join(words_split(l), ` / `))~~import `words`~~make l = `calm words flow`||2,3,1||Import first, make the line, then show its words.
 PRJ||u8||Lyrics Karaoke Player||Show a lyric line one highlighted word at a time.||lyrics_karaoke_player.lml
 H||What you will build
 P||This program reads a lyric line. Then it prints the whole line again and again. Each time, one more word is in square brackets, so you can follow the rhythm like karaoke.

@@ -1,0 +1,372 @@
+# course_u14.lml - Unit 14: Numbers, math, and big ideas.
+
+task u14_data() {
+    return "
+U||14||Numbers, math, and big ideas||Use numbers with care, from rounding money to finding primes and checking your work.
+L||u14l1||14||Number types and rounding||5
+I||Numbers can be whole or have a decimal part. Rounding and choosing the right whole number keeps results clear and useful.
+H||Whole numbers and decimals
+P||You can write numbers like 7 or 2.5 directly in code. Division with / gives a decimal even when both sides are whole. floor drops the decimal part, and round picks the nearest whole number.
+C||import `math`
+C||make a = 7
+C||make b = 2
+C||say(text(a / b))
+C||say(text(floor(a / b)))
+C||say(text(round(3.6)))
+C||say(text(round(3.2)))
+H||Pick the right helper
+P||Use floor when you always need the lower whole number, like full boxes. Use round when the nearest whole number is more fair, like prices. abs gives the distance from zero.
+C||make items = 23
+C||make per_box = 6
+C||say(`Full boxes: ` + text(floor(items / per_box)))
+C||say(`Distance from zero: ` + text(abs(-9)))
+H||Keep numbers safe
+P||The math module has clamp to keep a value between two limits. It is useful for scores and sliders. Keep the limits clear in your code.
+C||say(text(clamp(120, 0, 100)))
+C||say(text(clamp(-5, 0, 100)))
+SLIDE||Two kinds of numbers||A number can be whole or have a decimal part.
+SLIDE||Floor and round||floor goes down. round goes to the nearest whole number.
+SLIDE||Clamp for limits||clamp keeps a value inside a low and high limit.
+K||Choose floor, round, or clamp on purpose so number results stay fair and clear.
+PR||Round 2.6 and print the result.||Use round.
+PS||say(text(round(2.6)))
+Q||choice||What does floor(7.9) give?||7~~8~~7.9||1||floor drops the decimal part and goes down.
+Q||blank||Which call keeps a value between a low and high limit?||clamp||_||clamp(x, lo, hi) returns x inside the limits.
+Q||tf||7 divided by 2 with the / sign gives 3.5.||True~~False||1||True. / gives a decimal result.
+Q||order||Put these lines in order to print 4.||say(text(round(4.4)))~~make price = 4.4||2,1||Make the number first, then round and print it.
+L||u14l2||14||Integer math||4
+I||Many problems use only whole numbers. The remainder and whole-number division solve questions about groups, time, and sharing.
+H||Share into groups
+P||floor(a / b) gives how many whole groups fit. The % sign gives what is left over. Both use the same two numbers.
+C||make cookies = 23
+C||make box_size = 6
+C||say(`Boxes: ` + text(floor(cookies / box_size)))
+C||say(`Left over: ` + text(cookies % box_size))
+H||Even and odd
+P||A number is even when n % 2 is 0. Otherwise it is odd. This test works for any whole number, big or small.
+C||make n = 14
+C||if n % 2 == 0 {
+C||    say(`Even`)
+C||} else {
+C||    say(`Odd`)
+C||}
+H||Break a number into parts
+P||Use / and % to split a two-digit number into tens and ones. This idea also changes minutes into hours and minutes.
+C||make mins = 135
+C||say(text(floor(mins / 60)) + ` hours and ` + text(mins % 60) + ` minutes`)
+K||Use floor(a / b) for whole groups and a % b for the remainder.
+PR||How many whole groups of 4 fit in 10, and what is left?||Use floor(10 / 4) and 10 % 4.
+PS||say(text(floor(10 / 4)) + ` groups, ` + text(10 % 4) + ` left`)
+Q||choice||What is 17 % 5?||2~~3~~5||1||17 is 3 groups of 5 with 2 left over.
+Q||blank||Which sign gives the remainder after division?||%||_||% gives what is left over.
+Q||tf||A number is even when n % 2 is 0.||True~~False||1||True. Then it divides by 2 with no remainder.
+L||u14l3||14||Factors and primes||5
+I||A factor divides a number with no remainder. A prime number has exactly two factors: 1 and itself. These ideas are the building blocks of number math.
+H||Test a prime
+P||Try every possible divisor from 2 up to the square root. If any divides the number with no remainder, it is not prime. The math module has is_prime ready to use, and you can also write the test yourself.
+C||import `math`
+C||make n = 29
+C||make d = 2
+C||make prime = n >= 2
+C||while d * d <= n {
+C||    if n % d == 0 {
+C||        set prime = false
+C||    }
+C||    set d = d + 1
+C||}
+C||say(text(n) + ` prime: ` + text(prime))
+H||List the factors
+P||Loop from 1 to the number. When the number % d is 0, d is a factor. Add it to a list and join the list for a clean answer.
+C||make num = 12
+C||make factors = []
+C||make d2 = 1
+C||while d2 <= num {
+C||    if num % d2 == 0 {
+C||        set factors = append(factors, text(d2))
+C||    }
+C||    set d2 = d2 + 1
+C||}
+C||say(`Factors of ` + text(num) + `: ` + join(factors, `, `))
+H||Use the math module
+P||The math module has is_prime for quick checks. Use it when you only need a yes or no answer and do not need to show the steps.
+C||say(text(is_prime(7)))
+C||say(text(is_prime(9)))
+SLIDE||What is a factor?||A factor divides a number with no remainder.
+SLIDE||What is a prime?||A prime has exactly two factors: 1 and itself.
+SLIDE||Stop at the square root||If no divisor up to d * d <= n works, the number is prime.
+K||A prime has only two factors. Check divisors only up to the square root.
+PR||List the factors of 6, separated by commas.||Loop from 1 to 6 and test n % d == 0.
+PS||make n6 = 6
+PS||make out = []
+PS||make k = 1
+PS||while k <= n6 {
+PS||    if n6 % k == 0 {
+PS||        set out = append(out, text(k))
+PS||    }
+PS||    set k = k + 1
+PS||}
+PS||say(join(out, `, `))
+Q||choice||Which number is prime?||11~~9~~15||1||11 has only the factors 1 and 11.
+Q||blank||Which number is a factor of every whole number?||1||_||1 divides every whole number with no remainder.
+Q||tf||To test if n is prime, you can stop checking divisors when d * d is greater than n.||True~~False||1||True. A larger factor would need a smaller partner that was already checked.
+L||u14l4||14||Greatest common divisor||4
+I||The greatest common divisor is the biggest number that divides two numbers with no remainder. Euclid found a short loop to find it.
+H||Euclid method
+P||Keep two numbers x and y. Replace them with y and the remainder of x divided by y. When y becomes 0, x is the answer. Each step makes the numbers smaller.
+C||import `math`
+C||make x = 48
+C||make y = 18
+C||make r = 0
+C||while y != 0 {
+C||    set r = x % y
+C||    set x = y
+C||    set y = r
+C||}
+C||say(`GCD: ` + text(x))
+H||Use the math module
+P||The math module has gcd and lcm. gcd finds the greatest common divisor. lcm finds the smallest number both can divide into. They are useful for fractions and repeating events.
+C||say(text(gcd(48, 18)))
+C||say(text(lcm(4, 6)))
+H||A simple use
+P||Two bells ring every 4 and 6 minutes. They ring together every lcm(4, 6) minutes. The same idea plans shared tasks and schedules.
+C||say(`Bells meet every ` + text(lcm(4, 6)) + ` minutes.`)
+K||Euclid method repeats x % y until y is 0. math.gcd and math.lcm do it for you.
+PR||Find the greatest common divisor of 12 and 8.||Try the Euclid loop by hand or use gcd.
+PS||import `math`
+PS||say(text(gcd(12, 8)))
+Q||choice||What is gcd(12, 8)?||4~~2~~8||1||4 is the biggest number that divides both 12 and 8.
+Q||blank||Which math call finds the smallest shared multiple of two numbers?||lcm||_||lcm(4, 6) gives 12.
+Q||tf||In the Euclid loop, the loop stops when the second number is 0.||True~~False||1||True. When y is 0, x holds the answer.
+L||u14l5||14||Powers and roots||5
+I||A power repeats a number as a factor. A root asks the opposite question. Together they measure areas, growth, and distances.
+H||Powers
+P||power(base, times) multiplies base by itself times times. 2 to the power of 3 is 2 * 2 * 2 = 8. The math module also has square and cube for short sums.
+C||import `math`
+C||say(text(power(2, 3)))
+C||say(text(power(5, 2)))
+C||say(text(square(6)))
+C||say(text(cube(3)))
+H||Roots
+P||sqrt gives the square root: a number that makes n when multiplied by itself. sqrt(81) is 9 because 9 * 9 is 81. It works for decimals too.
+C||say(text(sqrt(81)))
+C||say(text(sqrt(2)))
+H||Distance and shapes
+P||The hypotenuse of a right triangle is sqrt(a * a + b * b). The math module wraps this as hypotenuse. Powers and roots are everywhere in geometry and games.
+C||say(text(hypotenuse(3, 4)))
+C||make side = 5
+C||say(`Area: ` + text(square(side)))
+SLIDE||Power is repeated multiply||power(2, 3) means 2 * 2 * 2.
+SLIDE||Root undoes a square||sqrt(81) is 9 because 9 * 9 is 81.
+SLIDE||Use math helpers||square, cube, and hypotenuse keep geometry code short and clear.
+K||power repeats a factor and sqrt finds the number that was squared.
+PR||Print 3 to the power of 2.||Use power(3, 2).
+PS||say(text(power(3, 2)))
+Q||choice||What is power(2, 4)?||16~~8~~6||1||2 * 2 * 2 * 2 is 16.
+Q||blank||What is sqrt(49)?||7||_||7 times 7 is 49.
+Q||tf||sqrt finds the square root of a number.||True~~False||1||True. It returns the number that makes n when squared.
+L||u14l6||14||Random numbers with seeds||5
+I||A program can make choices that look random. Seeds make those choices repeatable for tests, and care keeps them fair.
+H||Random decimals
+P||random() returns a decimal from 0 up to but not including 1. Multiply it by the size of your range and take floor to get a whole number. Add the first number in the range.
+C||import `random`
+C||make roll = floor(random() * 6) + 1
+C||say(`Roll: ` + text(roll))
+H||Repeat with a seed
+P||seed_random sets the starting point. With the same seed and the same calls, tests get the same results every time. That makes random code easy to check.
+C||seed_random(42)
+C||make a = floor(random() * 10) + 1
+C||seed_random(42)
+C||make b = floor(random() * 10) + 1
+C||say(text(a) + ` and ` + text(b))
+H||Helpers from random
+P||The random module has random_int, random_bool, and choice. random_int(lo, hi) includes both ends. choice picks one item from a non-empty list.
+C||seed_random(5)
+C||say(text(random_int(1, 6)))
+C||say(choice([`rock`, `paper`, `scissors`]))
+C||say(text(random_bool()))
+K||Use seed_random for repeatable tests and check that every option has an equal chance.
+PR||Make a random whole number from 1 to 4.||Use floor(random() * 4) + 1.
+PS||seed_random(1)
+PS||say(text(floor(random() * 4) + 1))
+Q||choice||What range does random() return?||From 0 up to but not including 1~~From 1 to 10~~Only 0 or 1||1||random() gives a decimal from 0 up to 1.
+Q||blank||Which call sets the starting point for repeatable random numbers?||seed_random||_||The same seed gives the same sequence.
+Q||tf||random_int(1, 6) can return 6.||True~~False||1||True. random_int includes both ends.
+L||u14l7||14||Averages and spread||5
+I||An average gives one number for a group. Spread shows how far apart the numbers are. Both together tell a clearer story than either alone.
+H||Mean and sum
+P||Add the numbers and divide by how many there are. That is the mean. The math module has sum and average. The stats module has mean too.
+C||import `math`
+C||import `stats`
+C||make scores = [8, 10, 6, 10]
+C||say(`Sum: ` + text(sum(scores)))
+C||say(`Mean: ` + text(average(scores)))
+H||Middle and spread
+P||The median is the middle value when the list is sorted. The spread is the biggest value minus the smallest. The stats module has median and spread. They help you see if one odd value is pulling the mean.
+C||make scores2 = [8, 10, 6, 10]
+C||say(`Median: ` + text(median(scores2)))
+C||say(`Spread: ` + text(spread(scores2)))
+H||Find the biggest and smallest
+P||You can also write the loop yourself. Start with the first item and compare each next item. This is a good way to see how a search for the largest value works.
+C||make nums = [4, 9, 2, 7]
+C||make best = nums[1]
+C||for each v in nums {
+C||    if v > best {
+C||        set best = v
+C||    }
+C||}
+C||say(`Largest: ` + text(best))
+K||Mean, median, and spread each describe a group in a different useful way.
+PR||Find the mean of 2, 4, and 6.||Add them and divide by 3.
+PS||import `math`
+PS||say(text(average([2, 4, 6])))
+Q||choice||What is the mean of 2, 4, and 6?||4~~3~~6||1||(2 + 4 + 6) / 3 is 4.
+Q||blank||Which stats call gives the middle value of a sorted list?||median||_||median finds the middle value.
+Q||tf||The spread is the biggest value minus the smallest value.||True~~False||1||True. It shows how far apart the data points are.
+L||u14l8||14||Number formatting||4
+I||A raw number can print too many decimals. Formatting rounds to the digits you need and adds labels so people can read the result.
+H||Round to decimal places
+P||Multiply by 100 for two decimal places, round, then divide back. Wrap it in a task so every caller gets the same neat result.
+C||import `text`
+C||task money(x) {
+C||    return round(x * 100) / 100
+C||}
+C||say(text(money(12.3456)))
+C||say(text(money(7)))
+H||Percent and pad
+P||To show a percent, multiply by 100 and add the % sign. Use text to join the number and the sign. Pad with zeros when you want two digits for cents or minutes.
+C||make part = 3
+C||make whole = 4
+C||say(text(round(part / whole * 100)) + `%`)
+C||say(pad_left(`7`, 2, `0`) + ` minutes`)
+H||Readable reports
+P||Keep one place for formatting. When the rule changes, you edit one task and every line follows. Clear labels make numbers easier to trust.
+C||task price_line(tag, cents) {
+C||    make dollars = floor(cents / 100)
+C||    make rest = cents % 100
+C||    return pad_right(tag, 8, ` `) + `$` + text(dollars) + `.` + pad_left(text(rest), 2, `0`)
+C||}
+C||say(price_line(`Tea`, 350))
+C||say(price_line(`Cake`, 275))
+K||Format numbers in one clear task: round the digits, add the label, and pad short parts.
+PR||Format 3.14159 to two decimal places.||Multiply by 100, round, divide by 100.
+PS||say(text(round(3.14159 * 100) / 100))
+Q||choice||What does round(3.14159 * 100) / 100 give?||3.14~~3.1~~3.142||1||Two decimal places are kept.
+Q||blank||Which text helper adds zeros on the left to reach a set width?||pad_left||_||pad_left of 7 with width 2 and 0 gives 07.
+Q||tf||Formatting rules are easier to keep when they live in one task.||True~~False||1||True. One task keeps every line the same.
+L||u14l9||14||Safe math and zero checks||5
+I||Math can fail on edge cases like zero, empty lists, or bad input. A few clear checks keep your program calm and correct.
+H||Never divide by zero
+P||Check the bottom value before you divide. If it is zero, show a helpful message or use a safe default. A check costs one line and prevents a crash.
+C||import `math`
+C||import `text`
+C||make total = 20
+C||make people = 0
+C||if people == 0 {
+C||    say(`Cannot split between zero people.`)
+C||} else {
+C||    say(`Each pays ` + text(round(total / people)))
+C||}
+H||Check input before number
+P||input gives text. number stops with an error if the text is not a number. Check with is_digits from the text module first, then convert.
+C||make raw = `42`
+C||if is_digits(raw) {
+C||    say(`Number: ` + text(number(raw) + 1))
+C||} else {
+C||    say(`Please type digits only.`)
+C||}
+H||Empty lists and limits
+P||average of an empty list is not meaningful. Check count(xs) first. Use clamp to keep a score inside a fair range. Test each edge case with a real run.
+C||make scores = []
+C||if count(scores) == 0 {
+C||    say(`No scores yet.`)
+C||} else {
+C||    say(`Mean: ` + text(average(scores)))
+C||}
+C||say(`Score: ` + text(clamp(130, 0, 100)))
+SLIDE||Check the bottom value||Before you divide, make sure the number you divide by is not zero.
+SLIDE||Check before number||Use is_digits before turning text into a number.
+SLIDE||Test empty lists||Decide what an empty list should print before users find it.
+K||Guard every division, check input before number, and decide what empty lists should show.
+PR||Safely split 10 between 0 people and print a message.||Check people == 0 before dividing.
+PS||make people = 0
+PS||if people == 0 {
+PS||    say(`No people to split between.`)
+PS||} else {
+PS||    say(text(10 / people))
+PS||}
+Q||choice||What happens if you divide a number by zero?||The program stops with an error~~It gives 0~~It gives 1||1||Division by zero is not allowed, so Lumel stops with an error.
+Q||blank||Which text helper checks that all characters are digits before number?||is_digits||_||is_digits returns true only for digit characters.
+Q||tf||Testing an empty list is a useful edge case.||True~~False||1||True. Programs should handle empty input calmly.
+Q||choice||Which call keeps a score inside a fair range?||clamp~~sqrt~~floor||1||clamp limits a value to a low and high value.
+L||u14l10||14||Math mini-project review||5
+I||Now bring the number tools together. A small report can read numbers, find the mean and spread, and check a prime, all in one calm program.
+H||Numbers in a list
+P||Start with a list of numbers. Use count to check it is not empty. Then call sum, average, min, and max from the modules you have learned.
+C||import `math`
+C||import `stats`
+C||make scores = [12, 15, 9, 18]
+C||say(`Count: ` + text(count(scores)))
+C||say(`Total: ` + text(sum(scores)))
+C||say(`Mean: ` + text(average(scores)))
+C||say(`Spread: ` + text(spread(scores)))
+H||A number check report
+P||Combine a prime check with a divide guard. Print one clear line for each fact. When you build bigger tools, these small reports become the core of your app.
+C||make n = 17
+C||say(text(n) + ` is prime: ` + text(is_prime(n)))
+C||make groups = 4
+C||if groups == 0 {
+C||    say(`Cannot share into zero groups.`)
+C||} else {
+C||    say(`Each group gets ` + text(floor(n / groups)) + ` with ` + text(n % groups) + ` left.`)
+C||}
+H||Your math toolbox
+P||You can round, clamp, find factors and primes, use powers and roots, make repeatable random numbers, and guard risky math. Pick small helpers, name them well, and test edge cases.
+K||Small math helpers plus clear checks make number programs easy to trust.
+PR||Check if 15 is prime using the math module.||Use is_prime(15) and text.
+PS||import `math`
+PS||say(text(is_prime(15)))
+Q||choice||What is the mean of 4, 6, and 8?||6~~5~~8||1||(4 + 6 + 8) / 3 is 6.
+Q||blank||Which math call gives the greatest common divisor of two numbers?||gcd||_||gcd(12, 8) gives 4.
+Q||tf||You should check for zero before dividing.||True~~False||1||True. Dividing by zero stops the program.
+Q||order||Put the steps in order to make a number report.||print the mean and spread~~make a list of scores~~check that the list is not empty||2,3,1||Make the list, check it, then print the report.
+PRJ||u14||Prime Finder||Find all primes up to a limit.||prime_finder.lml
+H||What you will build
+P||This program asks for a limit. It uses is_prime from the math module to check every number from 2 up to the limit, then prints the primes and the count. A blank or non-number answer uses 30.
+STEP||Start a new file called prime_finder.lml and import math and text.
+STEP||Read a limit, use 30 for blank or non-digit input, and cap it at 500.
+STEP||Loop from 2 to the limit, collect the primes, and print them with a count.
+K||A prime has only two factors. Check divisors only up to the square root.
+C||import `math`
+C||import `text`
+C||
+C||task run_finder() {
+C||    say(`Prime Finder`)
+C||    make raw = trim(input(`Find primes up to (press Enter for 30): `))
+C||    if raw == `` or not is_digits(raw) {
+C||        set raw = `30`
+C||    }
+C||    make limit = number(raw)
+C||    if limit > 500 {
+C||        set limit = 500
+C||        say(`Using 500 as the largest limit for this quick run.`)
+C||    }
+C||    make found = []
+C||    make n = 2
+C||    while n <= limit {
+C||        if is_prime(n) {
+C||            set found = append(found, text(n))
+C||        }
+C||        set n = n + 1
+C||    }
+C||    say(`Primes up to ` + text(limit) + `:`)
+C||    if count(found) == 0 {
+C||        say(`none`)
+C||    } else {
+C||        say(join(found, ` `))
+C||    }
+C||    say(`Count: ` + text(count(found)))
+C||}
+C||
+C||run_finder()
+"
+}

@@ -3,13 +3,16 @@ param(
   [string]$LumelRoot = "",
   [string]$Nsis = ""
 )
-# Build Windows release files for LUMEL Learn and the Lumel compiler setup.
+# Build Windows release files for LUMEL Learn 1.1.0 + Lumel 1.4.0.
+# Outputs only: LUMEL-Learn-1.1.0-windows-x64-Setup.exe and
+# LUMEL-Learn-1.1.0-windows-x64-portable.zip in learn\dist.
 $ErrorActionPreference = 'Stop'
 if (-not $LumelRoot) { $LumelRoot = Split-Path $Root -Parent }
-$ver = '1.0.0'
-$lver = '1.3.0'
+$ver = '1.1.0'
+$lver = '1.4.0'
 Set-Location $Root
-New-Item -ItemType Directory -Force dist, build | Out-Null
+if (Test-Path 'dist') { Remove-Item -Recurse -Force 'dist' }
+New-Item -ItemType Directory -Force dist, build, (Join-Path $Root 'build\win') | Out-Null
 
 $lumelExe = $env:LUMEL_BIN
 if (-not $lumelExe) { $lumelExe = Join-Path $LumelRoot 'bin\lumel.exe' }
@@ -26,8 +29,9 @@ if (-not $env:LUMEL_VCVARS -and -not (Get-Command cl.exe -ErrorAction SilentlyCo
   }
 }
 
-$hostOut = Join-Path $Root 'dist\LumelLearn.exe'
-$engineOut = Join-Path $Root 'dist\LumelLearnEngine.exe'
+$winDir = Join-Path $Root 'build\win'
+$hostOut = Join-Path $winDir 'LumelLearn.exe'
+$engineOut = Join-Path $winDir 'LumelLearnEngine.exe'
 $buildBat = Join-Path $LumelRoot 'runtime\host\build.bat'
 Write-Host "Building window host..."
 & cmd.exe /c "`"$buildBat`" `"$hostOut`""
@@ -36,45 +40,50 @@ Write-Host "Building Lumel engine..."
 & $lumelExe build (Join-Path $Root 'src\main.lml') -o $engineOut --gui
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $engineOut)) { throw 'Engine build failed' }
 
-Copy-Item $lumelExe (Join-Path $Root 'dist\lumel.exe') -Force
-$vsix = Join-Path $LumelRoot 'editors\vscode\lumel-1.3.0.vsix'
+$vsix = Join-Path $LumelRoot "editors\vscode\lumel-$lver.vsix"
 if (-not (Test-Path $vsix)) { throw "VSIX not found: $vsix" }
-Copy-Item $vsix (Join-Path $Root 'dist\lumel-1.3.0.vsix') -Force
 
-# Portable zip with app, audio, compiler, extension, and docs.
-$stage = Join-Path $Root "build\portable\LumelLearn-$ver-windows-x64"
-if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-New-Item -ItemType Directory -Force (Join-Path $stage 'audio'), (Join-Path $stage 'bin'), (Join-Path $stage 'editors'), (Join-Path $stage 'docs') | Out-Null
+# Portable zip: one top folder named LUMEL with engine in runtime\.
+$stage = Join-Path $Root "build\portable\LUMEL"
+if (Test-Path (Join-Path $Root 'build\portable')) { Remove-Item -Recurse -Force (Join-Path $Root 'build\portable') }
+New-Item -ItemType Directory -Force (Join-Path $stage 'runtime'), (Join-Path $stage 'audio'), (Join-Path $stage 'bin'), (Join-Path $stage 'editors'), (Join-Path $stage 'examples'), (Join-Path $stage 'docs') | Out-Null
 Copy-Item $hostOut (Join-Path $stage 'LumelLearn.exe')
-Copy-Item $engineOut (Join-Path $stage 'LumelLearnEngine.exe')
-Copy-Item (Join-Path $Root 'assets\audio\*.wav') (Join-Path $stage 'audio')
-Copy-Item (Join-Path $Root 'dist\lumel.exe') (Join-Path $stage 'bin\lumel.exe')
-Copy-Item $vsix (Join-Path $stage 'editors\lumel-1.3.0.vsix')
-foreach ($d in @('README.md', 'LICENSE', 'NOTICE.txt', 'TERMS_OF_SERVICE.md', 'RELEASE_NOTES.md')) {
+Copy-Item $engineOut (Join-Path $stage 'runtime\LumelLearnEngine.exe')
+Copy-Item (Join-Path $Root 'assets\audio\*.mp3') (Join-Path $stage 'audio')
+if (-not (Test-Path (Join-Path $stage 'audio\u1l1.mp3'))) { throw 'Narration MP3 files are missing from assets\audio' }
+Copy-Item $lumelExe (Join-Path $stage 'bin\lumel.exe')
+Copy-Item $vsix (Join-Path $stage "editors\lumel-$lver.vsix")
+Copy-Item (Join-Path $LumelRoot 'examples\*.lml') (Join-Path $stage 'examples')
+foreach ($d in @('README.md', 'LICENSE', 'NOTICE.txt', 'TERMS_OF_SERVICE.md', 'RELEASE_NOTES.md', 'INSTALL.txt')) {
   Copy-Item (Join-Path $Root $d) (Join-Path $stage "docs\$d")
 }
+Copy-Item (Join-Path $Root 'INSTALL.txt') (Join-Path $stage 'docs\UNSIGNED.txt')
+Copy-Item (Join-Path $Root 'INSTALL.txt') (Join-Path $stage 'INSTALL.txt')
 @"
 LUMEL Learn $ver for Windows x64 (portable)
 ==========================================
 This build is not signed with a paid certificate. Windows may show a SmartScreen
 warning. Choose More info, then Run anyway.
 
-Run LumelLearn.exe from this folder. It opens a real desktop window with the
-Microsoft Edge WebView2 runtime that comes with Windows 10 and 11.
+This folder is named LUMEL. Run LumelLearn.exe to open the app. Do not start the
+engine in the runtime folder directly; it has no window.
 
 The app works offline and saves progress in %APPDATA%\LumelLearn.
-Narration audio is in the audio folder.
-The Lumel compiler is in bin\lumel.exe.
-The VS Code / RS Code extension is in editors\lumel-1.3.0.vsix.
+Narration audio (MP3) is in the audio folder.
+The Lumel $lver compiler is in bin\lumel.exe.
+The VS Code / RS Code extension is in editors\lumel-$lver.vsix.
+Examples are in the examples folder.
+
+Read INSTALL.txt for unsigned build steps for every system and file type.
 For guided setup, use the Setup.exe file from the release page.
 "@ | Set-Content -Encoding UTF8 (Join-Path $stage 'README-PORTABLE.txt')
-$zip = Join-Path $Root "dist\LumelLearn-$ver-windows-x64-portable.zip"
-if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+$zip = Join-Path $Root "dist\LUMEL-Learn-$ver-windows-x64-portable.zip"
+Compress-Archive -Path $stage -DestinationPath $zip -Force
 
 # Locate makensis.
 if (-not $Nsis) {
   $cands = @(
+    "$env:LOCALAPPDATA\Temp\nsis_portable\nsis-3.10\makensis.exe",
     'C:\Program Files (x86)\NSIS\makensis.exe',
     'C:\Program Files\NSIS\makensis.exe',
     (Join-Path $env:LOCALAPPDATA 'Programs\NSIS\makensis.exe'),
@@ -98,12 +107,8 @@ if (-not $Nsis) {
 if (-not $Nsis -or -not (Test-Path $Nsis)) { throw 'makensis.exe not found. Install NSIS 3 or pass -Nsis.' }
 Write-Host "Using NSIS: $Nsis"
 
-$setupOut = Join-Path $Root "dist\LumelLearn-$ver-windows-x64-Setup.exe"
+$setupOut = Join-Path $Root "dist\LUMEL-Learn-$ver-windows-x64-Setup.exe"
 & $Nsis "/DROOT=$Root" "/DOUTFILE=$setupOut" (Join-Path $Root 'packaging\windows\installer.nsi')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $setupOut)) { throw 'Learn setup build failed' }
-
-$lumelSetup = Join-Path $Root "dist\lumel-$lver-windows-x64-Setup.exe"
-& $Nsis "/DLUMELROOT=$LumelRoot" "/DOUTFILE=$lumelSetup" (Join-Path $Root 'packaging\windows\lumel-installer.nsi')
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $lumelSetup)) { throw 'Lumel setup build failed' }
 
 Get-ChildItem (Join-Path $Root 'dist') | Sort-Object Name | Format-Table Name, Length

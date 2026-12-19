@@ -3,7 +3,7 @@
   "displayName": "Lumel",
   "description": "Lumel language support: syntax colors, snippets, error checks and Build and Run for .lml files.",
   "publisher": "lumel",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "engines": {
     "vscode": "^1.80.0"
   },

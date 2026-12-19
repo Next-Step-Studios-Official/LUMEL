@@ -1,9 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Lumel Learn
+Name=LUMEL Learn
 Comment=Calm offline course for the Lumel language
-Exec=LumelLearn
+Exec=/usr/lib/LUMEL/LumelLearn %f
 Icon=lumel-learn
 Terminal=false
 Categories=Education;Development;
+MimeType=text/x-lumel;
 StartupNotify=true

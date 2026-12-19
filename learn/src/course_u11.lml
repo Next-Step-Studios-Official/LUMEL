@@ -115,6 +115,166 @@ PS||test_true(`win flag`, 3 == 3)
 Q||choice||What does test_equal print when values match?||ok~~FAIL~~A window||1||Passing tests print ok with the test name.
 Q||blank||Which test call checks that a value is true?||test_true||_||test_true prints ok when the value is true.
 Q||tf||A test should have a clear name so you know what failed.||True~~False||1||True. Clear names make failures easy to find.
+L||u11l6||11||Game states||4
+I||A game moves through states: start screen, playing, win, or game over. Naming the state makes the game logic easy to follow.
+H||One state variable
+P||Keep the state in one text value. Check it before you take a turn. Change it only when the rules say so. This sample starts in the start state, moves to playing, and shows the change.
+C||make state = `start`
+C||if state == `start` {
+C||    say(`Press Start to begin.`)
+C||    set state = `playing`
+C||}
+C||if state == `playing` {
+C||    say(`Now playing.`)
+C||}
+C||say(`State is now: ` + state)
+H||Show the right screen
+P||When the state changes, show the screen for that state. A clear list of state names helps you test every path through the game.
+C||make states = [`start`, `playing`, `win`, `game over`]
+C||say(`Screens: ` + join(states, `, `))
+SLIDE||Name the states||Start, playing, win, and game over are common states.
+SLIDE||One state at a time||The state value decides which screen and moves are active.
+SLIDE||Change with care||Change the state only when a clear rule is met.
+K||A state value tells the game which screen to show and which moves are allowed.
+PR||Make a state variable set to start, change it to playing, and print it.||Use make and set.
+PS||make state = `start`
+PS||set state = `playing`
+PS||say(state)
+Q||choice||Which one is a game state?||Playing~~A window size~~A file extension||1||Playing is a phase of the game.
+Q||blank||What value do games use to remember which screen or phase they are in?||state||_||The state value controls the current phase.
+Q||tf||Changing the game state changes which moves are allowed.||True~~False||1||True. The rules check the current state.
+L||u11l7||11||Scoring and lives||4
+I||A score rewards good moves. Lives give the player a few chances. Both are simple numbers you update each turn.
+H||Add points and lose lives
+P||Keep the score in one variable. Add points when a rule is met. Show the score with a clear label. When lives reach zero, stop and show the final score.
+C||task play_round() {
+C||    make score = 0
+C||    make lives = 3
+C||    set score = score + 10
+C||    say(`Hit! Score: ` + text(score) + `, lives: ` + text(lives))
+C||    set lives = lives - 1
+C||    say(`Miss. Score: ` + text(score) + `, lives: ` + text(lives))
+C||    if lives == 0 {
+C||        say(`Game over. Final score: ` + text(score))
+C||    }
+C||}
+C||play_round()
+H||End the round cleanly
+P||If the score reaches a goal, show a win message. Check the win before you ask for another move so the player does not keep playing after winning.
+C||make goal = 100
+C||make score = 100
+C||if score >= goal {
+C||    say(`You reached the goal!`)
+C||}
+SLIDE||Score rewards moves||Add a few points when a clear rule is met.
+SLIDE||Lives limit misses||Take one life away on a miss and stop at zero.
+SLIDE||Show both clearly||Put score and lives next to short labels.
+K||Update score and lives in small steps, and end the round when a limit is reached.
+PR||Start with score 0, add 5, then subtract 2. Print the score.||Use two set lines.
+PS||make score = 0
+PS||set score = score + 5
+PS||set score = score - 2
+PS||say(text(score))
+Q||choice||What happens when lives reach zero?||The game ends or restarts~~The score always doubles~~The window closes by itself||1||Zero lives ends the round.
+Q||blank||A score goes up by points when the player follows the ____.||rule||_||Points are added when a game rule is met.
+Q||tf||You can show score and lives as numbers next to short labels.||True~~False||1||True. Short labels such as Score and Lives are easy to read.
+L||u11l8||11||Making levels||4
+I||A level is a small set of rules and values that get harder over time. You can store levels in a list so the game can load the next one.
+H||Levels as records
+P||Each level record holds a name, a speed, and a goal. A list of levels makes the game easy to extend. Loop over the list to show the plan.
+C||make levels = [{ name: `Warm up`, speed: 1, goal: 30 }, { name: `Steady`, speed: 2, goal: 60 }, { name: `Final`, speed: 3, goal: 100 }]
+C||task show_levels(ls) {
+C||    make i = 1
+C||    while i <= count(ls) {
+C||        make lv = ls[i]
+C||        say(text(i) + `. ` + lv.name + `: speed ` + text(lv.speed) + `, goal ` + text(lv.goal))
+C||        set i = i + 1
+C||    }
+C||}
+C||show_levels(levels)
+H||Load one level
+P||Pick a level by its number. Read its values into variables. When the goal is reached, move to the next number. Check that the level number is still in range before you load it.
+C||make current = 1
+C||make lv = levels[current]
+C||say(`Level ` + text(current) + ` is ` + lv.name)
+SLIDE||Store levels in a list||Each level is one record in a list.
+SLIDE||Read values by name||A record field like goal is easy to read and change.
+SLIDE||Move to the next level||Add one to the level number after the goal is met.
+K||Store levels in a list of records so new levels are easy to add.
+PR||Make a record for a level with name, speed, and goal. Print its name.||Use braces and dot access.
+PS||make lv = { name: `Start`, speed: 1, goal: 20 }
+PS||say(lv.name)
+Q||choice||What is a good way to keep several levels in a game?||A list of records~~One long text~~A single number||1||A list of records keeps each level tidy and separate.
+Q||blank||A level record can store a name, a speed, and a ____.||goal||_||The goal sets how many points the level needs.
+Q||tf||Later levels often have a bigger goal or a faster speed.||True~~False||1||True. Later levels add challenge in small steps.
+L||u11l9||11||Simple animation ideas||4
+I||Animation is a picture that changes over time. In a web view, you can move a shape by changing its position on each turn.
+H||Move a shape one step
+P||Keep x and y positions. On each turn, add a small amount to x. Wrap around to zero when the shape reaches the right edge so it appears again on the left.
+C||task show_positions() {
+C||    make x = 0
+C||    make step = 20
+C||    make width = 100
+C||    make turn = 1
+C||    while turn <= 5 {
+C||        say(`Turn ` + text(turn) + `: x = ` + text(x))
+C||        set x = x + step
+C||        if x >= width {
+C||            set x = 0
+C||        }
+C||        set turn = turn + 1
+C||    }
+C||}
+C||show_positions()
+H||Build SVG from values
+P||Put x and y into an SVG circle tag. Build the page again each turn to make the circle move. Keep the step small so the motion feels smooth.
+C||make x = 40
+C||make y = 20
+C||make svg = `<svg width='200' height='60'><circle cx='` + text(x) + `' cy='` + text(y) + `' r='10' fill='#0e8fb3'/></svg>`
+C||say(svg)
+SLIDE||Animation is a loop||Each turn updates a value and shows a new picture.
+SLIDE||Small steps look smooth||A small change per turn feels calmer than a big jump.
+SLIDE||Wrap at the edge||Reset the position so the shape enters from the other side.
+K||Animation is a loop that updates a position and shows the picture again.
+PR||Print three positions for x starting at 0 and adding 10 each step.||Use a task with a while loop.
+PS||task move() {
+PS||    make x = 0
+PS||    make n = 1
+PS||    while n <= 3 {
+PS||        say(text(x))
+PS||        set x = x + 10
+PS||        set n = n + 1
+PS||    }
+PS||}
+PS||move()
+Q||choice||What makes a shape move in an animation?||Updating its position and showing the picture again~~Changing the file name~~Adding more text||1||A loop updates the position and draws the shape again.
+Q||blank||Which SVG attribute sets the horizontal center of a circle?||cx||_||cx sets the x position of the circle center.
+Q||tf||A loop can wrap a shape back to the left edge when it reaches the right.||True~~False||1||True. Reset the position when it passes the edge.
+L||u11l10||11||Testing and sharing a game||4
+I||Before you share a game, test the rules, check the stop conditions, and write a short help note.
+H||Test the rules with small values
+P||Use test_equal for score math and test_true for win and loss rules. Keep each test name clear. A small set of tests gives you confidence to change the game.
+C||import `test`
+C||task add_score(score, points) {
+C||    return score + points
+C||}
+C||test_equal(`score adds points`, add_score(10, 5), 15)
+C||test_true(`goal reached at 100`, add_score(95, 5) >= 100)
+H||A sharing checklist
+P||Check four things. Does every loop end? Does the game start with clear instructions? Can the player restart? Does it work with no internet? If all four are yes, you are ready to share it.
+C||import `test`
+C||test_equal(`lives after a miss`, 3 - 1, 2)
+C||say(`Checks: loop ends, goal clear, restart works, offline ready.`)
+SLIDE||Test the rules||Small tests check score math and win or loss rules.
+SLIDE||Check every loop||Make sure every loop has a clear way to stop.
+SLIDE||Explain the goal||Tell the player what to do before the first move.
+K||Test the rules, check that loops end, and explain the goal before you share a game.
+PR||Write one test for a lives count that starts at 3 and loses 1 life.||Use test_equal.
+PS||import `test`
+PS||test_equal(`lives after miss`, 3 - 1, 2)
+Q||choice||Which test call checks that two values are equal?||test_equal~~test_true~~test_false||1||test_equal compares two values for an exact match.
+Q||blank||Before sharing, make sure every loop has a way to ____.||end||_||A loop that cannot end can freeze the game.
+Q||tf||A short help note should tell the player the goal and the controls.||True~~False||1||True. Clear help makes a game easy to start.
 PRJ||u11||Mini Game||Play a number guessing game with hints and a turn limit.||mini_game.lml
 H||What you will build
 P||This program plays a guessing game from 1 to 10. It gives Too low or Too high hints for up to five guesses. Then it tells you if you won.

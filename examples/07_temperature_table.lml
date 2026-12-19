@@ -1,0 +1,15 @@
+# 07_temperature_table.lml - Show Celsius and Fahrenheit side by side.
+
+task main() {
+    say("Celsius to Fahrenheit")
+    make c = 0
+    make f = 0
+    while c <= 100 {
+        set f = round(c * 9 / 5 + 32)
+        say(text(c) + " C = " + text(f) + " F")
+        set c = c + 20
+    }
+    say("Water freezes at 0 C and boils at 100 C.")
+}
+
+main()

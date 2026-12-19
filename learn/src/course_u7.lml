@@ -94,6 +94,129 @@ PS||say(text(words_count(`lumel makes music`)))
 Q||choice||What does a words track do?||Speaks words over the beat~~Adds a drum sound~~Changes the window size||1||A words track speaks words in time with the pattern.
 Q||blank||Which words call counts the words in a text line?||words_count||_||words_count returns the number of words.
 Q||tf||The karaoke panel highlights the current word.||True~~False||1||True. The active word is highlighted as it is spoken.
+L||u7l6||7||Rhythm subdivisions||4
+I||A beat can be cut into smaller steps. Subdivisions let one beat hold two, three, or four quick hits.
+H||Split a step in two
+P||Square brackets split one step into a small group. The pattern bd [hh hh] sd hh puts two hats inside one hat step. music_steps shows the parsed steps as a flat list and music_hits counts the sounds.
+C||import `music`
+C||make groove = `bd [hh hh] sd hh`
+C||say(join(music_steps(groove), ` | `))
+C||say(text(music_hits(groove)) + ` sound hits`)
+H||Three quick hits
+P||A bracket group can hold three hits too. Try [hh hh hh] right before the snare to make a short roll. Count the hits so the drum fill stays under control.
+C||say(text(music_hits(`[hh hh hh] sd`)) + ` hits in the fill`)
+SLIDE||Brackets split a step||A group in square brackets fits several sounds inside one step.
+SLIDE||Quick rolls||Three hats in a bracket group make a small roll.
+SLIDE||Check the hits||Use music_hits to confirm the total before you play.
+K||Subdivisions place more than one sound inside a single step.
+PR||Write a pattern with one bracket group of three hits and one drum after it. Count its hits.||Use brackets and music_hits.
+PS||import `music`
+PS||say(text(music_hits(`bd [hh hh hh] sd`)))
+Q||choice||What does a square bracket group do in a pattern?||It splits one step into smaller hits~~It removes a track~~It doubles the tempo||1||A bracket group fits several sounds inside one step.
+Q||blank||Which call returns the list of steps in a pattern?||music_steps||_||music_steps(`bd hh`) returns two steps.
+Q||tf||[hh hh] plays two hats inside one step.||True~~False||1||True. The brackets split the step into two short hits.
+Q||order||Put these lines in order to count the hits in a pattern with brackets.||say(text(music_hits(p)))~~import `music`~~make p = `bd [hh hh] sd`||2,3,1||Import first, make the pattern, then count its hits.
+L||u7l7||7||Tempo and feel||4
+I||Tempo is the speed of the beat. It is measured in beats per minute, or BPM. The same pattern feels calm or fast when the tempo changes.
+H||BPM and seconds per beat
+P||At 60 BPM one beat lasts one second. At 120 BPM each beat lasts half a second. To find the length of one beat in milliseconds, divide 60000 by the BPM.
+C||make bpm = 90
+C||make ms = round(60000 / bpm)
+C||say(text(bpm) + ` BPM is ` + text(ms) + ` milliseconds per beat`)
+C||say(`At 120 BPM one beat is ` + text(round(60000 / 120)) + ` milliseconds`)
+H||Straight and swung feel
+P||A straight feel keeps every step even. A swung feel makes the second step a little late, which gives a relaxed bounce. Start with a straight beat at a calm tempo before you add more sounds.
+C||make calm = 70
+C||make fast = 140
+C||say(`Calm: ` + text(calm) + ` BPM, fast: ` + text(fast) + ` BPM`)
+SLIDE||Tempo is speed||Tempo tells you how fast the beat goes in beats per minute.
+SLIDE||Milliseconds per beat||Divide 60000 by the BPM to get the length of one beat.
+SLIDE||Feel changes the groove||Straight steps are even. Swung steps lean back a little.
+K||Tempo changes the feel without changing the pattern.
+PR||Find the milliseconds in one beat at 100 BPM.||Divide 60000 by 100.
+PS||say(text(round(60000 / 100)) + ` milliseconds`)
+Q||choice||What does BPM measure?||Beats per minute~~Bits per message~~Bars per melody||1||BPM means beats per minute.
+Q||blank||At 60 BPM, one beat lasts how many seconds?||1||_||60000 divided by 60 is 1000 milliseconds, which is one second.
+Q||tf||A slower tempo can make the same notes feel calm.||True~~False||1||True. Slower beats give each sound more room.
+L||u7l8||7||Synth shapes and volumes||4
+I||A synth is a sound maker. Its shape gives a note its tone. Volume sets how loud each track sits in the mix.
+H||Four synth shapes
+P||The Music Studio has four common shapes. Sine is smooth and pure. Triangle is soft and clear. Square is full and buzzy. Sawtooth is bright and sharp. Try each shape on the same note line and pick the one that fits your song.
+C||import `music`
+C||make lead = { name: `lead`, synth: `triangle`, volume: 0.2, pattern: `c4 e4 g4 e4` }
+C||say(lead.name + ` uses ` + lead.synth + ` at volume ` + text(lead.volume))
+C||say(text(music_hits(lead.pattern)) + ` notes in the lead pattern`)
+H||Balance the mix
+P||Keep drums a little louder than pads. Set the lead near 0.2 so words stay clear. Quiet tracks leave space for every part.
+C||make pad = { name: `pad`, synth: `sine`, volume: 0.1, pattern: `c4 ~ g4 ~` }
+C||say(pad.name + ` uses ` + pad.synth + ` at volume ` + text(pad.volume))
+SLIDE||Shape gives tone||Sine is smooth, triangle is soft, square is buzzy, sawtooth is bright.
+SLIDE||Volume sets the mix||Lower the pad and lead so every track can be heard.
+SLIDE||Try and listen||Change one track at a time and keep the setting you like.
+K||Shape changes the tone. Volume balance keeps the mix clear.
+PR||Make a pad record with synth triangle and volume 0.1. Print its name and synth.||Use dot access on the record.
+PS||make pg = { name: `pad`, synth: `triangle`, volume: 0.1 }
+PS||say(pg.name + ` ` + pg.synth)
+Q||choice||Which synth shape gives a smooth, pure tone?||sine~~square~~sawtooth||1||Sine waves are smooth and pure.
+Q||blank||Which field of a track record sets how loud it plays?||volume||_||The volume field holds a small number such as 0.2.
+Q||tf||A lead at a moderate volume helps words stay clear.||True~~False||1||True. Quiet lead and pad tracks leave room for words.
+L||u7l9||7||Rests and silence||4
+I||Silence is part of music. A rest is a step with no sound. Rests leave space and make the next hit stand out.
+H||Find the rests
+P||The pattern bd ~ sd ~ has two hits and two rests. music_is_rest checks one step. Loop over the steps and show which ones are silent.
+C||import `music`
+C||task show_rests(p) {
+C||    make steps = music_steps(p)
+C||    make i = 1
+C||    while i <= count(steps) {
+C||        make s = steps[i]
+C||        if music_is_rest(s) {
+C||            say(text(i) + `: rest`)
+C||        } else {
+C||            say(text(i) + `: ` + s)
+C||        }
+C||        set i = i + 1
+C||    }
+C||}
+C||show_rests(`bd ~ sd ~`)
+H||Space for words
+P||Leave a rest where a word should breathe. A rest at the end of a line marks the pause before the next line. You can also rest the drums while a note or a word line plays.
+C||say(text(music_hits(`bd ~ sd ~`)) + ` hits in a four step pattern`)
+SLIDE||A rest is a step||The tilde mark means silence for one step.
+SLIDE||Rests add space||A gap before a hit makes that hit feel stronger.
+SLIDE||Rests help words||Leave silence where a singer would breathe.
+K||Rests shape the groove as much as hits do.
+PR||Count the hits in `bd ~ ~ sd`.||Use music_hits.
+PS||import `music`
+PS||say(text(music_hits(`bd ~ ~ sd`)))
+Q||choice||What does music_is_rest tell you?||Whether a step is silent~~Whether a note is high~~Whether the song ended||1||It returns true when the step is a rest.
+Q||blank||Which symbol writes a rest in mini notation?||~||_||The tilde marks a rest.
+Q||tf||Rests make a pattern less interesting by adding empty space.||True~~False||2||False. Rests add shape and make hits stand out.
+L||u7l10||7||Mini review: patterns in code||4
+I||This unit joined patterns, drums, notes, chords, words, and silence. Let us bring them together in one short review.
+H||Plan two tracks
+P||Pick a drum line and a note line. Add at least one rest. Check the hits and the frequency of the first note before you press Play in Music Studio.
+C||import `music`
+C||make drums = `bd [hh hh] sd ~`
+C||make notes = `c4 e4 g4 ~`
+C||say(`Drum hits: ` + text(music_hits(drums)))
+C||say(`Note hits: ` + text(music_hits(notes)))
+C||say(`First note: ` + text(round(music_frequency(`c4`))) + ` Hz`)
+H||Your turn to build
+P||Open Music Studio and make a two-track song. Use one rest, one bracket group, and one note line. Save it so you can play it again.
+C||say(`Goal: two tracks, one rest, one bracket group, one note line.`)
+SLIDE||Read a pattern||Count the steps and hits before you play.
+SLIDE||Find the pitch||Use music_frequency to check a note.
+SLIDE||Share your beat||Save a song in Music Studio and play it for a friend.
+K||Small patterns, checked one step at a time, make a full song.
+PR||Write one drum pattern and one note pattern. Print the hits of each.||Call music_hits twice.
+PS||import `music`
+PS||say(text(music_hits(`bd hh sd hh`)))
+PS||say(text(music_hits(`c4 e4 g4`)))
+Q||choice||Which call converts a note name to hertz?||music_frequency~~music_hits~~music_steps||1||music_frequency returns the pitch in hertz.
+Q||blank||Which music call returns a scale of notes?||music_scale||_||music_scale(`c`, `major`) returns the C major notes.
+Q||tf||A song can mix drum tracks and note tracks that play together.||True~~False||1||True. Tracks play at the same time in the Music Studio.
+Q||order||Put these lines in order to count the hits in a pattern.||say(text(music_hits(p)))~~import `music`~~make p = `bd ~ sd`||2,3,1||Import first, make the pattern, then count the hits.
 PRJ||u7||Music Pattern Player||Read a pattern and show its steps, hits, and note pitch.||music_pattern_player.lml
 H||What you will build
 P||This program asks for a pattern. It prints the number of steps and sound hits. For each step, it shows the drum name, a rest, or the note frequency.

@@ -1,0 +1,81 @@
+# stdlib/hash.lml - deterministic checksums and hash text. Use: import "hash"
+# These are small non-cryptographic hashes for cache keys, table indexes,
+# checksums and repeatable ids. Use sha256(text) for security.
+
+task hash_code(c) {
+    if c == "\n" {
+        return 10
+    }
+    if c == "\t" {
+        return 9
+    }
+    if c == "\r" {
+        return 13
+    }
+    make table = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+    make idx = find(table, c)
+    if idx == 0 {
+        return 63
+    }
+    return idx + 31
+}
+
+# djb2 hash, 0 to 4294967295.
+task hash_djb2(s) {
+    make h = 5381
+    for each c in split(s, "") {
+        set h = (h * 33 + hash_code(c)) % 4294967296
+    }
+    return h
+}
+
+# sdbm hash, 0 to 4294967295.
+task hash_sdbm(s) {
+    make h = 0
+    for each c in split(s, "") {
+        set h = (h * 65599 + hash_code(c)) % 4294967296
+    }
+    return h
+}
+
+# 8 lowercase hex digits for a hash number.
+task hash_hex(n) {
+    make digits = "0123456789abcdef"
+    make x = abs(floor(n)) % 4294967296
+    make out = ""
+    make i = 1
+    while i <= 8 {
+        make d = x % 16
+        set out = text_at(digits, d + 1) + out
+        set x = floor(x / 16)
+        set i = i + 1
+    }
+    return out
+}
+
+# Hex checksum text for a piece of text, for example hash_text("lumel").
+task hash_text(s) {
+    return hash_hex(hash_djb2(s))
+}
+
+# Hex checksum text for the contents of a file.
+task hash_file(path) {
+    return hash_text(read_path(path))
+}
+
+# Short hash text with the first n hex digits.
+task hash_short(s, n) {
+    make h = hash_text(s)
+    if n >= 8 {
+        return h
+    }
+    if n < 1 {
+        return ""
+    }
+    return slice(h, 1, n)
+}
+
+# Mix two hash numbers into one.
+task hash_combine(a, b) {
+    return (a * 1000003 + b) % 4294967296
+}

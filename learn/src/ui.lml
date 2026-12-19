@@ -51,6 +51,52 @@ html[data-theme='dark'] {
   --sidebar-ink: #eaf6ff;
   --sidebar-muted: #9ebbd4;
 }
+html[data-theme='sepia'] {
+  --bg: #f5eddf;
+  --surface: #fffaf0;
+  --surface-2: #fbf2e2;
+  --ink: #33261a;
+  --muted: #6a5440;
+  --line: #e0cfb4;
+  --brand: #7a4a1c;
+  --brand-ink: #fffaf0;
+  --cyan: #176f78;
+  --cyan-soft: #e2f2ef;
+  --good: #22613f;
+  --good-bg: #e6f2e6;
+  --bad: #9c2c1f;
+  --bad-bg: #fbe9e4;
+  --warn-bg: #fbeecf;
+  --code-bg: #2a1d12;
+  --code-ink: #fff3dd;
+  --shadow: 0 10px 30px rgba(70, 48, 25, 0.10);
+  --sidebar: #3a2a1b;
+  --sidebar-ink: #fff7ec;
+  --sidebar-muted: #dcc6ab;
+}
+html[data-theme='ocean'] {
+  --bg: #e9f4f5;
+  --surface: #ffffff;
+  --surface-2: #f1fafa;
+  --ink: #0c2b33;
+  --muted: #3f6068;
+  --line: #c5e1e4;
+  --brand: #0b6273;
+  --brand-ink: #ffffff;
+  --cyan: #0a7f8c;
+  --cyan-soft: #dff5f6;
+  --good: #146c43;
+  --good-bg: #e4f5ec;
+  --bad: #a3261b;
+  --bad-bg: #fdecea;
+  --warn-bg: #fff4de;
+  --code-bg: #072a33;
+  --code-ink: #e6fbff;
+  --shadow: 0 10px 30px rgba(9, 54, 64, 0.10);
+  --sidebar: #06323d;
+  --sidebar-ink: #e9fbff;
+  --sidebar-muted: #a4cdd4;
+}
 html[data-contrast='high'] {
   --bg: #ffffff;
   --surface: #ffffff;
@@ -572,13 +618,19 @@ task ui_js() {
   setAttr('data-calm', get('ll-calm', 'on'));
 
   var themeBtn = document.getElementById('themeBtn');
+  var themeOrder = ['light', 'dark', 'sepia', 'ocean'];
+  var themeNames = { light: 'Light', dark: 'Dark', sepia: 'Sepia', ocean: 'Ocean' };
   function paintTheme() {
-    var dark = root.getAttribute('data-theme') === 'dark';
-    if (themeBtn) { themeBtn.textContent = dark ? 'Light mode' : 'Dark mode'; themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false'); }
+    var t = root.getAttribute('data-theme') || 'light';
+    if (themeOrder.indexOf(t) < 0) { t = 'light'; }
+    if (themeBtn) { themeBtn.textContent = 'Theme: ' + themeNames[t]; themeBtn.setAttribute('aria-pressed', t !== 'light' ? 'true' : 'false'); }
   }
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      var cur = root.getAttribute('data-theme') || 'light';
+      var ci = themeOrder.indexOf(cur);
+      if (ci < 0) { ci = 0; }
+      var next = themeOrder[(ci + 1) % themeOrder.length];
       setAttr('data-theme', next); put('ll-theme', next); paintTheme();
     });
     paintTheme();

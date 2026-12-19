@@ -1,0 +1,553 @@
+# course_u17.lml - Unit 17: JSON and web data.
+
+task u17_data() {
+    return "
+U||17||JSON and web data||Read, check, and build JSON text for apps and web responses.
+L||u17l1||17||JSON text, keys and values||4
+I||JSON is plain text that carries data. It uses quotes for text, braces for objects, and brackets for arrays. Learning its shape helps you read data from many apps and web services.
+H||The shape of JSON
+P||A JSON object is a list of key and value pairs inside curly braces. A key is a short name. A value can be text, a number, true, false, null, a list, or another object. The json module turns a Lumel record into JSON text.
+C||import `json`
+C||make note = { title: `Lumel`, lessons: 240, free: true }
+C||make data = json_encode(note)
+C||say(data)
+C||say(type(data))
+C||say(text(count(data)) + ` characters`)
+H||Keys and values
+P||Each field name in a record becomes a key in JSON text. The key and text values get double quotes. Numbers and true or false values do not. The result is one long text line you can save or send.
+SLIDE||JSON is plain text||JSON stores data as text, so you can save it, print it, or send it in a message.
+SLIDE||Objects use braces||A JSON object holds key and value pairs inside curly braces.
+SLIDE||Values have types||JSON values can be text, numbers, true, false, null, arrays, or objects.
+K||JSON is text that stores values by name in objects and by order in arrays.
+PR||Encode a record for a city called Oslo with a temperature of 4. Print the JSON text.||Import json first.
+PS||import `json`
+PS||say(json_encode({ city: `Oslo`, temp: 4 }))
+Q||choice||Which characters wrap a JSON object?||Curly braces~~Square brackets~~Round brackets||1||JSON objects use curly braces.
+Q||blank||Which module has json_encode?||json||_||Import json to turn a Lumel record or list into JSON text.
+Q||tf||JSON is a kind of plain text.||True~~False||1||True. JSON is text with a clear structure.
+L||u17l2||17||JSON objects and arrays||4
+I||JSON has two main containers. An object holds values by name. An array holds values in order. You can put one inside the other to describe real data.
+H||Objects in JSON
+P||An object starts with a curly brace. Each key is followed by a colon and a value. Pairs are separated by commas. A Lumel record becomes a JSON object when you encode it.
+C||import `json`
+C||make book = { title: `Lumel`, pages: 154 }
+C||say(json_encode(book))
+H||Arrays in JSON
+P||An array starts with a square bracket. It holds values in order, and each value has a position starting at 1 in Lumel. A list of records becomes a JSON array of objects.
+C||make scores = [{ name: `Ada`, score: 42 }, { name: `Jon`, score: 37 }]
+C||say(json_encode(scores))
+C||say(`Rows: ` + text(count(scores)))
+C||say(scores[2].name + ` has ` + text(scores[2].score) + ` points`)
+H||Mix them together
+P||A record can hold a list, and a list can hold records. JSON handles the same shapes. Encode a nested value and look for the brackets and braces in the output.
+C||make team = { name: `Owls`, members: [`Ada`, `Jon`], wins: [3, 1] }
+C||say(json_encode(team))
+K||Use objects for named fields and arrays for ordered items.
+PR||Make a list of two short records and print its JSON text.||Use json_encode on the list.
+PS||import `json`
+PS||say(json_encode([{ name: `red` }, { name: `blue` }]))
+Q||choice||What does a JSON array keep?||The order of items~~Only numbers~~Hidden keys||1||Arrays keep items in order, from first to last.
+Q||tf||A JSON array uses curly braces.||True~~False||2||False. Arrays use square brackets. Objects use curly braces.
+Q||order||Put these steps in order to encode a list of records.||Start with a list of records~~Import the json module~~Print json_encode of the list||2,1,3||Import first, make the list, then encode and print it.
+L||u17l3||17||Reading values safely||5
+I||Reading JSON text means finding a value by its key, then checking that it is there. You can do this with simple text calls and a small helper task.
+H||Find a key in JSON text
+P||First find the quoted key in the text. Then check for a colon, skip spaces, and read the value. Text values sit between two quote characters. A quote character can be built with base64_decode of Ig==.
+C||import `json`
+C||task skip_spaces(s, p) {
+C||    make i = p
+C||    while i <= count(s) and text_at(s, i) == ` ` {
+C||        set i = i + 1
+C||    }
+C||    return i
+C||}
+C||task json_field(data, key) {
+C||    make q = base64_decode(`Ig==`)
+C||    make tag = q + key + q
+C||    make p = find(data, tag)
+C||    if p == 0 {
+C||        return ``
+C||    }
+C||    make i = skip_spaces(data, p + count(tag))
+C||    if i > count(data) or text_at(data, i) != `:` {
+C||        return ``
+C||    }
+C||    set i = skip_spaces(data, i + 1)
+C||    if i > count(data) {
+C||        return ``
+C||    }
+C||    if text_at(data, i) == q {
+C||        make j = i + 1
+C||        make out = ``
+C||        while j <= count(data) and text_at(data, j) != q {
+C||            set out = out + text_at(data, j)
+C||            set j = j + 1
+C||        }
+C||        return out
+C||    }
+C||    make k = i
+C||    while k <= count(data) and text_at(data, k) != `,` and text_at(data, k) != `}` {
+C||        set k = k + 1
+C||    }
+C||    if k <= i {
+C||        return ``
+C||    }
+C||    return trim(slice(data, i, k - i))
+C||}
+H||Use a default for missing keys
+P||The helper returns an empty text when a key is not found. Check for that empty text and choose a safe default before you show or use the value.
+C||make reply = json_encode({ city: `Lisbon`, temp_c: 21, sunny: true })
+C||say(reply)
+C||say(`City: ` + json_field(reply, `city`))
+C||say(`Temp: ` + json_field(reply, `temp_c`))
+C||make rain = json_field(reply, `rain`)
+C||if rain == `` {
+C||    set rain = `0 mm`
+C||}
+C||say(`Rain: ` + rain)
+SLIDE||Find the key first||Look for the quoted key in the text before you try to read its value.
+SLIDE||Check before you use||A missing key gives an empty text. Test for it and pick a default.
+SLIDE||Use a small helper||One clear helper task keeps JSON reading in one place.
+K||Read a key, check the result, and use a clear default when the key is missing.
+PR||Encode a record with a name field set to Ada, then print the position of the word name in the JSON text.||Use find.
+PS||import `json`
+PS||make d = json_encode({ name: `Ada` })
+PS||say(text(find(d, `name`)))
+Q||choice||What should you use when a key is missing from a reply?||A clear fallback value~~A random number~~An empty window||1||A fallback keeps the program safe and clear.
+Q||blank||Which built-in call finds a piece of text inside a text and returns its position?||find||_||find returns 0 when the piece is not there.
+Q||tf||A missing key can give an empty text from a reader helper.||True~~False||1||True. Always check for empty text before you use the value.
+L||u17l4||17||Building JSON text||4
+I||You can build JSON from small records and lists. Add one field at a time, then encode the whole value at the end.
+H||Add fields with put
+P||Start with a small record. Use put to add or replace a field. Each call returns a new record, so set your variable to keep the result. Then call json_encode once.
+C||import `json`
+C||make card = { id: 7, title: `Notes` }
+C||set card = put(card, `done`, false)
+C||set card = put(card, `tags`, [`home`, `calm`])
+C||make data = json_encode(card)
+C||say(data)
+C||say(type(data))
+H||Let the encoder handle quotes
+P||json_encode adds the quotes around keys and text values. It also escapes quotes and line breaks inside text. Do not glue JSON text by hand when a value may hold special characters. Build a record and encode it.
+C||make copy = [{ title: `One` }, { title: `Two` }]
+C||say(json_encode(copy))
+K||Build records and lists first, then let json_encode make the JSON text.
+PR||Build a record with a name and a list of two tags using put. Print its JSON text.||Encode after the last put.
+PS||import `json`
+PS||make r = { name: `Ada` }
+PS||set r = put(r, `tags`, [`calm`, `code`])
+PS||say(json_encode(r))
+Q||choice||What does put do?||Adds or replaces a field in a record~~Deletes the whole file~~Starts a web server||1||put returns a record with the new or changed field.
+Q||tf||json_encode adds quotes around text values for you.||True~~False||1||True. The encoder handles JSON quoting.
+Q||order||Put these steps in order to build and encode a record.||Encode the record with json_encode~~Start with a record that has an id~~Add a title with put||2,3,1||Start with the record, add the field, then encode it.
+L||u17l5||17||Nested data||5
+I||Real data often has layers. A list holds records, a record holds another record, and a record can hold a list. Walk the data one level at a time.
+H||Records inside a list
+P||A list of records is like a small table. Loop over the records and read a field from each one. You can add values to a total or print each row.
+C||import `json`
+C||make teams = [{ name: `Owls`, points: 12 }, { name: `Bats`, points: 9 }]
+C||make total = 0
+C||for each team in teams {
+C||    say(team.name + `: ` + text(team.points))
+C||    set total = total + team.points
+C||}
+C||say(`Total points: ` + text(total))
+C||say(json_encode(teams))
+H||Reach a nested field
+P||Use dots to reach a field inside a record. Use get when a field may be missing so you can give a default. This keeps your code calm when data changes.
+C||make player = { name: `Ada`, stats: { speed: 7, focus: 9 } }
+C||say(player.name + ` has focus ` + text(player.stats.focus))
+C||say(`Luck: ` + text(get(player.stats, `luck`, 0)))
+SLIDE||Lists hold records||A list of records is a small table you can loop over.
+SLIDE||Records can hold records||Use dots to walk down one level at a time.
+SLIDE||Use get for safe fields||get returns your default when a field is missing.
+K||Walk nested data one level at a time, and use get for fields that may be missing.
+PR||Make a nested record with a list of two scores and print the second score.||Use a dot and index 2.
+PS||make game = { scores: [10, 20] }
+PS||say(text(game.scores[2]))
+Q||choice||How do you read the field focus inside player.stats?||player.stats.focus~~player.focus~~stats.player||1||First read stats, then read focus from that record.
+Q||blank||Which built-in call reads a field from a record and gives a fallback when it is missing?||get||_||get(record, key, default) returns the fallback when the key is absent.
+Q||tf||A JSON object can hold only numbers.||True~~False||2||False. Objects can hold text, numbers, lists, other objects, and more.
+L||u17l6||17||Saved settings as JSON||5
+I||Apps save settings so your choices come back next time. A small JSON text file is a simple and clear way to store them.
+H||Save a settings record
+P||Make a record with your settings. Encode it with json_encode and save the text with write_path in the app data or temp folder. Check file_exists to confirm the save.
+C||import `json`
+C||make file = path_join(temp_dir(), `lumel-settings.json`)
+C||make settings = { theme: `calm`, textsize: 1.1, contrast: false }
+C||write_path(file, json_encode(settings))
+C||say(`Saved: ` + text(file_exists(file)))
+H||Load it back with defaults
+P||Read the text file, then read each field with a helper. If a key is missing, use a default. This lets old settings files keep working after you add a new setting.
+C||task skip_spaces(s, p) {
+C||    make i = p
+C||    while i <= count(s) and text_at(s, i) == ` ` {
+C||        set i = i + 1
+C||    }
+C||    return i
+C||}
+C||task json_field(data, key) {
+C||    make q = base64_decode(`Ig==`)
+C||    make tag = q + key + q
+C||    make p = find(data, tag)
+C||    if p == 0 {
+C||        return ``
+C||    }
+C||    make i = skip_spaces(data, p + count(tag))
+C||    if i > count(data) or text_at(data, i) != `:` {
+C||        return ``
+C||    }
+C||    set i = skip_spaces(data, i + 1)
+C||    if i > count(data) {
+C||        return ``
+C||    }
+C||    if text_at(data, i) == q {
+C||        make j = i + 1
+C||        make out = ``
+C||        while j <= count(data) and text_at(data, j) != q {
+C||            set out = out + text_at(data, j)
+C||            set j = j + 1
+C||        }
+C||        return out
+C||    }
+C||    make k = i
+C||    while k <= count(data) and text_at(data, k) != `,` and text_at(data, k) != `}` {
+C||        set k = k + 1
+C||    }
+C||    if k <= i {
+C||        return ``
+C||    }
+C||    return trim(slice(data, i, k - i))
+C||}
+C||make raw = read_path(file)
+C||say(raw)
+C||make theme = json_field(raw, `theme`)
+C||if theme == `` {
+C||    set theme = `light`
+C||}
+C||say(`Theme: ` + theme)
+C||say(`Text size: ` + json_field(raw, `textsize`))
+K||Save settings as JSON text, and use defaults when a key is missing on load.
+PR||Save a record with theme set to calm to a temp file and read the file back.||Use write_path and read_path.
+PS||import `json`
+PS||make p = path_join(temp_dir(), `my-settings.json`)
+PS||write_path(p, json_encode({ theme: `calm` }))
+PS||say(read_path(p))
+Q||choice||Why do apps save settings as JSON?||So choices return next time the app opens~~To make the computer slower~~To hide settings from the user||1||Saved settings let the app remember user choices.
+Q||blank||Which built-in call joins a folder and a file name into a path?||path_join||_||path_join keeps paths correct on each system.
+Q||tf||You should give a default when a settings key is missing.||True~~False||1||True. Defaults keep old settings files working.
+L||u17l7||17||What a web API is||5
+I||A web API is a service on the internet that answers requests with data. Your program sends a request to an address, and the service sends a response, often as JSON text.
+H||Request and response
+P||A request has an address called a URL. Many APIs use the GET method to ask for data. Values in the address are encoded so spaces and symbols are safe. The web module wraps these helpers.
+C||import `web`
+C||import `json`
+C||make base = `https://example.test/weather`
+C||make city = `New York`
+C||make address = base + `?city=` + web_encode(city)
+C||say(address)
+C||say(`Looks like a URL: ` + text(web_is_url(address)))
+H||Read the reply with care
+P||The response can be JSON text, an error page, or an empty reply. Check that the reply is text, that it is not empty, and that it has the keys you need before you trust it. Never put passwords or private keys in shared code.
+C||make reply = json_encode({ status: `ok`, city: `New York`, temp_c: 18 })
+C||say(reply)
+C||say(`Has status key: ` + text(contains(reply, `status`)))
+C||say(`Reply is text: ` + text(type(reply) == `text`))
+K||A web API takes a request and returns a response. Always check the response before you use it.
+PR||Encode the city name San Jose for a URL with web_encode.||Import web first.
+PS||import `web`
+PS||say(web_encode(`San Jose`))
+Q||choice||What is a web API?||A service that answers requests with data~~A kind of keyboard~~A folder on your desktop||1||A web API answers a request with data, often as JSON.
+Q||tf||A web API often sends JSON text back.||True~~False||1||True. JSON is a common response format.
+Q||blank||Which web call encodes a value for a URL?||web_encode||_||web_encode turns spaces and symbols into URL-safe text.
+L||u17l8||17||Reading an API response offline||5
+I||You can practice reading an API reply without a network. Build a sample reply with json_encode, then read it like a real response.
+H||Start from a sample reply
+P||A reply record with a status field and a few data fields is a safe way to practice. Encode it to JSON text, then read the status and check it before you read the rest.
+C||import `json`
+C||task skip_spaces(s, p) {
+C||    make i = p
+C||    while i <= count(s) and text_at(s, i) == ` ` {
+C||        set i = i + 1
+C||    }
+C||    return i
+C||}
+C||task json_field(data, key) {
+C||    make q = base64_decode(`Ig==`)
+C||    make tag = q + key + q
+C||    make p = find(data, tag)
+C||    if p == 0 {
+C||        return ``
+C||    }
+C||    make i = skip_spaces(data, p + count(tag))
+C||    if i > count(data) or text_at(data, i) != `:` {
+C||        return ``
+C||    }
+C||    set i = skip_spaces(data, i + 1)
+C||    if i > count(data) {
+C||        return ``
+C||    }
+C||    if text_at(data, i) == q {
+C||        make j = i + 1
+C||        make out = ``
+C||        while j <= count(data) and text_at(data, j) != q {
+C||            set out = out + text_at(data, j)
+C||            set j = j + 1
+C||        }
+C||        return out
+C||    }
+C||    make k = i
+C||    while k <= count(data) and text_at(data, k) != `,` and text_at(data, k) != `}` {
+C||        set k = k + 1
+C||    }
+C||    if k <= i {
+C||        return ``
+C||    }
+C||    return trim(slice(data, i, k - i))
+C||}
+H||Read the fields you need
+P||Read only the fields you need. Use a fallback when a field may be absent. An API can add new fields at any time, so do not depend on the exact order of keys in the text.
+C||make sample = { status: `ok`, city: `Paris`, temp_c: 18, conditions: `cloudy` }
+C||make reply = json_encode(sample)
+C||say(reply)
+C||make status = json_field(reply, `status`)
+C||make city = json_field(reply, `city`)
+C||make temp = json_field(reply, `temp_c`)
+C||make rain = json_field(reply, `rain`)
+C||if rain == `` {
+C||    set rain = `not reported`
+C||}
+C||if status == `ok` {
+C||    say(city + ` is ` + temp + ` C with rain ` + rain)
+C||} else {
+C||    say(`The reply was not ok.`)
+C||}
+SLIDE||Practice without a network||Build a sample reply with json_encode and read it offline.
+SLIDE||Check the status first||Read the status field and stop if it is not ok.
+SLIDE||Allow missing fields||Use a fallback when a field might be absent from the reply.
+K||Check the status first, then read fields with safe fallbacks.
+PR||Make a reply record with status ok and encode it with json_encode. Print the text.||Import json first.
+PS||import `json`
+PS||say(json_encode({ status: `ok` }))
+Q||choice||What should you do before reading fields from a reply?||Check that the reply is not empty and has the right shape~~Print your password~~Delete the reply||1||A quick check keeps your program safe from bad replies.
+Q||tf||An API reply might be missing a field you expect.||True~~False||1||True. Always use a fallback for fields that may be absent.
+Q||blank||Which built-in call returns the character at a position in text?||text_at||_||text_at(s, 1) returns the first character of s.
+L||u17l9||17||Handling missing or bad data||4
+I||Real data is often missing or messy. Check the shape first, use clear defaults, and never crash on an empty or strange value.
+H||Check the reply shape
+P||Text helpers can tell you if a reply looks like a JSON object. Trim the text, check that it is not empty, and check that it starts with a left curly brace and ends with a right curly brace.
+C||import `text`
+C||task looks_like_object(s) {
+C||    make t = trim(s)
+C||    if t == `` {
+C||        return false
+C||    }
+C||    return text_at(t, 1) == `{` and text_at(t, count(t)) == `}`
+C||}
+C||say(`Good text: ` + text(looks_like_object(`{ city: Rome }`)))
+C||say(`Empty text: ` + text(looks_like_object(``)))
+H||Safe numbers
+P||The number call stops the program when the text is not a number. Check the characters first with is_digits from the text module, then fall back to a safe value.
+C||task number_or(s, fallback) {
+C||    make t = trim(s)
+C||    if is_digits(t) {
+C||        return number(t)
+C||    }
+C||    return fallback
+C||}
+C||say(text(number_or(`21`, 0)))
+C||say(text(number_or(`n/a`, 0)))
+C||say(`Next year: ` + text(number_or(`2027`, 2026)))
+K||Check for empty or missing values and pick a safe default before you do math or show data.
+PR||Use a small check to print the word none when trimmed text is empty.||Read the text into a variable first.
+PS||make s = trim(``)
+PS||if s == `` {
+PS||    set s = `none`
+PS||}
+PS||say(s)
+Q||choice||What should a helper return when number text is bad?||A safe fallback number~~An empty window~~A random password||1||A fallback keeps the math safe.
+Q||tf||Calling number on text like n/a stops the program with an error.||True~~False||1||True. Check the text first or use a helper with a fallback.
+Q||blank||Which text module call checks that every character is a digit?||is_digits||_||is_digits returns true only for non-empty digit text.
+L||u17l10||17||Review: a JSON data tool||5
+I||Now put the parts together. Build a sample reply, check it, read the fields with defaults, and print a clear report with a summary record.
+H||Plan the tool
+P||First check the shape of the reply. Next read the values you need with a fallback. Then convert number text with care. Last, print a short report and encode a summary record as JSON.
+C||import `json`
+C||task skip_spaces(s, p) {
+C||    make i = p
+C||    while i <= count(s) and text_at(s, i) == ` ` {
+C||        set i = i + 1
+C||    }
+C||    return i
+C||}
+C||task json_field(data, key) {
+C||    make q = base64_decode(`Ig==`)
+C||    make tag = q + key + q
+C||    make p = find(data, tag)
+C||    if p == 0 {
+C||        return ``
+C||    }
+C||    make i = skip_spaces(data, p + count(tag))
+C||    if i > count(data) or text_at(data, i) != `:` {
+C||        return ``
+C||    }
+C||    set i = skip_spaces(data, i + 1)
+C||    if i > count(data) {
+C||        return ``
+C||    }
+C||    if text_at(data, i) == q {
+C||        make j = i + 1
+C||        make out = ``
+C||        while j <= count(data) and text_at(data, j) != q {
+C||            set out = out + text_at(data, j)
+C||            set j = j + 1
+C||        }
+C||        return out
+C||    }
+C||    make k = i
+C||    while k <= count(data) and text_at(data, k) != `,` and text_at(data, k) != `}` {
+C||        set k = k + 1
+C||    }
+C||    if k <= i {
+C||        return ``
+C||    }
+C||    return trim(slice(data, i, k - i))
+C||}
+H||Build the report
+P||Check the status before you trust the data. Use clear defaults for missing fields. Show the main values, then print a summary record as JSON so another tool can use it.
+C||make sample = { status: `ok`, city: `Rome`, temp_c: 24, conditions: `clear` }
+C||make reply = json_encode(sample)
+C||make status = json_field(reply, `status`)
+C||make city = json_field(reply, `city`)
+C||make conditions = json_field(reply, `conditions`)
+C||make temp_text = json_field(reply, `temp_c`)
+C||if city == `` {
+C||    set city = `Unknown`
+C||}
+C||if conditions == `` {
+C||    set conditions = `unknown`
+C||}
+C||make temp = 0
+C||if temp_text != `` {
+C||    set temp = number(temp_text)
+C||}
+C||make summary = { city: city, temp_c: temp, conditions: conditions }
+C||say(`Report for ` + city)
+C||say(`Temperature: ` + text(temp) + ` C`)
+C||say(`Conditions: ` + conditions)
+C||say(`Summary JSON: ` + json_encode(summary))
+C||if status != `ok` {
+C||    say(`Warning: status is ` + status)
+C||}
+H||Test the edge cases
+P||Try three checks. A normal reply should show the full report. A reply with no city should show Unknown. An empty reply should be caught before reading. Small checks like these keep tools calm and safe.
+K||A good JSON tool checks the reply, reads fields with defaults, and prints a clear summary.
+PR||Make a summary record with a city and a temperature, then print its JSON text.||Use put or a record literal, then json_encode.
+PS||import `json`
+PS||make summary = { city: `Rome`, temp_c: 24 }
+PS||say(json_encode(summary))
+Q||choice||What is the last step of a small JSON data tool?||Build a clear report or summary from checked fields~~Open a music player~~Send your password to a server||1||A clear report is the useful result of the tool.
+Q||order||Put these steps in order for a safe JSON tool.||Read the fields you need~~Check that the reply is not empty~~Print a short report||2,1,3||Check the reply first, then read the fields, then print the report.
+Q||blank||Which module turns a record into JSON text?||json||_||The json module has json_encode.
+PRJ||u17||Weather Report||Read a sample JSON weather report and print clear facts with friendly advice.||weather_report.lml
+H||What you will build
+P||This program builds a sample weather reply as JSON text, reads the city, temperature, and conditions from it, and prints a short report with advice. You can type a city name to replace the sample city label.
+STEP||Start a new file called weather_report.lml and import json.
+STEP||Add small helpers to skip spaces and read a field from JSON text.
+STEP||Build the sample reply, read its fields, and print advice from the temperature and conditions.
+K||Read JSON fields with a helper, use defaults, and keep advice simple.
+C||import `json`
+C||
+C||task skip_spaces(s, p) {
+C||    make i = p
+C||    while i <= count(s) and text_at(s, i) == ` ` {
+C||        set i = i + 1
+C||    }
+C||    return i
+C||}
+C||
+C||task json_field(data, key) {
+C||    make q = base64_decode(`Ig==`)
+C||    make tag = q + key + q
+C||    make p = find(data, tag)
+C||    if p == 0 {
+C||        return ``
+C||    }
+C||    make i = skip_spaces(data, p + count(tag))
+C||    if i > count(data) or text_at(data, i) != `:` {
+C||        return ``
+C||    }
+C||    set i = skip_spaces(data, i + 1)
+C||    if i > count(data) {
+C||        return ``
+C||    }
+C||    if text_at(data, i) == q {
+C||        make j = i + 1
+C||        make out = ``
+C||        while j <= count(data) and text_at(data, j) != q {
+C||            set out = out + text_at(data, j)
+C||            set j = j + 1
+C||        }
+C||        return out
+C||    }
+C||    make k = i
+C||    while k <= count(data) and text_at(data, k) != `,` and text_at(data, k) != `}` {
+C||        set k = k + 1
+C||    }
+C||    if k <= i {
+C||        return ``
+C||    }
+C||    return trim(slice(data, i, k - i))
+C||}
+C||
+C||task advice(temp, conditions) {
+C||    make c = lower(conditions)
+C||    if contains(c, `rain`) or contains(c, `storm`) {
+C||        return `Take an umbrella and keep dry.`
+C||    }
+C||    if contains(c, `snow`) {
+C||        return `Wear warm shoes and gloves.`
+C||    }
+C||    if temp >= 28 {
+C||        return `Drink water and stay in the shade.`
+C||    }
+C||    if temp <= 5 {
+C||        return `Wear a warm coat.`
+C||    }
+C||    if contains(c, `sun`) or contains(c, `clear`) {
+C||        return `A calm day for a short walk.`
+C||    }
+C||    return `Check the sky before you go out.`
+C||}
+C||
+C||task run_report() {
+C||    say(`Weather Report`)
+C||    make sample = { city: `Lisbon`, temp_c: 21, conditions: `sunny`, wind_kph: 9 }
+C||    make data = json_encode(sample)
+C||    make city = trim(input(`City (press Enter for the sample report): `))
+C||    make place = json_field(data, `city`)
+C||    if city != `` {
+C||        set place = city
+C||        say(`Showing the sample weather for ` + place + `.`)
+C||    }
+C||    make temp_text = json_field(data, `temp_c`)
+C||    make temp = 0
+C||    if temp_text != `` {
+C||        set temp = number(temp_text)
+C||    }
+C||    make conditions = json_field(data, `conditions`)
+C||    if conditions == `` {
+C||        set conditions = `unknown`
+C||    }
+C||    say(`City: ` + place)
+C||    say(`Temperature: ` + text(temp) + ` C`)
+C||    say(`Conditions: ` + conditions)
+C||    say(`Advice: ` + advice(temp, conditions))
+C||}
+C||
+C||run_report()
+C||
+STEP||Build it. Press Enter at the prompt to use the sample report.
+K||Press Enter for the built-in sample, or type a city name to label the sample. Try changing the sample record to see new advice.
+"
+}

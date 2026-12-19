@@ -1,0 +1,59 @@
+import "text"
+
+task main() {
+    say("Habit Tracker")
+    say("Type one habit per line. Press Enter on an empty line to finish.")
+    make habits = []
+    make running = true
+    while running {
+        make name = trim(input("Habit name (press Enter when done): "))
+        if name == "" {
+            set running = false
+        } else {
+            set habits = append(habits, name)
+        }
+    }
+    if count(habits) == 0 {
+        set habits = ["Drink water", "Read 10 pages", "Walk 20 minutes"]
+        say("Using sample habits: " + join(habits, ", "))
+    }
+    make days = 7
+    make patterns = [
+        [1, 1, 0, 1, 1, 0, 1],
+        [1, 0, 1, 1, 0, 1, 1],
+        [0, 1, 1, 0, 1, 1, 0],
+        [1, 1, 1, 0, 0, 1, 1]
+    ]
+    say("")
+    say("7-day check-in (X = done, . = rest)")
+    make i = 1
+    make p = 1
+    make grand = 0
+    while i <= count(habits) {
+        make row = patterns[p]
+        make line = ""
+        make done = 0
+        make d = 1
+        while d <= days {
+            if row[d] == 1 {
+                set line = line + "X "
+                set done = done + 1
+            } else {
+                set line = line + ". "
+            }
+            set d = d + 1
+        }
+        say(pad_right(habits[i], 22, " ") + line + " " + text(done) + "/" + text(days) + " done")
+        set grand = grand + done
+        set i = i + 1
+        set p = p + 1
+        if p > count(patterns) {
+            set p = 1
+        }
+    }
+    say("")
+    say("Total done: " + text(grand) + " of " + text(count(habits) * days))
+    say("Habit tracker finished.")
+}
+
+main()

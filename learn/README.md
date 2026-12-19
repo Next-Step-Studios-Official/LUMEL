@@ -1,12 +1,19 @@
-# LUMEL Learn 1.0.0
+# LUMEL Learn 1.1.0
 
-LUMEL Learn is a calm, offline course for the Lumel programming language. It is for older teens and adults who are new to coding, including people who learn best with short steps, clear words, and no time pressure.
+LUMEL Learn is a calm, offline course for the Lumel programming language. It
+is for older teens and adults who are new to coding, including people who
+learn best with short steps, clear words, and no time pressure. It is built
+with Lumel 1.4.0.
 
-The whole app is written in Lumel. A small native window host opens a real desktop window with the system web view (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux). Pages go straight from the Lumel engine to the window. There is no local server, no port, no browser tab, and no internet call.
+The whole app is written in Lumel. A small native window host opens a real
+desktop window with the system web view (WebView2 on Windows, WKWebView on
+macOS, WebKitGTK on Linux). Pages go straight from the Lumel engine to the
+window. There is no local server, no port, no browser tab, and no internet
+call.
 
 ## What is inside
 
-- **60 short lessons** in 12 units:
+- **240 short lessons in 24 units** (10 lessons per unit):
   1. First words
   2. Values and text
   3. Choices and loops
@@ -19,54 +26,119 @@ The whole app is written in Lumel. A small native window host opens a real deskt
   10. Files, data, and web APIs
   11. Games and graphics
   12. Everyday tools and bigger projects
-- **4 quiz types**: multiple choice, true or false, fill in the blank, and put code lines in order.
-- **12 mini projects**: Tip Splitter, Word Counter, Guess Game, To-Do List, Score Keeper, Quiz Game, Music Pattern Player, Lyrics Karaoke Player, Desktop Notes App, Data Tracker, Mini Game, and Study Planner. Each has a full sample that runs with `lumel`.
-- **Saved narration**: 60 offline WAV files (about 58 minutes, 148 MB) made with the Windows SAPI voice. Every lesson has a **Play saved narration** button and captions/script text. Read aloud, karaoke, and animated slides use your computer voice offline.
-- **Animated slide lessons**: 18 lessons include slide-by-slide captions and a calm animated player with Play/Pause, Back/Next, and optional spoken captions.
-- **Music Studio**: Strudel-style mini notation in Lumel (`bd sd [hh hh]`, `note(c e g)`, `~` rests, `*2` repeats, chords, words). It has a built-in synth and drum kit, sample file import, live pads and keys, USB MIDI input when the system offers it, a words track spoken by your computer voice with karaoke highlight, WAV export, and saved songs as text files in `songs/`.
-- **Word Lab**: offline poem, rap, story, and rhyme generator from word lists. Send the words to Music Studio. No AI or online service.
-- **Study tools**: review key points, expanded glossary, expanded code reference, practice, and repeat.
-- **Accessibility**: read aloud, calm mode, reduced motion, light and dark themes, high contrast, larger text, and keyboard-friendly controls.
-- **Progress**: progress with resume, and a printable certificate after all lessons and projects.
+  13. Text craft and patterns
+  14. Numbers, math, and big ideas
+  15. Sets, sorting, and searching
+  16. Tables, CSV, and statistics
+  17. JSON and web data
+  18. Dates, times, and schedules
+  19. Files, folders, and paths
+  20. Testing, debugging, and clean code
+  21. Randomness, seeds, and simulations
+  22. Algorithms you can use
+  23. Bigger apps: structure and care
+  24. Capstone: build and share
+- **Practice and quizzes on every lesson.** Each lesson has a practice task
+  with a solution and at least 3 quiz questions. Units use all 4 quiz types:
+  multiple choice, true or false, fill in the blank, and put lines in order.
+- **24 mini projects**: Tip Splitter, Word Counter, Guess Game, To-Do List,
+  Score Keeper, Quiz Game, Music Pattern Player, Lyrics Karaoke Player,
+  Desktop Notes App, Data Tracker, Mini Game, Study Planner, Caesar Cipher,
+  Prime Finder, Contact Book, Grade Book, Weather Report, Countdown Planner,
+  File Organizer, Mini Test Suite, Dice Simulator, Anagram Finder, Flashcard
+  App, and Habit Tracker. Each has a standalone file in `projects/` that is
+  built and run by tests.
+- **97 slide lessons** with calm captions, an animated slide player, and
+  optional spoken captions.
+- **Saved narration for all 240 lessons.** 240 MP3 files (about 251 minutes,
+  173 MB) made with the Windows SAPI voice. Each lesson has a **Play saved
+  narration** button and caption text. Read aloud, karaoke, and slides use
+  your computer voice offline.
+- **Music Studio**: mini notation (`bd sd [hh hh]`, `note(c e g)`, rests,
+  repeats, chords, words), built-in synth and drums, new drums and synth
+  sounds, swing and accent, six presets, master volume and mute, live pads
+  and keys, sample file import, USB MIDI input when the system offers it, a
+  words track spoken by your computer voice with karaoke highlight, WAV
+  export, and saved songs.
+- **Word Lab**: offline poems, raps, stories, rhyme ideas, haiku, limericks,
+  acrostics, rhyme banks, and alliteration lines from word lists. Send the
+  words to Music Studio. No AI or online service.
+- **Study tools**: review key points, glossary, code reference, practice,
+  retries, progress with resume, and a printable certificate.
+- **Accessibility**: Read aloud, calm mode, reduced motion, Light, Dark,
+  Sepia, and Ocean themes, high contrast, four text sizes, skip link, and
+  keyboard-friendly controls.
+- **Nine examples** in `examples/`.
 - **Privacy**: fully offline, no account, no tracking, no ads.
 
 ## Install
 
-The combined setup installs the Learn app, the Lumel compiler, and the VS Code / RS Code extension from one window.
+Everything installs into **one folder named LUMEL** (Windows
+`%LOCALAPPDATA%\Programs\LUMEL`, Linux `~/.local/share/LUMEL`; macOS uses the
+single app bundle `~/Applications/LUMEL Learn.app`). The engine is hidden in
+`runtime/` and has no window. Start `LumelLearn.exe` (Windows), `LumelLearn`
+(Linux), or `LUMEL Learn.app` (macOS), or use the shortcut. Inside the folder
+are `audio/` (MP3 narration), `bin/lumel` (Lumel 1.4.0 compiler),
+`editors/lumel-1.4.0.vsix`, `examples/`, and `docs/` with `INSTALL.txt`.
 
-- **Windows**: run `LumelLearn-1.0.0-windows-x64-Setup.exe`. It installs for your user only and needs no admin rights. The wizard shows the Terms of Service (you must accept), the install folder, components, PATH and shortcut checkboxes, a progress page, and a Finish page with **Open LUMEL Learn now**. The compiler installs in `%LOCALAPPDATA%\Programs\LumelLearn\bin`. The Lumel-only setup is `lumel-1.3.0-windows-x64-Setup.exe`.
-- **Linux**: run `LumelLearn-1.0.0-linux-x64.AppImage`. It starts a setup wizard with the same steps and installs the app in `~/.local/share/lumel-learn`, the compiler in `~/.local/bin/lumel` (with PATH option), shortcuts, and the editor extension. You can also use `lumel-learn_1.0.0_amd64.deb` or the portable `.tar.gz`.
-- **macOS**: open `LumelLearn-1.0.0-macOS-arm64.dmg` or `LumelLearn-1.0.0-macOS-x64.dmg` and open **LUMEL Learn Setup**. It installs `LUMEL Learn.app` in `~/Applications`, the compiler in `~/.lumel/bin/lumel`, and the editor extension if VS Code or RS Code is found. The `.zip` holds a portable app you can open directly.
+| System | Setup (app + compiler + extension) | Portable |
+| --- | --- | --- |
+| Windows x64 | `LUMEL-Learn-1.1.0-windows-x64-Setup.exe` | `LUMEL-Learn-1.1.0-windows-x64-portable.zip` |
+| Linux x64 | `LUMEL-Learn-1.1.0-linux-x64.AppImage` | `LUMEL-Learn-1.1.0-linux-x64-deb.zip` (contains `lumel-learn_1.1.0_amd64.deb`) |
+| macOS arm64 | `LUMEL-Learn-1.1.0-macOS-arm64.dmg` | `LUMEL-Learn-1.1.0-macOS-arm64.zip` |
+| macOS x64 | `LUMEL-Learn-1.1.0-macOS-x64.dmg` | `LUMEL-Learn-1.1.0-macOS-x64.zip` |
 
-The setup needs the system web view. Windows 10 and 11 include WebView2. On Linux install `libwebkit2gtk-4.1-0` (Debian/Ubuntu) or `webkit2gtk-4.1` (Fedora). If the web view is missing, the host shows clear steps and a download link.
+The setup window shows the Terms of Service (you must accept), the install
+folder, components, PATH and shortcut options (Windows also has a `.lml`
+file association option), a progress page, and a Finish page. Setup cleans
+old `LumelLearn`, `Lumel`, and `.lumel` folders from earlier versions. The
+`.deb` uses `/usr/lib/LUMEL` with `/usr/bin/lumel-learn` and `/usr/bin/lumel`.
 
-## Unsigned app warning
+The setup needs the system web view. Windows 10 and 11 include WebView2. On
+Linux install `libwebkit2gtk-4.1-0` (Debian/Ubuntu) or `webkit2gtk-4.1`
+(Fedora). If the web view is missing, the host shows clear steps.
+
+## Unsigned builds: how to open them
 
 None of the installers are signed with a paid code signing certificate.
 
-- **Windows** may show "Windows protected your PC" (SmartScreen). Choose **More info**, then **Run anyway**.
-- **macOS** may say the app cannot be opened because it is from an unidentified developer. Open **System Settings > Privacy & Security**, or right-click the app and choose **Open**.
-- **Linux** AppImage: you may need `chmod +x LumelLearn-1.0.0-linux-x64.AppImage` first.
+- **Windows Setup.exe:** SmartScreen may say "Windows protected your PC".
+  Choose **More info**, then **Run anyway**.
+- **Windows portable zip:** right-click, choose **Extract All**, open the
+  `LUMEL` folder, and run `LumelLearn.exe`. If files look blocked, open the
+  zip Properties, tick **Unblock**, click Apply, and extract again.
+- **Linux AppImage:** run `chmod +x LUMEL-Learn-1.1.0-linux-x64.AppImage`
+  then run it. For the `.deb` inside the zip, unzip and use your software
+  center or `sudo apt install ./lumel-learn_1.1.0_amd64.deb`.
+- **macOS `.dmg`:** open it, right-click **LUMEL Learn Setup**, choose
+  **Open**, then confirm. For the portable `.zip`, unzip it and right-click
+  **LUMEL Learn.app**, then choose **Open**. You can also allow the app in
+  **System Settings > Privacy & Security**.
+- **`.lml` files and the `.vsix` extension:** setup registers `.lml` files so
+  they open in LUMEL Learn and shows the code. In VS Code or RS Code use
+  **Extensions > ... > Install from VSIX** and pick `lumel-1.4.0.vsix`.
 
-If you do not trust the download, do not run it. The full source is in this repository.
+If you do not trust the download, do not run it. The full source is here.
+`INSTALL.txt` has the complete per-system, per-file guide.
 
 ## Data folders
 
-- Windows: `%APPDATA%\LumelLearn\` (`progress.txt`, `songs\*.song`)
+- Windows: `%APPDATA%\LumelLearn\` (`progress.txt`, `settings.txt`, `songs\`)
 - Linux: `~/.local/share/LumelLearn/`
 - macOS: `~/Library/Application Support/LumelLearn/`
 
-WAV exports save in your Downloads folder under `Lumel Learn`. Reset progress inside the app from **Help and settings**.
+WAV exports save in your Downloads folder under `Lumel Learn`. Reset progress
+from **Help and settings**.
 
 ## Build from source
 
 The compiler and Learn live in one repository. From the repository root:
 
 ```sh
-# Linux / macOS: build the Lumel compiler for this system
+# Linux / macOS: build the Lumel 1.4.0 compiler
 sh tools/build_unix.sh
 
-# Linux: build compiler, host, engine, tar.gz, .deb, and setup AppImage
+# Linux: build setup AppImage and .deb zip
 cd learn
 LUMEL_ROOT="$PWD/.." LUMEL_BIN="$PWD/../bin/lumel" sh tools/build_linux.sh
 ```
@@ -76,8 +148,6 @@ Windows (Developer PowerShell with MSVC, or let the script find Visual Studio):
 ```powershell
 .\learn\tools\build_windows.ps1 -Root "$PWD\learn" -LumelRoot "$PWD"
 ```
-
-The script builds the native host (`runtime/host/host.cpp`), the engine (`learn/src/main.lml`), the portable zip, the combined Learn setup, and the Lumel compiler setup. It needs NSIS 3 (`makensis.exe`) or downloads a portable copy into `learn\build\tools`.
 
 macOS (on a Mac):
 
@@ -90,24 +160,36 @@ Checks:
 
 ```sh
 LUMEL_BIN="$PWD/bin/lumel" python3 learn/tools/check_content.py
-python3 learn/tools/make_narration.py   # Windows only: rebuild the 60 SAPI WAV files
+python3 learn/tools/make_narration.py   # Windows: scripts, SAPI WAVs, MP3 via ffmpeg
+python3 learn/tools/check_unit.py learn/src/course_u13.lml
 ```
 
-`.github/workflows/build.yml` builds and tests every platform on GitHub Actions.
+`.github/workflows/build.yml` builds and tests every platform on GitHub
+Actions.
 
 ## Source layout
 
-- `learn/src/main.lml`: engine loop, routes, lesson parser, progress, certificate, Music Studio and Word Lab routes, setup wizard, window protocol.
-- `learn/src/ui.lml`: HTML look, CSS, and window bridge helpers (read aloud, theme, text size, contrast, calm mode).
-- `learn/src/studio_js.lml`: Music Studio mini notation, synth, words voice, karaoke, MIDI, WAV export, slide player.
-- `learn/src/words_gen.lml`: offline word/poem/story generator.
-- `learn/src/course.lml`, `learn/src/course_u1.lml` to `course_u12.lml`: lessons, quizzes, and projects.
+- `learn/src/main.lml`: engine loop, routes, lesson parser, progress,
+  certificate, Music Studio and Word Lab routes, open-file view, setup
+  wizard, window protocol.
+- `learn/src/ui.lml`: look, CSS themes, and window bridge helpers.
+- `learn/src/studio_js.lml`: Music Studio synth, drums, presets, mini
+  notation, words voice, karaoke, MIDI, WAV export, slide player.
+- `learn/src/words_gen.lml`: offline word, poem, rap, story, rhyme, haiku,
+  limerick, acrostic, and alliteration generators.
+- `learn/src/course.lml`, `learn/src/course_u1.lml` to `course_u24.lml`:
+  240 lessons, quizzes, and projects.
 - `learn/src/reference.lml`: glossary and code reference.
-- `learn/assets/audio/`: 60 saved narration WAV files. `learn/assets/narration_text/`: scripts.
-- `learn/projects/`: the 12 standalone project programs.
+- `learn/assets/audio/`: 240 saved narration MP3 files.
+  `learn/assets/narration_text/`: scripts.
+- `learn/projects/`: 24 standalone project programs.
+- `learn/INSTALL.txt`: install and unsigned build guide.
+- `learn/tools/check_unit.py`: check one unit while writing content.
 - `learn/packaging/`: Windows, Linux, and macOS packaging files.
-- `runtime/host/`: native window host for Windows, Linux, and macOS.
-- `runtime/`, `compiler/`, `stdlib/`, `tools/`, `editors/`: the Lumel compiler source, standard library, and editor extension.
+- `runtime/host/`: native window host. It looks for the engine in `runtime/`
+  first, then next to itself.
+- `runtime/`, `compiler/`, `stdlib/`, `tools/`, `editors/`: compiler source,
+  standard library (24 modules), and editor extension.
 
 ## License
 

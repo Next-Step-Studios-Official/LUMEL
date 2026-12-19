@@ -1,0 +1,24 @@
+# 09_savings_plan.lml - Show savings growing by 5 percent each year.
+# Press Enter to start with 100.
+
+task main() {
+    make raw = trim(input("Starting amount (blank for 100): "))
+    make start = 100
+    if raw != "" {
+        set start = number(raw)
+    }
+    say("Savings plan")
+    say("Start: " + text(start))
+    make year = 1
+    make amount = start
+    make grow = 0
+    while year <= 5 {
+        set grow = round(amount * 5 / 100)
+        set amount = amount + grow
+        say("Year " + text(year) + ": " + text(amount) + " (added " + text(grow) + ")")
+        set year = year + 1
+    }
+    say("After 5 years at 5 percent each year: " + text(amount))
+}
+
+main()

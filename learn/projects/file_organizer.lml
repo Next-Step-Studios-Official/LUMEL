@@ -1,0 +1,56 @@
+import "paths"
+
+task folder_for(name) {
+    make ext = lower(path_extension(name))
+    if (ext == "jpg" or ext == "jpeg" or ext == "png" or ext == "gif" or ext == "bmp" or ext == "svg" or ext == "webp") {
+        return "images"
+    }
+    if (ext == "pdf" or ext == "doc" or ext == "docx" or ext == "txt" or ext == "md" or ext == "odt" or ext == "rtf") {
+        return "docs"
+    }
+    if (ext == "mp3" or ext == "wav" or ext == "ogg" or ext == "flac" or ext == "m4a") {
+        return "music"
+    }
+    return "other"
+}
+
+task run_organizer() {
+    say("File Organizer")
+    say("Type file names one per line. Leave a blank line to finish.")
+    make names = []
+    make line = trim(input("File name (blank to finish): "))
+    while line != "" {
+        set names = append(names, line)
+        set line = trim(input("File name (blank to finish): "))
+    }
+    if count(names) == 0 {
+        say("No names given. Using a sample list.")
+        set names = ["photo.jpg", "notes.pdf", "song.mp3", "script.lml", "cat.png", "report.docx"]
+    }
+    make counts = { images: 0, docs: 0, music: 0, other: 0 }
+    say("Plan:")
+    for each name in names {
+        make folder = folder_for(name)
+        say("  " + folder + "/" + name)
+        if folder == "images" {
+            set counts.images = counts.images + 1
+        }
+        if folder == "docs" {
+            set counts.docs = counts.docs + 1
+        }
+        if folder == "music" {
+            set counts.music = counts.music + 1
+        }
+        if folder == "other" {
+            set counts.other = counts.other + 1
+        }
+    }
+    say("images: " + text(counts.images))
+    say("docs: " + text(counts.docs))
+    say("music: " + text(counts.music))
+    say("other: " + text(counts.other))
+    say("Total files: " + text(count(names)))
+    say("Plan only. No files were moved.")
+}
+
+run_organizer()

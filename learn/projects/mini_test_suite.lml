@@ -1,0 +1,73 @@
+task add(a, b) {
+    return a + b
+}
+
+task double(n) {
+    return n * 2
+}
+
+task is_even(n) {
+    return n % 2 == 0
+}
+
+task check_equal(name, got, want) {
+    if got == want {
+        say("ok " + name)
+        return true
+    }
+    say("FAIL " + name + ": got " + text(got) + ", wanted " + text(want))
+    return false
+}
+
+task run_suite() {
+    say("Mini Test Suite")
+    make passed = 0
+    make failed = 0
+    if check_equal("add small", add(2, 3), 5) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    if check_equal("add zero", add(7, 0), 7) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    if check_equal("double even", double(4), 8) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    if check_equal("double zero", double(0), 0) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    if check_equal("ten is even", is_even(10), true) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    if check_equal("seven is even", is_even(7), false) {
+        set passed = passed + 1
+    } else {
+        set failed = failed + 1
+    }
+    make extra = lower(trim(input("Add a failing check to see a FAIL line? (y/N): ")))
+    if extra == "y" {
+        if check_equal("double three is seven", double(3), 7) {
+            set passed = passed + 1
+        } else {
+            set failed = failed + 1
+        }
+    }
+    say("passed: " + text(passed))
+    say("failed: " + text(failed))
+    if failed == 0 {
+        say("All checks passed.")
+    } else {
+        say("Some checks failed. Read each FAIL line.")
+    }
+}
+
+run_suite()

@@ -150,6 +150,163 @@ PS||    say(color)
 PS||}
 Q||choice||How many times does for each run on a list of 4 items?||4~~1~~5||1||Once for each item.
 Q||blank||Which word joins the item name and the list in for each?||in||_||for each item in items.
+L||u3l6||3||Nested choices||4
+I||A program often has more than two paths. Put an if inside an else block to check the next case.
+H||One test inside another
+P||Check the highest range first. If score is 90 or more, set grade to A. Otherwise check the next range inside else.
+C||make score = 82
+C||make grade = ``
+C||if score >= 90 {
+C||    set grade = `A`
+C||} else {
+C||    if score >= 70 {
+C||        set grade = `B`
+C||    } else {
+C||        set grade = `C`
+C||    }
+C||}
+C||say(`Grade: ` + grade)
+H||Keep blocks short
+P||Each block should have one clear job. If a block grows long, move a piece into a task later.
+K||Nested if blocks let a program choose among many paths.
+PR||Set weather to rain. If it is rain, print Bring an umbrella. Otherwise print Enjoy the sun.||Use if and else.
+PS||make weather = `rain`
+PS||if weather == `rain` {
+PS||    say(`Bring an umbrella.`)
+PS||} else {
+PS||    say(`Enjoy the sun.`)
+PS||}
+Q||choice||In the sample program, which grade prints when score is 82?||B~~A~~C||1||82 is not 90 or more, but it is 70 or more.
+Q||blank||Which word starts the false block of an if?||else||_||else runs when the if test is false.
+Q||tf||Only one block runs in an if with else.||True~~False||1||True. The two blocks are alternatives.
+L||u3l7||3||Loops with flags||4
+I||A flag is a true or false value that tells a loop when to stop. This is useful when the end depends on a test inside the loop.
+H||A flag controls the loop
+P||Start with the flag set to true. When the goal is reached, set the flag to false. The while loop stops on its next check.
+C||make searching = true
+C||make n = 1
+C||make found = 0
+C||while searching {
+C||    if n * n >= 20 {
+C||        set found = n
+C||        set searching = false
+C||    } else {
+C||        set n = n + 1
+C||    }
+C||}
+C||say(`Smallest step with n * n >= 20: ` + text(found))
+H||Let the loop change the flag
+P||Something inside the loop must set the flag to false in every normal path. If not, the loop never ends.
+K||A flag is a bool that tells a loop when to stop.
+PR||Make a while loop with a flag done that stops on the second round and prints Done.||Count rounds and set done to true when round is 2.
+PS||make done = false
+PS||make round = 0
+PS||while not done {
+PS||    set round = round + 1
+PS||    if round == 2 {
+PS||        set done = true
+PS||    }
+PS||}
+PS||say(`Done`)
+Q||choice||What type is the flag searching?||bool~~number~~text||1||Flags are true or false values, so they have type bool.
+Q||blank||Which loop repeats while its test is true?||while||_||A while loop checks its test before each round.
+Q||order||Put these lines in order so the loop ends.||set done = true~~while not done {~~}||2,1,3||Start the loop, set the flag inside it, then close the block.
+L||u3l8||3||Counting with loops||4
+I||A counter is a number that changes by a fixed amount each round. Counting inside a loop helps you total, filter, and check many values.
+H||Count even numbers
+P||Start the counter and the total before the loop. Inside the loop, test each value and add to the total when it matches.
+C||make i = 1
+C||make evens = 0
+C||while i <= 10 {
+C||    if i % 2 == 0 {
+C||        set evens = evens + 1
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`Even numbers from 1 to 10: ` + text(evens))
+H||Count down
+P||A counter can go down too. Stop when it reaches zero so the loop ends cleanly.
+C||make steps = 4
+C||make left = 4
+C||while steps > 0 {
+C||    set left = left - 1
+C||    set steps = steps - 1
+C||}
+C||say(`Steps left: ` + text(left))
+K||Counters start at a known value and change by one clear amount each round.
+PR||Use a while loop to count from 1 to 5 and print each number.||Add 1 to the counter inside the loop.
+PS||make n = 1
+PS||while n <= 5 {
+PS||    say(text(n))
+PS||    set n = n + 1
+PS||}
+Q||choice||What must happen in a counting loop so it stops?||The counter must reach the stop value~~The output must be empty~~The say call must be removed||1||Each round moves the counter toward the stop value.
+Q||blank||How many times does while i <= 4 run when i starts at 1?||4||_||It runs for 1, 2, 3, and 4.
+Q||tf||In the even number sample, evens starts at 0 and ends at 5.||True~~False||1||True. The even numbers from 1 to 10 are 2, 4, 6, 8, and 10.
+L||u3l9||3||Building patterns with loops||4
+I||A loop can build text one piece at a time. Start with empty text, add one piece each round, and print the result.
+H||Build a row of stars
+P||The variable row starts empty. Each round adds one star and adds one to the counter. At the end, say prints the whole row.
+C||make row = ``
+C||make n = 1
+C||while n <= 5 {
+C||    set row = row + `*`
+C||    set n = n + 1
+C||}
+C||say(row)
+H||A growing triangle
+P||Print inside the loop instead of waiting until the end. Each line is one piece longer than the last.
+C||make line = ``
+C||make i = 1
+C||while i <= 4 {
+C||    set line = line + `#`
+C||    say(line)
+C||    set i = i + 1
+C||}
+K||A loop can build text one piece at a time, like a row of stars.
+PR||Use a loop to build three dashes and print them as one line.||Start with empty text and add one dash each round.
+PS||make bar = ``
+PS||make k = 1
+PS||while k <= 3 {
+PS||    set bar = bar + `-`
+PS||    set k = k + 1
+PS||}
+PS||say(bar)
+Q||choice||What does the first loop print?||*****~~*~~#####||1||It adds one star each round for 5 rounds.
+Q||blank||Which operator joins a piece onto the end of text?||+||_||+ joins text pieces together.
+Q||tf||A loop can repeat a text pattern many times.||True~~False||1||True. Add one piece each round to build a pattern.
+L||u3l10||3||Mini review: choices and loops||4
+I||This review puts choices inside loops. Each value gets its own test, and the loop keeps the count.
+H||A label for each number
+P||The loop visits 1 to 6. Inside, an if chooses Even or Odd for each number and prints it.
+C||make i = 1
+C||while i <= 6 {
+C||    if i % 2 == 0 {
+C||        say(`Even`)
+C||    } else {
+C||        say(`Odd`)
+C||    }
+C||    set i = i + 1
+C||}
+H||Count big numbers
+P||The counter starts at 0 before the loop. Each item that passes the test adds 1.
+C||make numbers = [3, 8, 12, 5, 20]
+C||make big = 0
+C||for each num in numbers {
+C||    if num >= 10 {
+C||        set big = big + 1
+C||    }
+C||}
+C||say(`Big numbers: ` + text(big))
+K||Choices inside loops let each item get its own answer.
+PR||Make a list with 4, 9, and 2. Print each number doubled with for each.||Multiply by 2 inside the loop.
+PS||make values = [4, 9, 2]
+PS||for each v in values {
+PS||    say(text(v * 2))
+PS||}
+Q||choice||What does the first loop print for 1?||Odd~~Even~~1||1||1 is odd, so the else block runs.
+Q||blank||Which keyword starts a for each loop?||for||_||for each visits every item in a list.
+Q||order||Put these lines in order to print 1 and 2 with a while loop.||say(text(n))~~make n = 1~~while n <= 2 {~~set n = n + 1~~}||2,3,1,4,5||Make the counter, start the loop, print, add one, and close the block.
 PRJ||u3||Guess Game||Guess a secret number between 1 and 20.||guess_game.lml
 H||What you will build
 P||The program picks a secret number. You type guesses until you find it. It tells you if a guess is too low or too high.

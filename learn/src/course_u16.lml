@@ -1,0 +1,411 @@
+# course_u16.lml - Unit 16: Tables, CSV, and statistics.
+
+task u16_data() {
+    return "
+U||16||Tables, CSV, and statistics||Store tables as rows, read and write CSV, and turn numbers into clear summaries.
+L||u16l1||16||Tables as lists of rows||4
+I||A table is a grid of rows and columns. In Lumel, a table is a list of rows. Each row is a list of cells. The first row often names the columns. It is called the header row.
+H||Rows and cells
+P||Make a list called table. Put one row list inside it for each line. To read a cell, first take the row, then the column position. Positions start at 1.
+C||make table = [[`Name`, `Score`], [`Ada`, `18`], [`Ben`, `12`]]
+C||say(`Header: ` + table[1][1] + ` and ` + table[1][2])
+C||say(`First player: ` + table[2][1] + ` scored ` + table[2][2])
+C||say(`Rows: ` + text(count(table)))
+H||Walk the rows
+P||Skip the header when you work with data. Start at row 2 and loop to the last row.
+C||make i = 2
+C||while i <= count(table) {
+C||    say(table[i][1] + ` has ` + table[i][2] + ` points`)
+C||    set i = i + 1
+C||}
+K||A table is a list of rows, and each row is a list of cells.
+PR||Make a table with a header row and one data row about a book. Print the book title.||Use table[2][1] for the first cell of the data row.
+PS||make books = [[`Title`, `Pages`], [`Calm Code`, `120`]]
+PS||say(books[1][1] + `: ` + books[2][1] + `, ` + books[2][2] + ` pages`)
+Q||choice||What is each row in a Lumel table?||A list of cells~~A single text value~~A task||1||Each row is a list of cells.
+Q||tf||The first row of a table is often the header row.||True~~False||1||True. The header row names the columns.
+Q||blank||Which number is the position of the first row or column?||1||_||Positions in Lumel lists start at 1.
+L||u16l2||16||CSV text||4
+I||CSV means comma separated values. It is a plain text way to save a table. Each line is a row. Commas separate the cells. CSV files open in spreadsheets and are easy to read in Lumel.
+H||Make CSV lines
+P||The csv module builds CSV text with csv_line and csv_text. Pass a list of rows and get one clean text block. Each cell becomes text.
+C||import `csv`
+C||make rows = [[`item`, `qty`], [`tea`, `4`], [`cake`, `2`]]
+C||make block = csv_text(rows)
+C||say(block)
+C||say(`Rows in table: ` + text(count(rows)))
+H||Cells that hold a comma
+P||A cell can hold a comma, like tea, hot. CSV wraps that cell in double quotes so the comma stays inside the cell. The csv module does this for you.
+C||say(csv_line([`tea, hot`, `3`]))
+K||CSV stores a table as text with one row per line and commas between cells.
+PR||Use csv_text to turn one row with name and Ada into CSV text and print it.||Import csv first.
+PS||import `csv`
+PS||say(csv_text([[`name`, `Ada`]]))
+Q||choice||What does CSV stand for?||Comma separated values~~Computer saved view~~Code system value||1||CSV means comma separated values.
+Q||tf||Each line in CSV text is a row.||True~~False||1||True. Lines are rows and commas separate cells.
+Q||blank||Which csv call turns a list of rows into CSV text?||csv_text||_||csv_text joins the rows into one CSV text block.
+L||u16l3||16||Parse CSV with the csv module||5
+I||Parsing means turning text into a table. The csv module reads CSV text back into rows and cells. It also handles quoted cells that contain commas.
+H||Parse one line
+P||csv_parse_line turns one CSV line into a list of cells. A quoted cell with a comma inside stays one cell. Try building a quoted line with csv_line and parsing it back.
+C||import `csv`
+C||make cells = csv_parse_line(`tea,4,drink`)
+C||say(`Item: ` + cells[1])
+C||say(`Qty: ` + cells[2])
+C||say(`Cells: ` + text(count(cells)))
+C||make line = csv_line([`tea, hot`, `3`])
+C||say(line)
+C||make back = csv_parse_line(line)
+C||say(`First cell: ` + back[1])
+C||say(`Second cell: ` + back[2])
+H||Parse a whole block
+P||csv_parse splits CSV text into rows. It skips blank lines and removes carriage returns. Use it to load a table from a file or from a text value.
+C||make text_block = csv_text([[`name`, `score`], [`Ada`, `18`], [`Ben`, `12`]])
+C||make table = csv_parse(text_block)
+C||say(`Rows: ` + text(count(table)))
+C||say(`Second name: ` + table[2][1])
+SLIDE||Text to table||CSV text becomes rows and cells when you parse it.
+SLIDE||Parse one line||csv_parse_line turns one CSV line into a list of cells.
+SLIDE||Quoted cells||A cell wrapped in quotes can hold a comma inside it.
+SLIDE||Skip blank lines||csv_parse skips blank lines and returns clean rows.
+K||csv_parse_line reads one row and csv_parse reads a whole CSV text block.
+PR||Parse the line pen,3 and print the second cell.||Import csv, parse the line, then print cells[2].
+PS||import `csv`
+PS||make cells = csv_parse_line(`pen,3`)
+PS||say(cells[2])
+Q||choice||Which call turns one CSV line into a list of cells?||csv_parse_line~~csv_text~~csv_line||1||csv_parse_line reads one line into cells.
+Q||tf||A quoted CSV cell can hold a comma inside it.||True~~False||1||True. The quotes keep the comma inside the cell.
+Q||order||Put these lines in order to parse a CSV line and print its first cell.||say(cells[1])~~import `csv`~~make cells = csv_parse_line(`pen,3`)||2,3,1||Import csv, parse the line, then print a cell.
+L||u16l4||16||Read CSV files||5
+I||CSV is often stored in a file. Write CSV text with write_path, then read it back with read_path. After reading, csv_parse turns the text into rows so you can work with the cells.
+H||Save and load a table
+P||Build a table, turn it into CSV text, and write it to a file. Read the file back and parse it. Then print a cell to show the data returned in the same shape.
+C||import `csv`
+C||make rows = [[`name`, `score`], [`Ada`, `18`], [`Ben`, `12`]]
+C||write_path(`scores.csv`, csv_text(rows))
+C||say(`Saved rows: ` + text(count(rows)))
+C||make loaded = csv_parse(read_path(`scores.csv`))
+C||say(`Loaded rows: ` + text(count(loaded)))
+C||say(loaded[2][1] + ` scored ` + loaded[2][2])
+H||Check before you read
+P||If a file may not exist yet, use file_exists. When it is missing, start with an empty table instead of stopping with an error.
+C||make table = []
+C||if file_exists(`scores.csv`) {
+C||    set table = csv_parse(read_path(`scores.csv`))
+C||}
+C||say(`Ready with ` + text(count(table)) + ` rows.`)
+K||Save a table as CSV text with write_path, and load it with read_path and csv_parse.
+PR||Write a one-row table with the cells name and Ada to name.csv, read it back, and print the row count.||Use csv_text and csv_parse.
+PS||import `csv`
+PS||write_path(`name.csv`, csv_text([[`name`, `Ada`]]))
+PS||make loaded = csv_parse(read_path(`name.csv`))
+PS||say(text(count(loaded)))
+Q||choice||Which calls save a table as CSV and load it back?||write_path with csv_text, then read_path with csv_parse~~say and input~~append and remove||1||Write CSV text to a file, then read and parse it.
+Q||tf||You should check file_exists before reading a file that might be missing.||True~~False||1||True. A missing file would stop the program with an error.
+Q||blank||Which call turns CSV text into a table of rows?||csv_parse||_||csv_parse parses a whole CSV text block.
+L||u16l5||16||Totals and averages||5
+I||Tables become useful when you compute with the numbers inside them. A total is the sum of a column. An average is the total divided by the count. CSV cells are text, so turn each number with number() before you do math.
+H||Add a column
+P||Start at row 2 to skip the header. Read the score cell, turn it into a number, and add it to a running total. Keep a count too. Then divide the total by the count, but only when the count is not zero.
+C||import `csv`
+C||import `math`
+C||make table = csv_parse(csv_text([[`name`, `score`], [`Ada`, `18`], [`Ben`, `12`], [`Cleo`, `15`]]))
+C||make total = 0
+C||make rows_used = 0
+C||make score = 0
+C||make i = 2
+C||while i <= count(table) {
+C||    set score = number(table[i][2])
+C||    set total = total + score
+C||    set rows_used = rows_used + 1
+C||    set i = i + 1
+C||}
+C||say(`Total: ` + text(total))
+C||if rows_used > 0 {
+C||    say(`Average: ` + text(round(total / rows_used * 10) / 10))
+C||}
+H||Use the math module
+P||The math module has sum and average for lists of numbers. Build a list of scores first, then call them. Both return 0 for an empty list.
+C||make scores = [18, 12, 15]
+C||say(`Sum: ` + text(sum(scores)))
+C||say(`Average: ` + text(average(scores)))
+SLIDE||Cells are text||CSV cells arrive as text, even when they look like numbers.
+SLIDE||Convert to numbers||Use number() on a cell before you add or divide it.
+SLIDE||Add a column||Loop from row 2 and add each value to a running total.
+SLIDE||Divide by the count||Divide the total by the number of rows, after a zero check.
+K||Turn CSV cells into numbers, add them up, then divide by the count to get the average.
+PR||Find the total and average of the scores 10, 20, 30 with the math module.||Use sum and average.
+PS||import `math`
+PS||say(`Total: ` + text(sum([10, 20, 30])) + `, average: ` + text(average([10, 20, 30])))
+Q||choice||Why do you call number() on a CSV cell before adding it?||CSV cells are text~~CSV cells are always zero~~number() sorts the table||1||CSV cells are text, so convert them before math.
+Q||blank||Which math call returns the average of a list of numbers?||average||_||average returns the sum divided by the count.
+Q||tf||The average is the total divided by the count.||True~~False||1||True. That is the mean or average.
+L||u16l6||16||Min, max, and count||5
+I||Three simple numbers describe a column: the smallest value (min), the largest value (max), and how many rows it has (count). They help you check a table at a glance. The list module has min_list and max_list.
+H||Smallest and largest
+P||Put the scores in a list, then call min_list and max_list. Both return 0 for an empty list, so check count first when zero would be confusing.
+C||import `list`
+C||make scores = [18, 12, 15, 21, 9]
+C||say(`Count: ` + text(count(scores)))
+C||say(`Lowest: ` + text(min_list(scores)))
+C||say(`Highest: ` + text(max_list(scores)))
+H||Find the row that owns the top score
+P||Knowing the top value is useful. To show the name too, walk the rows and remember the best score and the name beside it.
+C||make names = [`Ada`, `Ben`, `Cleo`, `Dan`, `Eve`]
+C||make best = scores[1]
+C||make best_name = names[1]
+C||make i = 2
+C||while i <= count(scores) {
+C||    if scores[i] > best {
+C||        set best = scores[i]
+C||        set best_name = names[i]
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`Top: ` + best_name + ` with ` + text(best))
+SLIDE||Count||count tells you how many rows or values you have.
+SLIDE||Smallest value||min_list finds the lowest number in a list.
+SLIDE||Largest value||max_list finds the highest number in a list.
+SLIDE||Show who owns it||Track the best value and the name beside it in one loop.
+K||Minimum, maximum, and count give a quick summary of a column.
+PR||Print the smallest and largest of 7, 3, 9, 4 with the list module.||Use min_list and max_list.
+PS||import `list`
+PS||say(text(min_list([7, 3, 9, 4])) + ` and ` + text(max_list([7, 3, 9, 4])))
+Q||choice||Which module gives min_list and max_list?||list~~csv~~json||1||The list module has min_list and max_list.
+Q||blank||What does max_list return for an empty list?||0||_||max_list returns 0 when the list is empty.
+Q||tf||min_list returns the smallest value in a list.||True~~False||1||True. min_list finds the lowest value.
+L||u16l7||16||Filtering rows||5
+I||Filtering means keeping only the rows that meet a rule. You loop over the table, test each row, and add the ones that pass to a new list. The original table stays the same.
+H||Keep rows that pass
+P||Start from row 2 to skip the header. Test a cell in each row. Add the whole row to the result when the test is true. Keep the header so the filtered table stays readable.
+C||import `csv`
+C||make table = [[`name`, `score`], [`Ada`, `18`], [`Ben`, `9`], [`Cleo`, `15`], [`Dan`, `7`]]
+C||make pass = [table[1]]
+C||make i = 2
+C||while i <= count(table) {
+C||    if number(table[i][2]) >= 12 {
+C||        set pass = append(pass, table[i])
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`Passed: ` + text(count(pass) - 1))
+C||for each row in pass {
+C||    say(join(row, `, `))
+C||}
+H||Filter with text and numbers
+P||You can test any cell. This example keeps names that start with the letter C. slice(name, 1, 1) gives the first letter, and lower makes the test ignore case. Build a new list so the original stays safe.
+C||make names = [`Ada`, `Ben`, `Cleo`, `Cara`, `Dan`]
+C||make c_names = []
+C||for each nm in names {
+C||    if lower(slice(nm, 1, 1)) == `c` {
+C||        set c_names = append(c_names, nm)
+C||    }
+C||}
+C||say(`Starts with C: ` + join(c_names, `, `))
+K||Filtering builds a new list with only the rows that pass your test.
+PR||Keep only the even numbers from 3, 8, 5, 12, 7. Print them.||Use n % 2 == 0 as the test.
+PS||make nums = [3, 8, 5, 12, 7]
+PS||make evens = []
+PS||for each n in nums {
+PS||    if n % 2 == 0 {
+PS||        set evens = append(evens, n)
+PS||    }
+PS||}
+PS||say(text(evens))
+Q||choice||What does filtering a table do?||Keeps only the rows that pass a test~~Deletes the header row~~Sorts the rows by name||1||Filtering keeps the rows that meet your rule.
+Q||tf||You can filter rows by testing a cell and adding passing rows to a new list.||True~~False||1||True. That is how the example works.
+Q||blank||Which call returns part of a text, like its first letter?||slice||_||slice(text, start, length) returns part of a text.
+L||u16l8||16||Build a clean report||5
+I||A report turns table numbers into a short, readable summary. Good reports have a clear title, a line for each row, and a summary with totals and averages. Use text() to join labels and numbers, and round to keep decimals short.
+H||Print a simple report
+P||Print a title first. Then loop over the data rows and print one clean line for each. Keep labels short and consistent. Finish with the count, total, and average.
+C||import `csv`
+C||make table = [[`name`, `score`], [`Ada`, `18`], [`Ben`, `12`], [`Cleo`, `15`]]
+C||say(`Score Report`)
+C||say(`------------`)
+C||make total = 0
+C||make score = 0
+C||make i = 2
+C||while i <= count(table) {
+C||    set score = number(table[i][2])
+C||    set total = total + score
+C||    say(table[i][1] + `: ` + text(score) + ` points`)
+C||    set i = i + 1
+C||}
+C||make n = count(table) - 1
+C||say(`Rows: ` + text(n))
+C||say(`Total: ` + text(total))
+C||if n > 0 {
+C||    say(`Average: ` + text(round(total / n * 10) / 10))
+C||}
+H||Keep a tidy summary line
+P||Decide on one style for labels and stick with it. Round to one decimal place with round(value * 10) / 10. Check for an empty table before dividing.
+C||make avg = 0
+C||if n > 0 {
+C||    set avg = round(total / n * 10) / 10
+C||}
+C||say(`Class average: ` + text(avg))
+SLIDE||Clear title||Start with a short title that says what the report holds.
+SLIDE||One line per row||Print each data row on its own clean line.
+SLIDE||Short summary||End with count, total, and average.
+SLIDE||Round for reading||Round only at the end so the report is easy to scan.
+K||A clean report has a title, one line per row, and a short summary that is easy to scan.
+PR||Print a two-line report: a title and the total of 4, 6, 10.||Use say with labels.
+PS||say(`Totals Report`)
+PS||say(`Total: ` + text(4 + 6 + 10))
+Q||choice||What belongs in a clean report?||A title, rows, and a short summary~~Only raw numbers without labels~~A very long paragraph||1||A clear title, rows, and a summary make a report easy to read.
+Q||blank||Which call turns a number into text for a report line?||text||_||text(number) gives the text form of a number.
+Q||tf||Rounding to one decimal place makes numbers easier to read in a report.||True~~False||1||True. Short decimals are easier to scan.
+L||u16l9||16||Rounding and number formatting||4
+I||Numbers from averages often have many decimal places. Rounding keeps a result short and steady. Choose the number of places you need before you print. For money, two places. For grades, one place is often enough.
+H||Round to one decimal place
+P||round(x) gives a whole number. To keep one decimal place, multiply by 10, round, then divide by 10. To keep two places, use 100.
+C||make total = 253
+C||make n = 3
+C||make raw = total / n
+C||say(`Raw: ` + text(raw))
+C||say(`One place: ` + text(round(raw * 10) / 10))
+C||say(`Two places: ` + text(round(raw * 100) / 100))
+H||Whole numbers and zero checks
+P||Round only when you show the value, not in the middle of every step. Keep the unrounded total for later math, then round the final answer. Always check that the count is not zero before you divide.
+C||make count_rows = 0
+C||make avg = 0
+C||if count_rows > 0 {
+C||    set avg = round(total / count_rows * 10) / 10
+C||}
+C||say(`Safe average: ` + text(avg))
+K||Round only for display with round(value * 10) / 10, and guard against dividing by zero.
+PR||Round 5 divided by 3 to one decimal place and print it.||Multiply by 10, round, then divide by 10.
+PS||make raw = 5 / 3
+PS||say(text(round(raw * 10) / 10))
+Q||choice||How do you round a value to one decimal place?||round(value * 10) / 10~~round(value) / 10~~round(value * 100) / 100||1||Multiply by 10, round, then divide by 10.
+Q||tf||You should round after every step of a calculation to keep it accurate.||True~~False||2||False. Keep full values and round only the final answer for display.
+Q||blank||Which value must a count not be before you divide by it?||zero||_||Never divide by zero. Check the count first.
+L||u16l10||16||Review: tables, CSV, and statistics||5
+I||This review joins the unit ideas. Parse CSV text, compute a total and average, find the highest score, sort the scores, and print a clean report. Read each line first and predict the output.
+H||Put it together
+P||Start with rows and turn them into CSV text, then parse that text back into a table. Skip the header row when you do math. Collect names and scores as you loop.
+C||import `csv`
+C||import `list`
+C||make table = csv_parse(csv_text([[`name`, `score`], [`Ada`, `18`], [`Ben`, `12`], [`Cleo`, `15`]]))
+C||make names = []
+C||make scores = []
+C||make i = 2
+C||while i <= count(table) {
+C||    set names = append(names, table[i][1])
+C||    set scores = append(scores, number(table[i][2]))
+C||    set i = i + 1
+C||}
+C||make total = 0
+C||for each s in scores {
+C||    set total = total + s
+C||}
+C||say(`Report`)
+C||say(`Rows: ` + text(count(scores)))
+C||say(`Total: ` + text(total))
+C||say(`Average: ` + text(round(total / count(scores) * 10) / 10))
+C||say(`Top score: ` + text(max_list(scores)))
+H||Sort the scores
+P||Sort the scores to see the order at a glance, and print the names beside it. Sorting a copy keeps the scores list in its original order if you need it later.
+C||make sorted_scores = sort(scores)
+C||say(`Scores in order: ` + text(sorted_scores))
+C||say(`Names: ` + join(names, `, `))
+K||Tables, CSV, and simple statistics turn raw text into clear answers.
+PR||Parse a one-row CSV table with Ada,18 and print the average score.||Use csv_parse with csv_text.
+PS||import `csv`
+PS||make rows = csv_parse(csv_text([[`name`, `score`], [`Ada`, `18`]]))
+PS||say(`Average: ` + text(number(rows[2][2])))
+Q||order||Put these lines in order to parse CSV text and print its row count.||say(text(count(table)))~~import `csv`~~make table = csv_parse(csv_text(rows))||2,3,1||Import csv, build the table, then print the row count.
+Q||choice||Which cell holds Ada's score in the table with rows name, score and Ada, 18?||table[2][2]~~table[2][1]~~table[1][2]||1||Row 2 is Ada, and column 2 is the score.
+Q||tf||csv_parse turns CSV text into rows of cells.||True~~False||1||True. csv_parse returns a list of rows.
+Q||blank||Which module call returns the largest number in a list of scores?||max_list||_||max_list returns the largest value.
+PRJ||u16||Grade Book||Read students and grades, then print the average, top score, low score, and sorted list.||grade_book.lml
+H||What you will build
+P||This program reads lines like Ana,90 until you press Enter on a blank line. It checks each line, turns the grade into a number, and prints a short report with the average, highest, lowest, and a list sorted from high to low. If you type nothing, it uses sample grades.
+STEP||Start a new file called grade_book.lml.
+STEP||Read each line as name,grade. Skip lines with a bad grade.
+STEP||Compute the average, highest, and lowest grade.
+STEP||Print a clean report with grades sorted from high to low.
+K||Turn cells into numbers before math, and round only when you print.
+C||import `csv`
+C||import `text`
+C||
+C||task sort_by_grade(rows) {
+C||    make out = []
+C||    make placed = false
+C||    make next = []
+C||    for each r in rows {
+C||        set placed = false
+C||        set next = []
+C||        for each s in out {
+C||            if not placed and r.grade > s.grade {
+C||                set next = append(next, r)
+C||                set placed = true
+C||            }
+C||            set next = append(next, s)
+C||        }
+C||        if not placed {
+C||            set next = append(next, r)
+C||        }
+C||        set out = next
+C||    }
+C||    return out
+C||}
+C||
+C||say(`Grade Book`)
+C||say(`Type each student as name,grade. Press Enter on a blank line to finish.`)
+C||make rows = []
+C||make asking = true
+C||make line = ``
+C||make cells = []
+C||make g = 0
+C||make ok = true
+C||while asking {
+C||    set line = trim(input(`Student: `))
+C||    if line == `` {
+C||        set asking = false
+C||    } else {
+C||        set cells = csv_parse_line(line)
+C||        set ok = false
+C||        if count(cells) >= 2 {
+C||            if is_digits(trim(cells[2])) {
+C||                set g = number(trim(cells[2]))
+C||                set ok = true
+C||            }
+C||        }
+C||        if ok {
+C||            set rows = append(rows, { name: trim(cells[1]), grade: g })
+C||        } else {
+C||            say(`Skip (use name,grade with a whole number grade): ` + line)
+C||        }
+C||    }
+C||}
+C||if count(rows) == 0 {
+C||    say(`No rows typed. Using sample grades.`)
+C||    set rows = [{ name: `Ana`, grade: 90 }, { name: `Ben`, grade: 78 }, { name: `Cleo`, grade: 85 }]
+C||}
+C||make total = 0
+C||make top = rows[1]
+C||make low = rows[1]
+C||for each r in rows {
+C||    set total = total + r.grade
+C||    if r.grade > top.grade {
+C||        set top = r
+C||    }
+C||    if r.grade < low.grade {
+C||        set low = r
+C||    }
+C||}
+C||make ranked = sort_by_grade(rows)
+C||say(`Students: ` + text(count(rows)))
+C||say(`Average: ` + text(round(total / count(rows) * 10) / 10))
+C||say(`Highest: ` + top.name + ` (` + text(top.grade) + `)`)
+C||say(`Lowest: ` + low.name + ` (` + text(low.grade) + `)`)
+C||say(`Sorted by grade:`)
+C||for each r in ranked {
+C||    say(r.name + `: ` + text(r.grade))
+C||}
+STEP||Build it and try a few students. Then press Enter on the first line to see the sample report.
+K||A table, a few checks, and one sort turn simple lines into a useful report.
+"
+}

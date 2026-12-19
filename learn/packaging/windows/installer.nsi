@@ -1,7 +1,8 @@
-; LUMEL Learn 1.0.0 combined setup for Windows (per-user, no admin needed).
-; Installs the desktop app, offline narration, Lumel compiler, and editor extension.
+; LUMEL Learn 1.1.0 combined setup for Windows (per-user, no admin needed).
+; Installs the desktop app, offline narration, examples, Lumel 1.4.0 compiler,
+; and editor extension into ONE folder named LUMEL, and cleans old install folders.
 ; Build with:
-;   makensis /DROOT=C:\path\to\LUMEL\learn /DOUTFILE=C:\path\to\dist\LumelLearn-1.0.0-windows-x64-Setup.exe installer.nsi
+;   makensis /DROOT=C:\path\to\LUMEL\learn /DOUTFILE=C:\path\to\dist\LUMEL-Learn-1.1.0-windows-x64-Setup.exe installer.nsi
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -11,36 +12,36 @@ Unicode true
   !define ROOT "."
 !endif
 !ifndef OUTFILE
-  !define OUTFILE "dist\LumelLearn-1.0.0-windows-x64-Setup.exe"
+  !define OUTFILE "dist\LUMEL-Learn-1.1.0-windows-x64-Setup.exe"
 !endif
 
 !define APPNAME "LUMEL Learn"
-!define APPVERSION "1.0.0"
-!define LUMELVERSION "1.3.0"
+!define APPVERSION "1.1.0"
+!define LUMELVERSION "1.4.0"
 
 Name "${APPNAME} ${APPVERSION}"
 Caption "${APPNAME} ${APPVERSION} Setup"
 OutFile "${OUTFILE}"
-InstallDir "$LOCALAPPDATA\Programs\LumelLearn"
-InstallDirRegKey HKCU "Software\LumelLearn" "InstallDir"
+InstallDir "$LOCALAPPDATA\Programs\LUMEL"
+InstallDirRegKey HKCU "Software\LUMEL" "InstallDir"
 RequestExecutionLevel user
 BrandingText "Next Step Studios"
 ShowInstDetails show
 ShowUninstDetails show
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey "ProductName" "LUMEL Learn"
 VIAddVersionKey "CompanyName" "Next Step Studios"
 VIAddVersionKey "FileDescription" "LUMEL Learn combined setup"
-VIAddVersionKey "FileVersion" "1.0.0"
-VIAddVersionKey "ProductVersion" "1.0.0"
+VIAddVersionKey "FileVersion" "1.1.0"
+VIAddVersionKey "ProductVersion" "1.1.0"
 VIAddVersionKey "LegalCopyright" "Next Step Studios"
 
 !define MUI_ICON "${ROOT}\assets\app.ico"
 !define MUI_UNICON "${ROOT}\assets\app.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Welcome to LUMEL Learn Setup"
-!define MUI_WELCOMEPAGE_TEXT "This wizard installs LUMEL Learn, a calm offline course for the Lumel language, together with the Lumel compiler and the editor extension.$\r$\n$\r$\nYou will accept the Terms of Service, pick a folder, and choose shortcuts. The app works fully offline and needs no account. It is not signed with a paid certificate, so Windows may show a SmartScreen warning.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This wizard installs LUMEL Learn, a calm offline course for the Lumel language with 240 lessons, 24 projects, and offline narration. It also installs the Lumel 1.4.0 compiler and the editor extension.$\r$\n$\r$\nEverything goes into one folder named LUMEL. Old LumelLearn, Lumel, and .lumel folders from earlier versions are cleaned up. You will accept the Terms of Service, pick a folder, and choose shortcuts and file options. The app works fully offline and needs no account.$\r$\n$\r$\nThis build is not signed with a paid certificate, so Windows may show a SmartScreen warning. Click Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_LICENSEPAGE_TEXT_TOP "Read the Terms of Service. You must accept them to install LUMEL Learn."
 !define MUI_LICENSEPAGE_CHECKBOX
@@ -52,9 +53,12 @@ Page custom OptionsPage OptionsLeave
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "LUMEL Learn is ready"
-!define MUI_FINISHPAGE_TEXT "LUMEL Learn, the Lumel compiler, and the editor extension are installed.$\r$\n$\r$\nOpen a new terminal and type lumel version to check the compiler. Your progress and songs stay on this computer.$\r$\n$\r$\nClick Finish to close Setup or open the app."
+!define MUI_FINISHPAGE_TEXT "LUMEL Learn, the Lumel 1.4.0 compiler, and the editor extension are installed in one folder named LUMEL.$\r$\n$\r$\nStart the app with LumelLearn.exe in the install folder or from a shortcut. Open a new terminal and type lumel version to check the compiler. Your progress and songs stay on this computer.$\r$\n$\r$\nClick Finish to close Setup or open the app."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\LumelLearn.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open LUMEL Learn now"
+!define MUI_FINISHPAGE_SHOWREADME "$INSTDIR\docs\INSTALL.txt"
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "Open the install and unsigned build guide"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -63,12 +67,15 @@ Page custom OptionsPage OptionsLeave
 
 Var OPT_PATH
 Var OPT_SHORTCUT
+Var OPT_ASSOC
 Var PATH_CHECK
 Var SHORT_CHECK
+Var ASSOC_CHECK
 
 Function .onInit
   StrCpy $OPT_PATH "1"
   StrCpy $OPT_SHORTCUT "1"
+  StrCpy $OPT_ASSOC "1"
 FunctionEnd
 
 Function OptionsPage
@@ -78,13 +85,16 @@ Function OptionsPage
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 12u 100% 12u "Add lumel to PATH so you can run it in a terminal"
+  ${NSD_CreateCheckbox} 0 6u 100% 12u "Add lumel to PATH so you can run it in a terminal"
   Pop $PATH_CHECK
   ${NSD_SetState} $PATH_CHECK ${BST_CHECKED}
-  ${NSD_CreateCheckbox} 0 32u 100% 12u "Create shortcuts (Start menu and desktop)"
+  ${NSD_CreateCheckbox} 0 24u 100% 12u "Create shortcuts (Start menu and desktop)"
   Pop $SHORT_CHECK
   ${NSD_SetState} $SHORT_CHECK ${BST_CHECKED}
-  ${NSD_CreateLabel} 0 60u 100% 44u "Setup installs the Lumel compiler to $INSTDIR\bin and stores the editor extension in $INSTDIR\editors. If VS Code or RS Code is found, Setup installs the extension for you. The app works offline. Progress stays in %APPDATA%\LumelLearn."
+  ${NSD_CreateCheckbox} 0 42u 100% 12u "Open .lml files with LUMEL Learn"
+  Pop $ASSOC_CHECK
+  ${NSD_SetState} $ASSOC_CHECK ${BST_CHECKED}
+  ${NSD_CreateLabel} 0 68u 100% 70u "Setup installs everything into one folder named LUMEL: the app (LumelLearn.exe), the hidden engine in the runtime subfolder, narration audio, examples, the compiler in bin, and the editor extension in editors. If VS Code or RS Code is found, Setup installs the extension for you. The app works offline. Progress stays in %APPDATA%\LumelLearn. Do not start the engine file directly; it has no window."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -92,54 +102,91 @@ FunctionEnd
 Function OptionsLeave
   ${NSD_GetState} $PATH_CHECK $OPT_PATH
   ${NSD_GetState} $SHORT_CHECK $OPT_SHORTCUT
+  ${NSD_GetState} $ASSOC_CHECK $OPT_ASSOC
+FunctionEnd
+
+Function CleanOldDir
+  StrCmp $R0 "$INSTDIR" cleanold_done
+  IfFileExists "$R0\*.*" 0 cleanold_done
+  IfFileExists "$R0\docs\path-tool.ps1" 0 cleanold_path
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$R0\docs\path-tool.ps1" -Folder "$R0\bin" -Remove'
+  Pop $1
+cleanold_path:
+  DetailPrint "Removing old folder $R0"
+  RMDir /r "$R0"
+cleanold_done:
 FunctionEnd
 
 Section "LUMEL Learn desktop app (required)" SecLearn
   SectionIn RO
   SetShellVarContext current
+
+  ; One folder only: remove old LumelLearn and Lumel install folders and shortcuts.
+  StrCpy $R0 "$LOCALAPPDATA\Programs\LumelLearn"
+  Call CleanOldDir
+  StrCpy $R0 "$LOCALAPPDATA\Programs\Lumel"
+  Call CleanOldDir
+  Delete "$SMPROGRAMS\Lumel Learn\LUMEL Learn.lnk"
+  Delete "$SMPROGRAMS\Lumel Learn\Uninstall LUMEL Learn.lnk"
+  RMDir "$SMPROGRAMS\Lumel Learn"
+  Delete "$SMPROGRAMS\Lumel\LUMEL Learn.lnk"
+  Delete "$SMPROGRAMS\Lumel\Uninstall LUMEL Learn.lnk"
+  RMDir "$SMPROGRAMS\Lumel"
+  Delete "$DESKTOP\LUMEL Learn.lnk"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn"
+  DeleteRegKey HKCU "Software\LumelLearn"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumel"
+  DeleteRegKey HKCU "Software\Lumel"
+
   SetOutPath "$INSTDIR"
-  File "${ROOT}\dist\LumelLearn.exe"
-  File "${ROOT}\dist\LumelLearnEngine.exe"
+  File "${ROOT}\build\win\LumelLearn.exe"
+  SetOutPath "$INSTDIR\runtime"
+  File "${ROOT}\build\win\LumelLearnEngine.exe"
   SetOutPath "$INSTDIR\audio"
-  File "${ROOT}\assets\audio\*.wav"
+  File "${ROOT}\assets\audio\*.mp3"
+  SetOutPath "$INSTDIR\examples"
+  File "${ROOT}\..\examples\*.lml"
   SetOutPath "$INSTDIR\docs"
   File "${ROOT}\README.md"
   File "${ROOT}\LICENSE"
   File "${ROOT}\NOTICE.txt"
   File "${ROOT}\TERMS_OF_SERVICE.md"
   File "${ROOT}\RELEASE_NOTES.md"
+  File "${ROOT}\INSTALL.txt"
+  File /oname=UNSIGNED.txt "${ROOT}\INSTALL.txt"
   File "${ROOT}\packaging\windows\path-tool.ps1"
-  FileOpen $0 "$INSTDIR\docs\UNSIGNED.txt" w
-  FileWrite $0 "LUMEL Learn is not signed with a paid code signing certificate.$\r$\n"
-  FileWrite $0 "Windows may show a SmartScreen warning. Choose More info, then Run anyway.$\r$\n"
-  FileWrite $0 "The app works offline and stores your progress in %APPDATA%\LumelLearn.$\r$\n"
-  FileWrite $0 "It uses the Microsoft Edge WebView2 runtime. Windows 10 and 11 include it.$\r$\n"
-  FileClose $0
-  SetOutPath "$INSTDIR"
-  WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ${If} $OPT_SHORTCUT == "1"
-    CreateDirectory "$SMPROGRAMS\Lumel Learn"
-    CreateShortCut "$SMPROGRAMS\Lumel Learn\LUMEL Learn.lnk" "$INSTDIR\LumelLearn.exe" "" "$INSTDIR\LumelLearn.exe" 0
-    CreateShortCut "$SMPROGRAMS\Lumel Learn\Uninstall LUMEL Learn.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
+    CreateDirectory "$SMPROGRAMS\LUMEL Learn"
+    CreateShortCut "$SMPROGRAMS\LUMEL Learn\LUMEL Learn.lnk" "$INSTDIR\LumelLearn.exe" "" "$INSTDIR\LumelLearn.exe" 0
+    CreateShortCut "$SMPROGRAMS\LUMEL Learn\Uninstall LUMEL Learn.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
     CreateShortCut "$DESKTOP\LUMEL Learn.lnk" "$INSTDIR\LumelLearn.exe" "" "$INSTDIR\LumelLearn.exe" 0
   ${EndIf}
 
-  WriteRegStr HKCU "Software\LumelLearn" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "DisplayName" "LUMEL Learn"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "DisplayVersion" "1.0.0"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "Publisher" "Next Step Studios"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "DisplayIcon" "$INSTDIR\LumelLearn.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "UninstallString" '"$INSTDIR\uninstall.exe"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "InstallLocation" "$INSTDIR"
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "NoModify" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "NoRepair" 1
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn" "Comments" "Calm offline course for Lumel, with compiler and editor extension"
+  ${If} $OPT_ASSOC == "1"
+    WriteRegStr HKCU "Software\Classes\.lml" "" "Lumel.Source"
+    WriteRegStr HKCU "Software\Classes\.lml" "Content Type" "text/x-lumel"
+    WriteRegStr HKCU "Software\Classes\Lumel.Source" "" "Lumel source file"
+    WriteRegStr HKCU "Software\Classes\Lumel.Source\DefaultIcon" "" "$INSTDIR\LumelLearn.exe,0"
+    WriteRegStr HKCU "Software\Classes\Lumel.Source\shell\open\command" "" '"$INSTDIR\LumelLearn.exe" --open "%1"'
+  ${EndIf}
+
+  WriteRegStr HKCU "Software\LUMEL" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayName" "LUMEL Learn"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayVersion" "1.1.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "Publisher" "Next Step Studios"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayIcon" "$INSTDIR\LumelLearn.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "InstallLocation" "$INSTDIR"
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "NoModify" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "NoRepair" 1
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "Comments" "Calm offline course for Lumel with 240 lessons, compiler, and editor extension"
+  WriteUninstaller "$INSTDIR\uninstall.exe"
 SectionEnd
 
 Section "Lumel compiler ${LUMELVERSION} (lumel.exe)" SecCompiler
   SetOutPath "$INSTDIR\bin"
-  File "${ROOT}\dist\lumel.exe"
+  File "${ROOT}\..\bin\lumel.exe"
   IfSilent comp_path
   IfFileExists "$INSTDIR\bin\lumel.exe" 0 comp_done
   comp_path:
@@ -153,17 +200,17 @@ SectionEnd
 
 Section "VS Code / RS Code extension ${LUMELVERSION}" SecExtension
   SetOutPath "$INSTDIR\editors"
-  File "${ROOT}\dist\lumel-1.3.0.vsix"
+  File "${ROOT}\..\editors\vscode\lumel-1.4.0.vsix"
   File "${ROOT}\packaging\windows\install-extension.ps1"
   DetailPrint "Installing the editor extension if an editor is found..."
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\editors\install-extension.ps1" -Vsix "$INSTDIR\editors\lumel-1.3.0.vsix"'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\editors\install-extension.ps1" -Vsix "$INSTDIR\editors\lumel-1.4.0.vsix"'
   Pop $0
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecLearn} "LUMEL Learn desktop app with all 60 lessons, 12 projects, Music Studio, Word Lab, and offline narration audio."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecCompiler} "The Lumel 1.3.0 compiler. Adds lumel to your user PATH when selected on the options page."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecExtension} "Installs the Lumel editor extension for VS Code or RS Code when a compatible editor is found. The VSIX file is copied to the install folder."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecLearn} "LUMEL Learn desktop app with 240 lessons in 24 units, 24 projects, slide lessons, Music Studio, Word Lab, examples, and offline narration MP3 audio."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCompiler} "The Lumel 1.4.0 compiler, with fmt, lint, new, repl, and the regex, hash, and ids modules. Adds lumel to your user PATH when selected on the options page."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecExtension} "Installs the Lumel 1.4.0 editor extension for VS Code or RS Code when a compatible editor is found. The VSIX file is copied to the install folder."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
@@ -172,19 +219,25 @@ Section "Uninstall"
     nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\docs\path-tool.ps1" -Folder "$INSTDIR\bin" -Remove'
     Pop $0
   ${EndIf}
-  Delete "$SMPROGRAMS\Lumel Learn\LUMEL Learn.lnk"
-  Delete "$SMPROGRAMS\Lumel Learn\Uninstall LUMEL Learn.lnk"
-  RMDir "$SMPROGRAMS\Lumel Learn"
+  Delete "$SMPROGRAMS\LUMEL Learn\LUMEL Learn.lnk"
+  Delete "$SMPROGRAMS\LUMEL Learn\Uninstall LUMEL Learn.lnk"
+  RMDir "$SMPROGRAMS\LUMEL Learn"
   Delete "$DESKTOP\LUMEL Learn.lnk"
+  ReadRegStr $0 HKCU "Software\Classes\.lml" ""
+  StrCmp $0 "Lumel.Source" 0 uninstall_keep_assoc
+  DeleteRegKey HKCU "Software\Classes\.lml"
+uninstall_keep_assoc:
+  DeleteRegKey HKCU "Software\Classes\Lumel.Source"
   RMDir /r "$INSTDIR\audio"
   RMDir /r "$INSTDIR\docs"
   RMDir /r "$INSTDIR\bin"
   RMDir /r "$INSTDIR\editors"
+  RMDir /r "$INSTDIR\examples"
+  RMDir /r "$INSTDIR\runtime"
   Delete "$INSTDIR\LumelLearn.exe"
-  Delete "$INSTDIR\LumelLearnEngine.exe"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LumelLearn"
-  DeleteRegKey HKCU "Software\LumelLearn"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL"
+  DeleteRegKey HKCU "Software\LUMEL"
   ; User progress and songs in %APPDATA%\LumelLearn stay so a reinstall keeps them.
 SectionEnd

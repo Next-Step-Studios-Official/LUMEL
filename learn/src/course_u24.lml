@@ -1,0 +1,327 @@
+# course_u24.lml - Unit 24: Capstone: build and share.
+
+task u24_data() {
+    return "
+U||24||Capstone: build and share||Choose, plan, build, test, and share your own project.
+L||u24l1||24||Choosing a project||4
+I||A capstone project is your chance to bring ideas together. Pick something you would enjoy using and can finish in small steps.
+H||Pick a project you care about
+P||A good project solves a small real problem for you. It fits your skills, and you can picture the finished app in one sentence.
+C||make ideas = [`Habit Tracker`, `Recipe Box`, `Study Timer`]
+C||make scores = [8, 6, 7]
+C||make best = 1
+C||make i = 2
+C||while i <= count(ideas) {
+C||    if scores[i] > scores[best] {
+C||        set best = i
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`Best pick: ` + ideas[best])
+H||Keep the first version small
+P||Write one sentence that says who the app helps and what it does. If the sentence needs many extra ideas, cut a feature.
+C||say(`One sentence: A habit tracker helps me mark a few habits each day.`)
+K||Choose a small project you care about and describe it in one clear sentence.
+PR||Pick the best of two ideas by score and print it.||Compare the scores with if.
+PS||make names = [`Cards`, `Timer`]
+PS||make scores = [5, 7]
+PS||if scores[2] > scores[1] {
+PS||    say(names[2])
+PS||} else {
+PS||    say(names[1])
+PS||}
+Q||choice||What makes a good first project?||Small enough to finish and useful to you~~A copy of a huge app~~One with no clear goal||1||A small useful project helps you finish and learn.
+Q||tf||You can cut features to keep a project small.||True~~False||1||True. Small first versions are easier to finish and test.
+Q||blank||Which word means a big final project that brings your skills together?||capstone||_||A capstone project brings your skills together.
+L||u24l2||24||Writing a clear plan||5
+I||A clear plan turns a wish into steps you can start today. Keep each step small and end with a way to check it.
+H||Steps with a check
+P||Write each step as an action and a result. For example: list the habits, then show that the list prints.
+C||import `text`
+C||make steps = [`Read the idea`, `List the data`, `Build one feature`, `Test it`, `Share it`]
+C||say(`Project plan:`)
+C||make i = 1
+C||while i <= count(steps) {
+C||    say(pad_left(text(i), 2, `0`) + `. ` + steps[i])
+C||    set i = i + 1
+C||}
+H||Keep the order honest
+P||Build the smallest working path first, then add nice parts. If a step takes more than one sitting, split it in two.
+C||make next = `Build one feature`
+C||say(`Next step: ` + next)
+C||say(`Done when: the feature prints a clear result.`)
+SLIDE||Plan in small steps||Each step should fit in one short sitting.
+SLIDE||Say how you will check||Every step needs a simple way to see that it works.
+SLIDE||Smallest path first||Get one simple path working before you add extras.
+K||A clear plan has small steps and a simple check for each step.
+PR||Print a two-step plan with numbers.||Use a list and a loop.
+PS||make steps = [`Plan`, `Build`]
+PS||make i = 1
+PS||while i <= count(steps) {
+PS||    say(text(i) + `. ` + steps[i])
+PS||    set i = i + 1
+PS||}
+Q||choice||What should every plan step include?||A way to check that it works~~A random color~~A secret password||1||A check shows when the step is really done.
+Q||tf||A big step should be split into smaller steps.||True~~False||1||True. Small steps are easier to start and finish.
+Q||order||Put the plan in a useful order.||Test it~~List the data~~Build one feature~~Share it||2,3,1,4||List data first, then build, then test, then share.
+L||u24l3||24||Small steps and milestones||5
+I||A milestone is a point you can reach and celebrate. Small milestones keep a big project moving.
+H||Mark progress as you go
+P||Use a list of milestones. After each work session, add what you finished and pick the next small step.
+C||make milestones = [`Plan written`, `Data listed`, `First feature printed`]
+C||make done = 0
+C||for each m in milestones {
+C||    set done = done + 1
+C||    say(`Done: ` + m + ` (` + text(done) + ` of ` + text(count(milestones)) + `)`)
+C||}
+C||say(`Progress: ` + text(done) + ` of ` + text(count(milestones)) + ` milestones`)
+H||Make the next step easy
+P||Stop each session at a point where the next step is clear. Write that next step down before you close the editor.
+C||say(`Next session: add the habit input loop.`)
+SLIDE||Milestones are checkpoints||A milestone is a small result you can see and mark as done.
+SLIDE||Count your progress||A simple count shows how far you have come.
+SLIDE||Leave a clear next step||Write the next small step before you stop working.
+K||Small milestones and a clear next step keep a project moving.
+PR||Print a progress line for one done milestone out of three.||Use text and count.
+PS||make total = 3
+PS||make done = 1
+PS||say(text(done) + ` of ` + text(total) + ` done`)
+Q||choice||What is a milestone?||A small result you can mark as done~~A type of error~~A sound in Music Studio||1||A milestone is a checkpoint in the project.
+Q||tf||Writing down the next step helps you start again later.||True~~False||1||True. A clear next step makes the next session easy to start.
+Q||blank||Which word names a checkpoint you mark as done?||milestone||_||A milestone is a small checkpoint in your project.
+L||u24l4||24||Data and file layout||4
+I||Decide where your data lives before you write the save code. A simple file layout keeps your project tidy.
+H||One data file per job
+P||Keep settings in one file and user items in another. Use plain text or JSON text so you can read it with a text editor.
+C||import `json`
+C||make habit = { name: `Drink water`, marks: [`done`, `done`, `rest`, `done`] }
+C||make saved = json_encode(habit)
+C||say(saved)
+C||write_path(`habits.json`, saved)
+C||make loaded = read_path(`habits.json`)
+C||say(`Saved text has ` + text(count(loaded)) + ` characters.`)
+H||Plan the project files
+C||make layout = [`habit_tracker.lml`, `habits.json`, `README.txt`]
+C||for each f in layout {
+C||    say(`file: ` + f)
+C||}
+K||Decide what each file stores and keep one clear job for each file.
+PR||Encode a record with one field and print the JSON text.||Use json_encode.
+PS||import `json`
+PS||say(json_encode({ name: `Read` }))
+Q||choice||Why keep settings and user items in separate files?||Each file has one clear job~~It makes files larger~~It hides the data||1||One job per file is easier to find and fix.
+Q||tf||JSON text can be read and saved as plain text.||True~~False||1||True. JSON is text, so read_path and write_path work with it.
+Q||blank||Which module turns records and lists into JSON text?||json||_||The json module has json_encode.
+L||u24l5||24||Testing your project||5
+I||Before you share a project, test the rules and the edge cases. Small checks stop small bugs from surprising your users.
+H||Test the rules that matter
+P||Test the total count, an empty list, and a blank input. Use the test module so every check prints a clear result.
+C||import `test`
+C||task total_marks(row) {
+C||    make n = 0
+C||    for each m in row {
+C||        if m == `done` {
+C||            set n = n + 1
+C||        }
+C||    }
+C||    return n
+C||}
+C||test_equal(`three marks with two done`, total_marks([`done`, `rest`, `done`]), 2)
+C||test_equal(`empty row`, total_marks([]), 0)
+C||test_true(`rest is not done`, `rest` != `done`)
+H||Try to break your own app
+P||Type empty lines, very long names, and unexpected menu choices. If something breaks, fix it and run the checks again.
+C||say(`Edge cases to try: empty input, long names, extra spaces.`)
+SLIDE||Test the main rules||A few clear checks cover the rules that matter most.
+SLIDE||Test edge cases||Empty input and long text show weak spots fast.
+SLIDE||Test again after a fix||Run your checks after every change so old bugs stay fixed.
+K||Test main rules and edge cases, then run the checks again after each fix.
+PR||Write a test that checks an empty list has zero items.||Use test_equal and count.
+PS||import `test`
+PS||test_equal(`empty count`, count([]), 0)
+Q||choice||What is an edge case?||An unusual input like an empty line~~A normal answer~~A color theme||1||Edge cases are unusual inputs that are easy to miss.
+Q||tf||You only need to run tests once, before the first build.||True~~False||2||False. Run tests again after every fix.
+Q||order||Put testing steps in order.||Run the checks again after a fix~~Test the main rule~~Test an edge case||2,3,1||Test the rule, test an edge case, then rerun after a fix.
+L||u24l6||24||Polishing text and help||5
+I||Clear words make an app feel friendly. Read every prompt and message out loud and make each one short.
+H||Short prompts with examples
+P||Tell the user what to type and show an example. Replace unclear words with everyday words.
+C||make prompts = [`Habit name (for example, Read)`, `Days (for example, 7)`]
+C||for each p in prompts {
+C||    say(`Prompt: ` + p)
+C||}
+H||A small help page
+P||A help page should explain how to start, how to save, where data lives, and that the app works offline.
+C||make help = [`Start: open the app and pick a page.`, `Save: your data stays on this computer.`, `Offline: no internet is needed.`]
+C||say(`Help`)
+C||for each h in help {
+C||    say(`- ` + h)
+C||}
+K||Short prompts with examples and a simple help page make an app easy to use.
+PR||Print two help lines: one for starting and one for saving.||Use a list and for each.
+PS||make help = [`Start: open the app.`, `Save: data stays on this computer.`]
+PS||for each h in help {
+PS||    say(h)
+PS||}
+Q||choice||What makes a prompt easy to answer?||A short question with an example~~A long list of rules~~An empty line||1||A short question with an example is easy to follow.
+Q||tf||A help page should say where app data is saved.||True~~False||1||True. Users want to know where their data lives.
+Q||blank||Which word describes an app that needs no internet connection?||offline||_||An offline app works without the internet.
+L||u24l7||24||README and docs ideas||4
+I||A README is the first page a reader sees. A short README tells people what the project is, how to run it, and what it needs.
+H||A short README
+P||Include the name, one sentence about the app, how to run it, and one example. Keep it short and true.
+C||import `package`
+C||make info = package_info(`Habit Tracker`, `1.0.0`, `You`)
+C||say(package_banner(info))
+C||say(`What it does: mark a few habits each day.`)
+C||say(`How to run: lumel build habit_tracker.lml -o habit_tracker.exe`)
+C||say(`Then run habit_tracker.exe and follow the prompts.`)
+H||Write it while it is fresh
+P||Add a note for each choice you make. If you had to look something up, write it down for the next reader.
+C||say(`Tip: update the README after each new feature.`)
+K||A short README says what the app is, how to run it, and what it needs.
+PR||Print a banner for your project using package_info.||Use the package module.
+PS||import `package`
+PS||say(package_banner(package_info(`My App`, `1.0.0`, `You`)))
+Q||choice||What belongs in a README?||How to run the project~~Only your password~~Nothing at all||1||A README helps people run and understand the project.
+Q||tf||A README should be short and true.||True~~False||1||True. Clear, honest docs help readers trust the project.
+Q||order||Put README parts in a useful order.||How to run it~~Project name and one sentence~~One example||2,1,3||Start with the name, then how to run it, then an example.
+L||u24l8||24||Sharing safely||5
+I||Share your work in a way that keeps you and your users safe. Check what is inside your project before you send it.
+H||Check before you share
+P||Look for private details such as real names, addresses, or passwords. Keep those out of code, examples, and saved data.
+C||make checks = [`No real names in samples`, `No passwords in code`, `Data stays on this computer`, `Works offline`]
+C||make pass = 0
+C||for each c in checks {
+C||    set pass = pass + 1
+C||    say(`Checked: ` + c)
+C||}
+C||say(text(pass) + ` of ` + text(count(checks)) + ` safety checks ready.`)
+H||Share clear steps
+P||Tell people how to build and run your project. Share only the files they need, such as the source file, the README, and sample data.
+C||say(`Share: habit_tracker.lml, README.txt, and a sample habits file.`)
+SLIDE||Keep private data out||Never put real passwords or personal details in code or sample files.
+SLIDE||Share only what is needed||Source, README, and sample data are enough for most projects.
+SLIDE||Tell people what it needs||List the Lumel version and how to build the app.
+SLIDE||Test in a clean folder||Copy the files to a new folder and run them to check nothing is missing.
+K||Check for private data and share only the files people need to build and run your project.
+PR||Print a safety check that data stays on this computer.||Write one clear line.
+PS||say(`Check: data stays on this computer.`)
+Q||choice||What should you keep out of shared code?||Passwords and personal details~~Helpful comments~~File names||1||Private data must never be shared.
+Q||tf||Sharing a project means sharing every file on your computer.||True~~False||2||False. Share only the files people need.
+Q||blank||Which kind of folder should you copy the project into to test the shared files?||clean||_||A clean folder shows what is missing from the shared files.
+L||u24l9||24||What to learn next with Lumel 1.4||4
+I||Finishing this course is a start, not an end. Lumel 1.4 brings more tools to help you write, check, and share your programs.
+H||New tools to try
+P||Explore the Help and Reference pages inside LUMEL Learn. Look for tools that help you try lines of code, check style, and start a new project from a template.
+C||import `package`
+C||say(`Course complete: 24 units, 240 lessons.`)
+C||say(`Next: build a tool that helps you every day.`)
+C||say(package_banner(package_info(`My Next App`, `1.0.0`, `You`)))
+H||Keep growing
+P||Pick one new idea each week. Read code, change one line, and see what happens. Share small projects and ask for kind, clear feedback. Keep a list of ideas you want to build.
+C||make goals = [`Read one lesson`, `Build one small tool`, `Share it with a friend`]
+C||for each g in goals {
+C||    say(`Goal: ` + g)
+C||}
+K||Keep learning with small projects, the Lumel reference, and kind feedback from others.
+PR||Print one goal for your next week of practice.||Write one short line.
+PS||say(`Goal: build one small tool this week.`)
+Q||choice||What helps you keep learning after the course?||Building small projects and reading the reference~~Never opening the editor again~~Only memorizing words||1||Small projects turn new ideas into real skills.
+Q||tf||The Help and Reference pages in LUMEL Learn can help you keep learning.||True~~False||1||True. They explain calls and ideas inside the app.
+Q||blank||Which word names a ready starter file for a new project?||template||_||A template is a ready starter you can change.
+L||u24l10||24||Course celebration and review||5
+I||You have come a long way. You started with one line that said hello. Now you can build apps with pages, data, tests, music, and words.
+H||Look back at your path
+P||Name three things you can do now. Name one thing that felt hard and how you got through it. Keep those notes for the next time you learn something new.
+C||make wins = [`I can write tasks and loops`, `I can save and load data`, `I can test and share an app`]
+C||say(`My Lumel wins:`)
+C||make i = 1
+C||while i <= count(wins) {
+C||    say(text(i) + `. ` + wins[i])
+C||    set i = i + 1
+C||}
+H||Keep building
+P||Pick your favorite project from this course. Add one small improvement, test it, and share it. Then start something new with calm and curiosity.
+C||import `package`
+C||make info = package_info(`Lumel Graduate`, `1.0.0`, `You`)
+C||say(package_banner(info))
+C||say(`Lessons complete: 240 in 24 units.`)
+C||say(`Keep building, keep sharing, keep learning.`)
+K||You can build real programs now. Keep practicing with small projects and share your work.
+PR||Print one thing you can do now and one thing you will build next.||Write two short lines.
+PS||say(`I can build a desktop app.`)
+PS||say(`Next I will build a habit tracker.`)
+Q||choice||What is a good next step after this course?||Improve one project and share it~~Stop learning forever~~Delete all your notes||1||Improving a project and sharing it builds real skill.
+Q||tf||You have finished 240 lessons in 24 units.||True~~False||1||True. The full course has 240 lessons across 24 units.
+Q||blank||How many units are in the full Lumel Learn course?||24||_||There are 24 units with 10 lessons each.
+Q||order||Put the steps for your next project in order.||Share it~~Pick one small idea~~Build and test it||2,3,1||Pick an idea, build and test it, then share it.
+PRJ||u24||Habit Tracker||Mark a week of habits in a small text table and count your done days.||habit_tracker.lml
+H||What you will build
+P||This program asks for habit names one per line until you press Enter on an empty line. If you enter no names, it uses three sample habits. Then it prints a seven-day check-in table with X for done and a dot for rest, plus a total.
+STEP||Start a new file called habit_tracker.lml.
+STEP||Read habit names until an empty line. Fall back to sample habits when the list is empty.
+STEP||Use a small list of day patterns to mark each habit for seven days.
+STEP||Print each habit with its week row and the total done marks.
+K||The input loop stops at an empty line or at the end of input, so the app never loops forever.
+C||import `text`
+C||
+C||task main() {
+C||    say(`Habit Tracker`)
+C||    say(`Type one habit per line. Press Enter on an empty line to finish.`)
+C||    make habits = []
+C||    make running = true
+C||    while running {
+C||        make name = trim(input(`Habit name (press Enter when done): `))
+C||        if name == `` {
+C||            set running = false
+C||        } else {
+C||            set habits = append(habits, name)
+C||        }
+C||    }
+C||    if count(habits) == 0 {
+C||        set habits = [`Drink water`, `Read 10 pages`, `Walk 20 minutes`]
+C||        say(`Using sample habits: ` + join(habits, `, `))
+C||    }
+C||    make days = 7
+C||    make patterns = [
+C||        [1, 1, 0, 1, 1, 0, 1],
+C||        [1, 0, 1, 1, 0, 1, 1],
+C||        [0, 1, 1, 0, 1, 1, 0],
+C||        [1, 1, 1, 0, 0, 1, 1]
+C||    ]
+C||    say(``)
+C||    say(`7-day check-in (X = done, . = rest)`)
+C||    make i = 1
+C||    make p = 1
+C||    make grand = 0
+C||    while i <= count(habits) {
+C||        make row = patterns[p]
+C||        make line = ``
+C||        make done = 0
+C||        make d = 1
+C||        while d <= days {
+C||            if row[d] == 1 {
+C||                set line = line + `X `
+C||                set done = done + 1
+C||            } else {
+C||                set line = line + `. `
+C||            }
+C||            set d = d + 1
+C||        }
+C||        say(pad_right(habits[i], 22, ` `) + line + ` ` + text(done) + `/` + text(days) + ` done`)
+C||        set grand = grand + done
+C||        set i = i + 1
+C||        set p = p + 1
+C||        if p > count(patterns) {
+C||            set p = 1
+C||        }
+C||    }
+C||    say(``)
+C||    say(`Total done: ` + text(grand) + ` of ` + text(count(habits) * days))
+C||    say(`Habit tracker finished.`)
+C||}
+C||
+C||main()
+"
+}

@@ -127,6 +127,126 @@ PS||import `words`
 PS||say(shout(`hello`))
 Q||choice||Where does Lumel look for a module named helpers?||Built in first, then helpers.lml beside your source~~Only on the internet~~Only in the Windows folder||1||Built-in names win, then local files.
 Q||blank||Which file name must a module called tools have?||tools.lml||_||The module name plus .lml.
+L||u5l6||5||Records in lists||4
+I||A list of records stores many items that share the same fields. It works like a small table where each row has a name.
+H||List of records
+P||Each record has its own name and score. The for each loop visits one record at a time, and a dot reads each field.
+C||make players = [{ name: `Ada`, score: 12 }, { name: `Lin`, score: 18 }]
+C||for each player in players {
+C||    say(player.name + `: ` + text(player.score))
+C||}
+H||Add another record
+P||append adds a new record to the end of the list. Read one field from one record with its position and a dot.
+C||make books = [{ title: `Lumel Notes`, pages: 120 }]
+C||set books = append(books, { title: `Quiet Code`, pages: 90 })
+C||say(text(count(books)))
+C||say(books[2].title)
+K||A list of records is a simple table of named rows.
+PR||Make a list with two records for pets that have name and years. Print the first pet name.||Use [{ name: ..., years: ... }, ...] and pets[1].name.
+PS||make pets = [{ name: `Milo`, years: 3 }, { name: `Luna`, years: 5 }]
+PS||say(pets[1].name)
+Q||choice||How do you read the title of the first record in books?||books[1].title~~books.title[1]~~books[1]||1||Pick the record by position, then read its field.
+Q||blank||Which call adds a record to the end of a list?||append||_||append returns the list with the new item.
+Q||tf||Every record in the players list has name and score fields.||True~~False||1||True. Each record in that list was written with the same two fields.
+L||u5l7||5||Saving records as text||4
+I||Files store text. To save a record, turn its fields into one clean text line first. Later you can split the line to get the fields back.
+H||Record to line
+P||Join the fields with a separator. Add labels if it helps people read the file. Then write the line with write_path.
+C||make task_item = { title: `Read lesson`, done: false }
+C||make line = task_item.title + ` / done: ` + text(task_item.done)
+C||write_path(`task_record.txt`, line)
+C||say(read_path(`task_record.txt`))
+H||Line back to fields
+P||split cuts the line into parts. If the line uses clean separators, each field lands in a known position.
+C||make saved = read_path(`task_record.txt`)
+C||make parts = split(saved, ` / `)
+C||say(parts[2])
+K||Save a record by turning its fields into clean text first.
+PR||Make a record for a city with name and country. Write name and country to city.txt and print it.||Join the two fields with a comma and a space.
+PS||make city = { name: `Lisbon`, country: `Portugal` }
+PS||write_path(`city.txt`, city.name + `, ` + city.country)
+PS||say(read_path(`city.txt`))
+Q||choice||What type does read_path give back?||text~~record~~number||1||read_path returns the whole file as text.
+Q||blank||Which call writes text to a file?||write_path||_||write_path(path, text) saves the text.
+Q||tf||write_path saves a record directly without turning it into text.||True~~False||2||False. A record must first become text, for example with + and text.
+L||u5l8||5||Loading and checking saved data||4
+I||A program should check before it reads a file. If the file is missing, show a calm message instead of stopping with an error.
+H||Check then load
+P||Call file_exists first. If it is true, read_lines returns a list of lines. Check the count before you pick a line.
+C||make path = `score_notes.txt`
+C||make rows = []
+C||write_lines(path, [`Ada 12`, `Lin 18`])
+C||if file_exists(path) {
+C||    set rows = read_lines(path)
+C||    say(`Rows: ` + text(count(rows)))
+C||    say(rows[1])
+C||} else {
+C||    say(`No saved rows yet.`)
+C||}
+H||Split a saved row
+P||Each line can hold more than one field. split turns the line back into a list of parts.
+C||make line = `Ada 12`
+C||make parts = split(line, ` `)
+C||say(parts[1] + ` scored ` + parts[2])
+K||Check that a file exists before you read it, then check the rows you get back.
+PR||Write two lines to notes.txt, read them back, and print the second line.||Use write_lines, read_lines, and saved[2].
+PS||write_lines(`notes.txt`, [`first`, `second`])
+PS||make saved = read_lines(`notes.txt`)
+PS||say(saved[2])
+Q||choice||Which call tells you if a path exists?||file_exists~~read_path~~write_path||1||file_exists returns true or false.
+Q||blank||Which call gives a list of lines from a file?||read_lines||_||read_lines splits a file into lines.
+Q||order||Put the steps in order to load saved rows safely.||read_lines on the file~~print the rows~~check file_exists||3,1,2||Check first, then load, then print.
+L||u5l9||5||Module helpers with records||4
+I||The record module has ready tasks for common record jobs. pick_record keeps chosen fields, has_all checks for fields, and merge_records joins two records.
+H||Pick and check fields
+P||Import the record module at the top. pick_record returns a new record with only the fields you list. has_all returns true only when every field exists.
+C||import `record`
+C||make player = { name: `Ada`, score: 12, level: 2 }
+C||make short = pick_record(player, [`name`, `score`])
+C||say(short.name + `: ` + text(short.score))
+C||say(text(has_all(player, [`name`, `level`])))
+C||say(text(has_all(player, [`name`, `team`])))
+H||Merge two records
+P||merge_records copies the fields of the second record into the first. If a field name appears in both, the second value wins.
+C||make base = { name: `Ada`, score: 12 }
+C||make extra = { level: 2, score: 20 }
+C||make merged = merge_records(base, extra)
+C||say(merged.name + ` level ` + text(merged.level) + ` score ` + text(merged.score))
+K||The record module picks, merges, and checks fields without long code.
+PR||Use has_all to check if user { name: Sam, age: 14 } has both name and age. Print the result.||Import record at the top.
+PS||import `record`
+PS||make user = { name: `Sam`, age: 14 }
+PS||say(text(has_all(user, [`name`, `age`])))
+Q||choice||Which record module task merges two records?||merge_records~~pick_record~~has_all||1||merge_records(a, b) copies b into a.
+Q||blank||Which record module task keeps only chosen fields?||pick_record||_||pick_record(r, wanted) returns a smaller record.
+Q||tf||has_all returns true only when every listed field exists.||True~~False||1||True. One missing field makes it return false.
+L||u5l10||5||Mini review: records, files, and modules||4
+I||This review joins the unit together. Build a list of records, turn each record into a line, save the lines, and check what you saved.
+H||Save records as lines
+P||The list holds records. The loop builds one text line for each record. write_lines saves the whole list, and read_path shows the file.
+C||import `record`
+C||make items = [{ name: `Ada`, score: 12 }, { name: `Lin`, score: 18 }]
+C||make lines = []
+C||for each item in items {
+C||    set lines = append(lines, item.name + ` ` + text(item.score))
+C||}
+C||say(text(has_all(items[1], [`name`, `score`])))
+C||write_lines(`review_scores.txt`, lines)
+C||say(read_path(`review_scores.txt`))
+H||Check the saved rows
+P||Read the lines back as a list. Check the count and read one line by position.
+C||make saved = read_lines(`review_scores.txt`)
+C||say(`Saved rows: ` + text(count(saved)))
+C||say(saved[2])
+K||Records hold named data, files keep text, and modules give ready tasks.
+PR||Make a record with item pen and price 2. Save pen 2 to order.txt and read it back.||Use write_path and read_path.
+PS||make order = { item: `pen`, price: 2 }
+PS||write_path(`order.txt`, order.item + ` ` + text(order.price))
+PS||say(read_path(`order.txt`))
+Q||order||Put the steps in order to save records to a file.||write_lines with the text lines~~make a record with fields~~build a text line from the record~~read_lines to check the file||2,3,1,4||Start with the record, build its line, save the lines, then check.
+Q||choice||Which module provides has_all?||record~~math~~text||1||has_all comes from the record module.
+Q||blank||Which call removes a field from a record?||drop||_||drop(record, key) returns the record without that field.
+Q||tf||A record can hold a list as a field.||True~~False||1||True. Record fields can hold any value, including lists.
 PRJ||u5||Score Keeper||Save game scores to a text file.||score_keeper.lml
 H||What you will build
 P||Ask for a player name and score. Add the score to scores.txt and show all saved scores.

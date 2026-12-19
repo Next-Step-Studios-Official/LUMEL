@@ -98,6 +98,139 @@ PS||say(join([`host`, `engine`, `audio`], `, `))
 Q||choice||What does the combined setup file install?||Learn, the Lumel compiler, and the editor extension~~Only a picture~~A web browser||1||One setup installs the app, compiler, and extension.
 Q||blank||Which system web view does Windows use?||WebView2||_||Windows apps use the Microsoft Edge WebView2 runtime.
 Q||tf||A setup wizard should show terms in a clear window where the user can accept or decline.||True~~False||1||True. The terms belong in the setup window.
+L||u9l6||9||Planning pages||4
+I||Every screen in an app is a page. A clear plan lists each page, what it shows, and where its buttons lead.
+H||Pages as a map
+P||Start with Home. Add one page for each main job. Draw an arrow for every link that moves between pages. If a page has no way back, add one. Records with a name and a links list make a simple page map.
+C||task show_map(pages) {
+C||    make i = 1
+C||    while i <= count(pages) {
+C||        make p = pages[i]
+C||        say(p.name + ` -> ` + join(p.links, `, `))
+C||        set i = i + 1
+C||    }
+C||}
+C||make pages = [{ name: `Home`, links: [`Lessons`, `Studio`] }, { name: `Lessons`, links: [`Home`] }, { name: `Studio`, links: [`Home`] }]
+C||say(`Pages in plan: ` + text(count(pages)))
+C||show_map(pages)
+H||Keep a home path
+P||Put a Home link or a Back button on every page. One shared shell task keeps the top bar and links the same. A reader should always know where they are and how to leave.
+C||say(`Rule: every page links back to Home.`)
+SLIDE||List the pages||Write each page name on one line.
+SLIDE||Draw the links||Add an arrow for every button or link.
+SLIDE||Check the way back||Every page needs a clear path to Home.
+K||A page plan lists what each page shows and where its links lead.
+PR||Make a record for a page named Help with a link back Home. Print its name.||Use braces with name and links.
+PS||make pg = { name: `Help`, links: [`Home`] }
+PS||say(pg.name + ` -> ` + pg.links[1])
+Q||choice||What should every page have so users do not feel lost?||A way back to Home or the page before~~A long paragraph~~A hidden button||1||A clear way back keeps users calm and oriented.
+Q||blank||Which page do most apps open on?||Home||_||Home is the starting page of the app.
+Q||tf||A page plan helps you notice missing links before you write code.||True~~False||1||True. A simple map shows dead ends early.
+L||u9l7||9||Handling form input||4
+I||A form sends text values to the engine. Good apps trim spaces, check values, and show a clear message when something is missing.
+H||Read a form body
+P||A form body is text like name=Ada&topic=loops. Split it on the ampersand to get each field. Then split each field on the equals sign to get its name and value.
+C||make body = `name=Ada&topic=loops`
+C||make fields = split(body, `&`)
+C||task show_fields(fs) {
+C||    make i = 1
+C||    while i <= count(fs) {
+C||        make pair = split(fs[i], `=`)
+C||        say(pair[1] + `: ` + pair[2])
+C||        set i = i + 1
+C||    }
+C||}
+C||show_fields(fields)
+H||Check before you save
+P||A field can be empty if the user presses Send too soon. Trim the value first. If it is empty, send the form back with a short note. If it is fine, save it and show the list again.
+C||make raw_name = `  Ada  `
+C||make clean_name = trim(raw_name)
+C||if clean_name == `` {
+C||    say(`Please type a name.`)
+C||} else {
+C||    say(`Saved name: ` + clean_name)
+C||}
+SLIDE||Split the body||Fields are joined by ampersands and names are joined to values by equals signs.
+SLIDE||Trim the values||Extra spaces at the ends can make a good value look wrong.
+SLIDE||Show a clear note||When a value is missing, say what is needed.
+K||Trim form values and check them before you save.
+PR||Split the form body a=1&b=2 into fields and print the first field.||Split on the ampersand.
+PS||make fs = split(`a=1&b=2`, `&`)
+PS||say(fs[1])
+Q||choice||Which symbol separates fields in a form body?||&~~#~~@||1||The ampersand joins the fields in a form body.
+Q||blank||Which built-in call removes extra spaces from the ends of a text?||trim||_||trim removes spaces at the start and end.
+Q||tf||An empty form field should be saved without any check.||True~~False||2||False. Check for empty values and show a clear message.
+L||u9l8||9||Layout and calm design||4
+I||Calm design helps people focus. Use clear headings, plenty of space, and a few strong buttons on each page.
+H||One main action
+P||Give each page one main button. Keep other actions quieter beside it. A reader should know what to do next in one glance. Build the page with a title, a hint, and the button text.
+C||make title = `Save your note`
+C||make hint = `Write one short note. Then press Save.`
+C||make button = `<button class='btn btn-primary'>Save note</button>`
+C||say(`<section class='card'><h1>` + title + `</h1><p>` + hint + `</p>` + button + `</section>`)
+H||Space and contrast
+P||Leave white space around groups. Use dark text on a light page or light text on a dark page. Strong contrast keeps text easy to read, and plenty of space keeps the page calm.
+C||make colors = { page: `#f7f4ee`, text: `#16324f`, accent: `#0e8fb3` }
+C||say(`Page ` + colors.page + `, text ` + colors.text + `, accent ` + colors.accent)
+SLIDE||One main button||Each page should have one clear next step.
+SLIDE||Use space well||White space separates groups and calms the eye.
+SLIDE||Keep contrast strong||Text needs strong contrast against its background.
+K||One clear action and plenty of space make a page feel calm.
+PR||Write a page title and one hint sentence, then print a heading tag with the title.||Join the h1 tags and the title.
+PS||make t = `My Notes`
+PS||say(`<h1>` + t + `</h1>`)
+Q||choice||How many main buttons should a simple page have?||One~~Five~~As many as possible||1||One main button keeps the next step clear.
+Q||blank||Text needs strong ____ against its background.||contrast||_||Strong contrast makes text easy to read.
+Q||tf||White space makes a page harder to read.||True~~False||2||False. White space gives the eye rest and groups content.
+L||u9l9||9||Keyboard and screen reader care||4
+I||Some people use a keyboard or a screen reader instead of a mouse. Small choices make your app easier for everyone.
+H||Labels and buttons
+P||Every form field needs a label. Use real button elements with clear words like Save note, not Click here. A screen reader reads the label and the button text aloud.
+C||make label = `<label for='note'>Note</label>`
+C||make field = `<input id='note' name='note' type='text'>`
+C||make button = `<button type='submit'>Save note</button>`
+C||say(`<form method='post' action='/save'>` + label + field + button + `</form>`)
+H||Focus and order
+P||Put the most important field first. Keep the tab order the same as the reading order. Make buttons big enough to press with a finger or a shaky hand. Then a keyboard user can move through the page in a natural way.
+C||say(`Tab order: Note field, then Save note button.`)
+SLIDE||Label every field||A label tells the user and the screen reader what to type.
+SLIDE||Use real buttons||Button elements can be reached and pressed from the keyboard.
+SLIDE||Follow reading order||Tab order should match the order of the page.
+K||Labels, real buttons, and a clear focus order help keyboard and screen reader users.
+PR||Write a label tag for a field called name.||Use the label element with for set to name.
+PS||say(`<label for='name'>Name</label>`)
+Q||choice||Why does a form field need a label?||So screen readers and users know what to type~~To make the page slower~~To change the color||1||A label names the field for every user.
+Q||blank||Which element should you use for a clickable action instead of a plain box?||button||_||A real button element works with the keyboard.
+Q||tf||Tab order should follow the reading order of the page.||True~~False||1||True. A natural order is easier for keyboard users.
+L||u9l10||9||Mini review: a calm app||4
+I||This unit covered pages, forms, saving data, design, and access. Let us review the main ideas in one place.
+H||The app loop
+P||The engine shows a page, waits for an event, and then shows the next page. Each page comes from a task, so the code stays small and easy to read.
+C||task greet(name) {
+C||    return `<h1>Hello, ` + name + `!</h1>`
+C||}
+C||say(greet(`Ada`))
+C||say(greet(`Sam`))
+H||Save and check
+P||Use one data folder, path_join for paths, and file_exists before you read. Show a short message when a save works so the user knows the note is safe.
+C||make p = path_join(temp_dir(), `review.txt`)
+C||write_path(p, `saved`)
+C||if file_exists(p) {
+C||    say(`Found: ` + read_path(p))
+C||}
+SLIDE||Pages come from tasks||Each page is HTML text built by a task.
+SLIDE||Events move the app||A click or form send tells the engine what to do next.
+SLIDE||Save with care||Check the file exists and show a clear message.
+K||Clear pages, checked forms, saved data, and access for all make a calm app.
+PR||Make a task that returns a welcome heading for a name.||Use the h1 tags and the name.
+PS||task welcome(name) {
+PS||    return `<h1>Welcome, ` + name + `</h1>`
+PS||}
+PS||say(welcome(`Ada`))
+Q||choice||What does the engine do after it shows a page?||It waits for the next event~~It closes the window at once~~It opens a web browser||1||The engine waits for a click or form send.
+Q||blank||Which built-in call checks if a file exists before reading?||file_exists||_||file_exists returns true or false.
+Q||tf||Using path_join helps the app find data on every system.||True~~False||1||True. path_join uses the right separator on each system.
+Q||order||Put these lines in order to save and check a file.||say(read_path(p))~~write_path(p, `saved`)~~if file_exists(p) {||2,3,1||Write the file, check that it exists, then read it.
 PRJ||u9||Desktop Notes App||Add, list, and save short notes to a text file.||desktop_notes_app.lml
 H||What you will build
 P||This program is the engine of a small notes app. It reads simple commands: add, list, and quit. It saves notes in a text file in your temp folder, so they are still there next time.

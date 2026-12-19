@@ -1,0 +1,90 @@
+import "json"
+
+task skip_spaces(s, p) {
+    make i = p
+    while i <= count(s) and text_at(s, i) == " " {
+        set i = i + 1
+    }
+    return i
+}
+
+task json_field(data, key) {
+    make q = base64_decode("Ig==")
+    make tag = q + key + q
+    make p = find(data, tag)
+    if p == 0 {
+        return ""
+    }
+    make i = skip_spaces(data, p + count(tag))
+    if i > count(data) or text_at(data, i) != ":" {
+        return ""
+    }
+    set i = skip_spaces(data, i + 1)
+    if i > count(data) {
+        return ""
+    }
+    if text_at(data, i) == q {
+        make j = i + 1
+        make out = ""
+        while j <= count(data) and text_at(data, j) != q {
+            set out = out + text_at(data, j)
+            set j = j + 1
+        }
+        return out
+    }
+    make k = i
+    while k <= count(data) and text_at(data, k) != "," and text_at(data, k) != "}" {
+        set k = k + 1
+    }
+    if k <= i {
+        return ""
+    }
+    return trim(slice(data, i, k - i))
+}
+
+task advice(temp, conditions) {
+    make c = lower(conditions)
+    if contains(c, "rain") or contains(c, "storm") {
+        return "Take an umbrella and keep dry."
+    }
+    if contains(c, "snow") {
+        return "Wear warm shoes and gloves."
+    }
+    if temp >= 28 {
+        return "Drink water and stay in the shade."
+    }
+    if temp <= 5 {
+        return "Wear a warm coat."
+    }
+    if contains(c, "sun") or contains(c, "clear") {
+        return "A calm day for a short walk."
+    }
+    return "Check the sky before you go out."
+}
+
+task run_report() {
+    say("Weather Report")
+    make sample = { city: "Lisbon", temp_c: 21, conditions: "sunny", wind_kph: 9 }
+    make data = json_encode(sample)
+    make city = trim(input("City (press Enter for the sample report): "))
+    make place = json_field(data, "city")
+    if city != "" {
+        set place = city
+        say("Showing the sample weather for " + place + ".")
+    }
+    make temp_text = json_field(data, "temp_c")
+    make temp = 0
+    if temp_text != "" {
+        set temp = number(temp_text)
+    }
+    make conditions = json_field(data, "conditions")
+    if conditions == "" {
+        set conditions = "unknown"
+    }
+    say("City: " + place)
+    say("Temperature: " + text(temp) + " C")
+    say("Conditions: " + conditions)
+    say("Advice: " + advice(temp, conditions))
+}
+
+run_report()

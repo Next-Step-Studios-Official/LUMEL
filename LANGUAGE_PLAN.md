@@ -1,7 +1,7 @@
 # Lumel language plan: ease of use and memory efficiency
 
 This is the research plan from December 2026. It is a plan, not a claim about the current
-compiler. Lumel 1.3.0 still uses a simple C runtime with manual memory handling. It is not yet
+compiler. Lumel 1.4.0 still uses a simple C runtime with manual memory handling. It is not yet
 easier than Python for all work, and it is not yet at Rust or C++ memory efficiency.
 
 ## What the research says

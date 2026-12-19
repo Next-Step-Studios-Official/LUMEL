@@ -779,10 +779,14 @@ task build_file(src_path, out_path, do_build, gui) {
 }
 
 task mn_help() {
-    say("lumel 1.3.0")
+    say("lumel 1.4.0")
     say("Use: lumel                        show setup help")
     say("     lumel build file.lml -o out.exe [--gui] [--wait]")
     say("     lumel check file.lml")
+    say("     lumel fmt file.lml [--check]")
+    say("     lumel lint file.lml")
+    say("     lumel new hello|cli|app name")
+    say("     lumel repl")
     say("     lumel uninstall [--yes] [--dir path]")
     say("     lumel terms")
     say("     lumel settings")
@@ -840,7 +844,7 @@ task mn_check_root(root, home) {
 }
 
 task mn_wizard() {
-    say("Lumel 1.3.0 setup")
+    say("Lumel 1.4.0 setup")
     say("")
     say("Lumel now uses a graphical setup app.")
     say("Run the LUMEL Setup file for your system, or the combined LUMEL Learn Setup file.")
@@ -891,7 +895,7 @@ task mn_wizard() {
         set ai = ai + 1
     }
     say("========================================")
-    say(" lumel setup wizard 1.3.0")
+    say(" lumel setup wizard 1.4.0")
     say("========================================")
     say("Welcome to lumel!")
     say("lumel is a scripting and programming language.")
@@ -903,7 +907,7 @@ task mn_wizard() {
     }
     make dest_dir = path_join(root, "bin")
     make dest = path_join(dest_dir, "lumel.exe")
-    make tc_name = "1.3.0-x86_64-pc-windows-msvc"
+    make tc_name = "1.4.0-x86_64-pc-windows-msvc"
     make tc_dir = path_join(path_join(root, "toolchains"), tc_name)
     make tc_bin = path_join(tc_dir, "bin")
     make tc_dest = path_join(tc_bin, "lumel.exe")
@@ -979,7 +983,7 @@ task mn_wizard() {
     }
     say("")
     say("Step 3 of 4: Review")
-    say("  Version:     1.3.0")
+    say("  Version:     1.4.0")
     say("  Toolchain:   " + tc_name)
     say("  Install to:  " + dest)
     say("  Toolchain:   " + tc_dest)
@@ -1056,7 +1060,7 @@ task mn_wizard() {
         }
     }
     say("")
-    say("lumel 1.3.0 is installed.")
+    say("lumel 1.4.0 is installed.")
     say("Install folder: " + root)
     if do_path {
         say("Open a new terminal and run: lumel version")
@@ -1209,7 +1213,7 @@ task mn_contents(verify_only) {
     make total = 0
     make bad = 0
     if not verify_only {
-        say("Embedded contents of lumel.exe 1.3.0")
+        say("Embedded contents of lumel.exe 1.4.0")
         say("Exe: " + exe)
         say("Exe size: " + text(exe_bytes) + " bytes")
         say("")
@@ -1254,6 +1258,413 @@ task mn_contents(verify_only) {
     say("Other bytes in the exe (compiled code, tables and Windows resources): " + text(exe_bytes - total))
 }
 
+# ---------- formatter, linter, templates and try-it loop (Lumel 1.4.0) ----------
+
+task fmt_scan(s, in_str, in_esc) {
+    make n = count(s)
+    make i = 1
+    make inside = in_str
+    make esc = in_esc
+    make delta = 0
+    make c = ""
+    while i <= n {
+        set c = text_at(s, i)
+        if inside {
+            if esc {
+                set esc = false
+            } else {
+                if c == "\\" {
+                    set esc = true
+                } else {
+                    if c == "\"" {
+                        set inside = false
+                    }
+                }
+            }
+        } else {
+            if c == "\"" {
+                set inside = true
+            } else {
+                if c == "#" {
+                    set i = n
+                } else {
+                    if c == "{" {
+                        set delta = delta + 1
+                    } else {
+                        if c == "}" {
+                            set delta = delta - 1
+                        }
+                    }
+                }
+            }
+        }
+        set i = i + 1
+    }
+    return [delta, inside, esc]
+}
+
+task fmt_format_text(src) {
+    make raw = replace(replace(src, "\r\n", "\n"), "\r", "\n")
+    make lines = split(raw, "\n")
+    make out = []
+    make depth = 0
+    make in_str = false
+    make in_esc = false
+    make i = 1
+    make n = count(lines)
+    make line = ""
+    make was_str = false
+    make info = []
+    make delta = 0
+    make lead = 0
+    make use_depth = 0
+    make body = ""
+    make ind = ""
+    make k = 1
+    while i <= n {
+        set line = lines[i]
+        set was_str = in_str
+        set info = fmt_scan(line, in_str, in_esc)
+        set delta = info[1]
+        set in_str = info[2]
+        set in_esc = info[3]
+        if was_str {
+            set out = append(out, line)
+        } else {
+            set body = trim(line)
+            if body == "" {
+                set out = append(out, "")
+            } else {
+                set lead = 0
+                if starts_with(body, "}") {
+                    set lead = 1
+                }
+                set use_depth = depth - lead
+                if use_depth < 0 {
+                    set use_depth = 0
+                }
+                set ind = ""
+                set k = 1
+                while k <= use_depth * 4 {
+                    set ind = ind + " "
+                    set k = k + 1
+                }
+                set out = append(out, ind + body)
+            }
+        }
+        set depth = depth + delta
+        if depth < 0 {
+            set depth = 0
+        }
+        set i = i + 1
+    }
+    return join(out, "\n")
+}
+
+task mn_fmt() {
+    if count(g_args) < 2 {
+        err("lumel: use: lumel fmt file.lml [--check]")
+        exit(1)
+    }
+    make path = g_args[2]
+    make check_only = false
+    make ai = 3
+    while ai <= count(g_args) {
+        if g_args[ai] == "--check" {
+            set check_only = true
+        }
+        set ai = ai + 1
+    }
+    if not file_exists(path) {
+        err("lumel: I could not find " + path + ".")
+        exit(1)
+    }
+    make original = read_path(path)
+    make formatted = fmt_format_text(original)
+    make norm = replace(replace(original, "\r\n", "\n"), "\r", "\n")
+    if check_only {
+        if norm == formatted {
+            say("formatted: " + path)
+            exit(0)
+        }
+        say(path + " needs formatting. Run: lumel fmt " + path)
+        exit(1)
+    }
+    if norm == formatted {
+        say("unchanged " + path)
+        exit(0)
+    }
+    write_path(path, formatted)
+    say("formatted " + path)
+    exit(0)
+}
+
+task lint_has_eq(s) {
+    make n = count(s)
+    make i = 1
+    make inside = false
+    make esc = false
+    make c = ""
+    make prev = ""
+    make next = ""
+    while i <= n {
+        set c = text_at(s, i)
+        if inside {
+            if esc {
+                set esc = false
+            } else {
+                if c == "\\" {
+                    set esc = true
+                } else {
+                    if c == "\"" {
+                        set inside = false
+                    }
+                }
+            }
+        } else {
+            if c == "\"" {
+                set inside = true
+            } else {
+                if c == "#" {
+                    set i = n
+                } else {
+                    if c == "=" {
+                        set prev = ""
+                        set next = ""
+                        if i > 1 {
+                            set prev = text_at(s, i - 1)
+                        }
+                        if i < n {
+                            set next = text_at(s, i + 1)
+                        }
+                        if next != "=" and prev != "=" and prev != "!" and prev != "<" and prev != ">" {
+                            return true
+                        }
+                    }
+                }
+            }
+        }
+        set i = i + 1
+    }
+    return false
+}
+
+task mn_lint() {
+    if count(g_args) < 2 {
+        err("lumel: use: lumel lint file.lml")
+        exit(1)
+    }
+    make path = g_args[2]
+    if not file_exists(path) {
+        err("lumel: I could not find " + path + ".")
+        exit(1)
+    }
+    make original = read_path(path)
+    make norm = replace(replace(original, "\r\n", "\n"), "\r", "\n")
+    make lines = split(norm, "\n")
+    make n = count(lines)
+    make warns = 0
+    make i = 1
+    make line = ""
+    make t = ""
+    make msg = ""
+    make in_str = false
+    make in_esc = false
+    make info = []
+    make net = 0
+    while i <= n {
+        set line = lines[i]
+        set info = fmt_scan(line, in_str, in_esc)
+        set net = net + info[1]
+        set in_str = info[2]
+        set in_esc = info[3]
+        set t = trim(line)
+        set msg = ""
+        if contains(line, "\t") {
+            set msg = "tab character found. Use spaces."
+        } else {
+            if ends_with(line, " ") {
+                set msg = "trailing spaces at the end of the line."
+            } else {
+                if count(line) > 120 {
+                    set msg = "long line (" + text(count(line)) + " characters). Keep lines under 120."
+                }
+            }
+        }
+        if msg == "" and (contains(t, "TODO") or contains(t, "FIXME")) {
+            set msg = "unfinished note (TODO or FIXME)."
+        }
+        if msg == "" and (starts_with(t, "if ") or starts_with(t, "while ")) and lint_has_eq(t) {
+            set msg = "single = in a condition. Use == to compare."
+        }
+        if msg != "" {
+            say(path + ":" + text(i) + ": warning: " + msg)
+            set warns = warns + 1
+        }
+        set i = i + 1
+    }
+    if net != 0 {
+        say(path + ":" + text(n) + ": warning: braces are not balanced (" + text(net) + ").")
+        set warns = warns + 1
+    }
+    if warns == 0 {
+        say("No problems found in " + path + ".")
+        exit(0)
+    }
+    say(text(warns) + " warning(s) in " + path + ".")
+    exit(1)
+}
+
+task nt_hello() {
+    return "# My first Lumel program. Run: lumel build main.lml -o hello.exe\nmake name = trim(input(\"Your name: \"))\nif name == \"\" {\n    set name = \"friend\"\n}\nsay(\"Hello, \" + name + \"!\")\n"
+}
+
+task nt_cli() {
+    return "# My command line app. Run: lumel build main.lml -o cli.exe\ntask main() {\n    make running = true\n    make line = \"\"\n    make cmd = \"\"\n    make who = \"\"\n    say(\"Command line app. Type help, greet NAME, or quit.\")\n    while running {\n        set line = trim(input(\"> \"))\n        set cmd = lower(line)\n        if cmd == \"\" or cmd == \"quit\" {\n            set running = false\n        } else {\n            if cmd == \"help\" {\n                say(\"help - show this list\")\n                say(\"greet NAME - say hello\")\n                say(\"quit - leave the app\")\n            } else {\n                if starts_with(cmd, \"greet \") and count(line) > 6 {\n                    set who = trim(slice(line, 7, count(line) - 6))\n                    say(\"Hello, \" + who + \"!\")\n                } else {\n                    say(\"Unknown command. Type help.\")\n                }\n            }\n        }\n    }\n    say(\"Bye.\")\n}\n\nmain()\n"
+}
+
+task nt_app() {
+    return "# My notes app. Run: lumel build main.lml -o app.exe\nmake notes = []\n\ntask show_notes() {\n    if count(notes) == 0 {\n        say(\"No notes yet.\")\n    } else {\n        say(\"Your notes:\")\n        make i = 1\n        for each n in notes {\n            say(text(i) + \". \" + n)\n            set i = i + 1\n        }\n    }\n}\n\ntask main() {\n    make running = true\n    make line = \"\"\n    make cmd = \"\"\n    make item = \"\"\n    say(\"Notes app. Commands: add TEXT, list, clear, quit\")\n    while running {\n        set line = trim(input(\"> \"))\n        set cmd = lower(line)\n        if cmd == \"\" or cmd == \"quit\" {\n            set running = false\n        } else {\n            if cmd == \"list\" {\n                show_notes()\n            } else {\n                if cmd == \"clear\" {\n                    set notes = []\n                    say(\"Cleared.\")\n                } else {\n                    if starts_with(cmd, \"add \") and count(line) > 4 {\n                        set item = trim(slice(line, 5, count(line) - 4))\n                        set notes = append(notes, item)\n                        say(\"Added: \" + item)\n                    } else {\n                        say(\"Try: add TEXT, list, clear, quit\")\n                    }\n                }\n            }\n        }\n    }\n    say(\"Bye.\")\n}\n\nmain()\n"
+}
+
+task nt_app_readme() {
+    return "My Lumel app\n\nBuild: lumel build main.lml -o app.exe\nRun: app.exe\nCheck: lumel check main.lml\nFormat: lumel fmt main.lml\nLint: lumel lint main.lml\n"
+}
+
+task mn_new() {
+    if count(g_args) < 3 {
+        err("lumel: use: lumel new hello|cli|app name")
+        exit(1)
+    }
+    make kind = lower(g_args[2])
+    make name = g_args[3]
+    make src = ""
+    if kind == "hello" {
+        set src = nt_hello()
+    } else {
+        if kind == "cli" {
+            set src = nt_cli()
+        } else {
+            if kind == "app" {
+                set src = nt_app()
+            } else {
+                err("lumel: unknown template '" + kind + "'. Pick hello, cli, or app.")
+                exit(1)
+            }
+        }
+    }
+    make target = name
+    make folder = ""
+    if ends_with(lower(name), ".lml") {
+        if file_exists(name) {
+            err("lumel: " + name + " already exists.")
+            exit(1)
+        }
+    } else {
+        set folder = name
+        set target = path_join(name, "main.lml")
+        if file_exists(target) {
+            err("lumel: " + target + " already exists.")
+            exit(1)
+        }
+        if not file_exists(folder) {
+            make_dir(folder)
+        }
+    }
+    write_path(target, src)
+    if not file_exists(target) {
+        err("lumel: I could not write " + target + ".")
+        exit(1)
+    }
+    if kind == "app" and folder != "" {
+        write_path(path_join(folder, "README.txt"), nt_app_readme())
+    }
+    say("Created " + target)
+    say("Next steps:")
+    say("  lumel check " + target)
+    say("  lumel build " + target + " -o app.exe")
+    say("  lumel fmt " + target)
+    say("  lumel lint " + target)
+    exit(0)
+}
+
+task mn_repl_is_stmt(t) {
+    if starts_with(t, "make ") or starts_with(t, "set ") or starts_with(t, "say(") or starts_with(t, "err(") or starts_with(t, "exit(") or starts_with(t, "import ") {
+        return true
+    }
+    if starts_with(t, "if ") or starts_with(t, "while ") or starts_with(t, "for ") or starts_with(t, "task ") or starts_with(t, "return") {
+        return true
+    }
+    return false
+}
+
+task mn_repl() {
+    say("Lumel 1.4.0 try-it loop")
+    say("Type a line of Lumel and press Enter. Each line runs on its own.")
+    say("Type :help for tips. Type :quit or a blank line to leave.")
+    make self = exe_path()
+    make srcp = temp_path("lumel_repl_try.lml")
+    make rexe = temp_path("lumel_repl_try.exe")
+    make going = true
+    make line = ""
+    make t = ""
+    make code = ""
+    make br = []
+    make rr = []
+    make out = ""
+    make errout = ""
+    make emsg = ""
+    while going {
+        set line = input("lumel> ")
+        set t = trim(line)
+        if t == "" or t == ":quit" or t == ":q" or t == "quit" or t == "exit" or t == ":exit" {
+            set going = false
+        } else {
+            if t == ":help" {
+                say("Examples: say(\"hi\")   1 + 2   \"hello\" + \"!\"   input(\"Name: \")")
+                say("Each line runs as its own small program.")
+            } else {
+                if mn_repl_is_stmt(t) {
+                    set code = line + "\n"
+                } else {
+                    set code = "say(" + line + ")\n"
+                }
+                write_path(srcp, code)
+                set br = run_tool(self, ["build", srcp, "-o", rexe], "")
+                if not br[1] {
+                    set emsg = trim(text(br[4]) + "\n" + text(br[3]))
+                    if emsg == "" {
+                        set emsg = "the build failed."
+                    }
+                    say("Build error: " + emsg)
+                } else {
+                    chmod_exec(rexe)
+                    set rr = run_tool(rexe, [], "")
+                    set out = trim(text(rr[3]))
+                    set errout = trim(text(rr[4]))
+                    if out != "" {
+                        say(out)
+                    }
+                    if errout != "" {
+                        say(errout)
+                    }
+                    if out == "" and errout == "" {
+                        say("(ok)")
+                    }
+                }
+            }
+        }
+    }
+    if file_exists(srcp) {
+        remove_file(srcp)
+    }
+    if file_exists(rexe) {
+        remove_file(rexe)
+    }
+    say("Bye.")
+    exit(0)
+}
+
 make g_args = args()
 
 if count(g_args) < 1 {
@@ -1262,7 +1673,7 @@ if count(g_args) < 1 {
 }
 set g_cmd = g_args[1]
 if g_cmd == "version" {
-    say("lumel 1.3.0")
+    say("lumel 1.4.0")
     exit(0)
 }
 if g_cmd == "help" {
@@ -1306,6 +1717,22 @@ if g_cmd == "check" {
     if g_okc {
         say("ok")
     }
+    exit(0)
+}
+if g_cmd == "fmt" {
+    mn_fmt()
+    exit(0)
+}
+if g_cmd == "lint" {
+    mn_lint()
+    exit(0)
+}
+if g_cmd == "new" {
+    mn_new()
+    exit(0)
+}
+if g_cmd == "repl" {
+    mn_repl()
     exit(0)
 }
 if g_cmd == "build" {

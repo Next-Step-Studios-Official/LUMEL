@@ -1,0 +1,422 @@
+# course_u18.lml - Unit 18: Dates, times, and schedules.
+
+task u18_data() {
+    return "
+U||18||Dates, times, and schedules||Work with calendar dates, clock times, durations, and simple plans.
+L||u18l1||18||Date basics||4
+I||A date has three parts: a year, a month, and a day. A record keeps those parts together, and the datetime module helps you check them.
+H||Store a date in a record
+P||Use clear field names like year, month, and day. Read each field with a dot. Records make dates easy to pass to tasks and easy to show.
+C||import `datetime`
+C||make date = { year: 2026, month: 12, day: 19 }
+C||say(text(date.day) + `.` + text(date.month) + `.` + text(date.year))
+C||say(`Year: ` + text(date.year))
+H||Check months and leap years
+P||Months do not all have the same length. February has 29 days in a leap year and 28 days in other years. Use days_in_month and leap_year from the datetime module instead of guessing.
+C||say(`Leap year 2024: ` + text(leap_year(2024)))
+C||say(`Days in Feb 2024: ` + text(days_in_month(2024, 2)))
+C||say(`Days in Feb 2025: ` + text(days_in_month(2025, 2)))
+SLIDE||Dates have three parts||A date record keeps the year, the month, and the day together.
+SLIDE||Months change length||Use days_in_month to learn how many days a month has.
+SLIDE||Leap years add a day||A leap year adds one day to February.
+K||Keep year, month, and day in a record and use datetime helpers to check month lengths.
+PR||Make a record for 1 January 2027 and print its year and month.||Use dots to read the fields.
+PS||make d = { year: 2027, month: 1, day: 1 }
+PS||say(text(d.year) + `-` + text(d.month))
+Q||choice||How many parts does a date record have in this lesson?||A year, a month, and a day~~An hour and a minute~~Only a year||1||A date has a year, a month, and a day.
+Q||blank||Which datetime call returns the number of days in a month?||days_in_month||_||days_in_month(2024, 2) returns 29.
+Q||tf||February always has 29 days.||True~~False||2||False. Only leap years give February 29 days.
+L||u18l2||18||Formatting dates||4
+I||Clear date text helps people read a date at a glance. You can join a month name and pad one-digit months and days with zeros.
+H||Month names from a list
+P||Keep the twelve month names in a list and use the month number as the position. Remember that list positions start at 1, so January is position 1.
+C||import `text`
+C||make months = [`January`, `February`, `March`, `April`, `May`, `June`, `July`, `August`, `September`, `October`, `November`, `December`]
+C||make date = { year: 2026, month: 3, day: 7 }
+C||say(text(date.day) + ` ` + months[date.month] + ` ` + text(date.year))
+H||Pad with zeros
+P||pad_left adds a character to the left until the text has the length you want. Pad the month and day to two digits so dates line up and stay easy to compare.
+C||make mm = pad_left(text(date.month), 2, `0`)
+C||make dd = pad_left(text(date.day), 2, `0`)
+C||say(text(date.year) + `-` + mm + `-` + dd)
+C||say(mm + `/` + dd + `/` + text(date.year))
+K||Pick one date format for your app and pad month and day numbers with zeros.
+PR||Pad the month 3 to two digits with zeros.||Use pad_left with text and a length of 2.
+PS||import `text`
+PS||say(pad_left(`3`, 2, `0`))
+Q||choice||Why pad a month or day with a leading zero?||So dates line up and stay easy to read~~To make the number bigger~~To hide the date||1||Equal widths make dates neat and easy to compare.
+Q||order||Put these steps in order to format 7 March 2026 as 07/03/2026.||Pad the month and day to two digits~~Join the parts with slashes~~Read the month and day from the date record||3,1,2||Read the fields, pad them, then join the parts.
+Q||blank||Which text module call adds characters to the left of a text?||pad_left||_||pad_left(s, n, ch) pads s on the left to length n.
+L||u18l3||18||Date differences||5
+I||To find the days between two dates, turn each date into a single day number, then subtract. The day number counts all the days before that date.
+H||A day number for any date
+P||Count the days in all the years before the date. Each normal year adds 365 days. Each leap year adds one more. Then add the day of the year using day_of_year from the datetime module.
+C||import `datetime`
+C||task days_before_year(y) {
+C||    make n = y - 1
+C||    return 365 * n + floor(n / 4) - floor(n / 100) + floor(n / 400)
+C||}
+C||task day_number(y, m, d) {
+C||    return days_before_year(y) + day_of_year(y, m, d)
+C||}
+H||Subtract to find the gap
+P||The later date has the larger day number. Subtract the first day number from the second to get the number of days between them. This works across months and across years.
+C||make start = day_number(2026, 12, 19)
+C||make finish = day_number(2027, 1, 1)
+C||say(`Start day number: ` + text(start))
+C||say(`End day number: ` + text(finish))
+C||say(`Days between: ` + text(finish - start))
+SLIDE||Count days with a day number||Turn each date into one day number so dates can be compared.
+SLIDE||Subtract to find the gap||Later day number minus earlier day number gives the days between.
+SLIDE||Check across years||The day number counts full years, so a year change is easy to handle.
+K||Turn dates into day numbers, then subtract to find the number of days between them.
+PR||Print the day of year for 1 March 2026.||Use day_of_year from the datetime module.
+PS||import `datetime`
+PS||say(text(day_of_year(2026, 3, 1)))
+Q||choice||How do you find the number of days between two dates?||Turn each date into a day number and subtract~~Add the years and divide by two~~Count the letters in the month names||1||The difference between day numbers is the number of days between the dates.
+Q||blank||Which datetime call returns the day number inside one year?||day_of_year||_||day_of_year(2026, 3, 1) returns 60.
+Q||tf||In our day numbers, a later date has a larger number.||True~~False||1||True. Day numbers grow as the date moves forward.
+L||u18l4||18||Durations and clock times||4
+I||A time of day can be stored as minutes after midnight. A duration is a length of time, such as 90 minutes. Converting to minutes makes both easy to add and subtract.
+H||Minutes since midnight
+P||Multiply hours by 60 and add the minutes. To find a duration, subtract the start time from the finish time. Keep both times on the same day for this simple math.
+C||task to_minutes(h, m) {
+C||    return h * 60 + m
+C||}
+C||make start = to_minutes(9, 30)
+C||make finish = to_minutes(11, 15)
+C||make gap = finish - start
+C||say(`Start: ` + text(start) + ` minutes after midnight`)
+C||say(`Gap: ` + text(gap) + ` minutes`)
+H||Show a duration
+P||Divide the total minutes by 60 and round down to get whole hours. The remainder after dividing by 60 gives the extra minutes. Use floor and the percent operator.
+C||make hh = floor(gap / 60)
+C||make mm = gap % 60
+C||say(`That is ` + text(hh) + ` h ` + text(mm) + ` min`)
+K||Store clock times as minutes after midnight, then subtract and split the result into hours and minutes.
+PR||Convert 2 hours 20 minutes to minutes.||Multiply hours by 60 and add the minutes.
+PS||say(text(2 * 60 + 20))
+Q||choice||What is a duration?||A length of time, such as 90 minutes~~A day of the week~~A month name||1||A duration measures how long something takes.
+Q||blank||How many minutes are in 2 hours?||120||_||Each hour has 60 minutes, so 2 hours has 120 minutes.
+Q||tf||A time of day can be stored as minutes after midnight.||True~~False||1||True. 9:30 is 570 minutes after midnight.
+L||u18l5||18||Countdowns||5
+I||A countdown shows how many days remain until an event. Pick a start date, turn both dates into day numbers, and subtract. Then show a clear label.
+H||Days until an event
+P||Use a fixed start date in your sample so the program gives the same result every time. Compare the event day number with the start day number. The gap is the number of days left.
+C||import `datetime`
+C||task days_before_year(y) {
+C||    make n = y - 1
+C||    return 365 * n + floor(n / 4) - floor(n / 100) + floor(n / 400)
+C||}
+C||task day_number(y, m, d) {
+C||    return days_before_year(y) + day_of_year(y, m, d)
+C||}
+H||Clear labels for every gap
+P||A label makes a countdown friendly. Gap 0 is Today. Gap 1 is Tomorrow. A larger gap can say In N days. A negative gap means the event has passed.
+C||task countdown_label(gap) {
+C||    if gap == 0 {
+C||        return `Today`
+C||    }
+C||    if gap == 1 {
+C||        return `Tomorrow`
+C||    }
+C||    if gap > 1 {
+C||        return `In ` + text(gap) + ` days`
+C||    }
+C||    if gap == -1 {
+C||        return `1 day ago`
+C||    }
+C||    return text(-gap) + ` days ago`
+C||}
+SLIDE||Pick a start date||Every countdown needs a clear starting date.
+SLIDE||Subtract the day numbers||The gap between day numbers tells how many days remain.
+SLIDE||Use clear labels||Show Today, Tomorrow, or a simple number of days.
+C||task show_plan() {
+C||    make start = { year: 2026, month: 12, day: 19 }
+C||    make events = [{ name: `Winter break`, year: 2026, month: 12, day: 21 }, { name: `New Year`, year: 2027, month: 1, day: 1 }, { name: `Review`, year: 2026, month: 12, day: 18 }]
+C||    for each ev in events {
+C||        make gap = day_number(ev.year, ev.month, ev.day) - day_number(start.year, start.month, start.day)
+C||        say(ev.name + `: ` + countdown_label(gap))
+C||    }
+C||}
+C||show_plan()
+K||A good countdown uses full dates and clear labels for today, tomorrow, and events that have passed.
+PR||Start day 100 and event day 107. Print how many days are left.||Subtract the start day from the event day.
+PS||say(text(107 - 100))
+Q||choice||Which label fits a gap of 0 days?||Today~~Yesterday~~Next month||1||A gap of zero means the event is today.
+Q||tf||A negative gap means the event date is before the start date.||True~~False||1||True. The event has already passed.
+Q||blank||Which call gives the day of the year for a full date?||day_of_year||_||day_of_year takes a year, a month, and a day.
+L||u18l6||18||Weekday ideas||5
+I||Every date falls on a weekday. You can find it with a short formula that uses the year, the month, and a small table of month offsets.
+H||Find the weekday number
+P||The weekday task returns 0 for Sunday, 1 for Monday, and so on up to 6 for Saturday. January and February are treated as part of the previous year in the formula. The month offsets table handles the rest.
+C||task weekday(y, m, d) {
+C||    make offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+C||    make yy = y
+C||    if m < 3 {
+C||        set yy = yy - 1
+C||    }
+C||    return (yy + floor(yy / 4) - floor(yy / 100) + floor(yy / 400) + offsets[m] + d) % 7
+C||}
+H||Plan around weekdays
+P||Add 1 to the weekday number to get the list position of the name. A weekday number of 0 or 6 means the weekend. Use that check to label days in a plan.
+C||task show_days() {
+C||    make names = [`Sunday`, `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`]
+C||    say(names[weekday(2026, 12, 19) + 1])
+C||    make dates = [{ year: 2026, month: 12, day: 19 }, { year: 2026, month: 12, day: 20 }, { year: 2027, month: 1, day: 1 }]
+C||    for each dt in dates {
+C||        make w = weekday(dt.year, dt.month, dt.day)
+C||        make kind = `weekday`
+C||        if w == 0 or w == 6 {
+C||            set kind = `weekend`
+C||        }
+C||        say(text(dt.year) + `-` + text(dt.month) + `-` + text(dt.day) + ` is ` + names[w + 1] + ` (` + kind + `)`)
+C||    }
+C||}
+C||show_days()
+K||Find the weekday number with the formula, then use it to pick a name and spot weekends.
+PR||Print the weekday number for 1 January 2027 using the weekday task.||Include the task, then call it with 2027, 1, 1.
+PS||task weekday(y, m, d) {
+PS||    make offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+PS||    make yy = y
+PS||    if m < 3 {
+PS||        set yy = yy - 1
+PS||    }
+PS||    return (yy + floor(yy / 4) - floor(yy / 100) + floor(yy / 400) + offsets[m] + d) % 7
+PS||}
+PS||say(text(weekday(2027, 1, 1)))
+Q||choice||In the weekday task, which number means Sunday?||0~~1~~6||1||Sunday is 0, Monday is 1, and Saturday is 6.
+Q||blank||Which weekday number means Saturday?||6||_||The numbers go from 0 for Sunday to 6 for Saturday.
+Q||tf||The weekday formula uses month offsets and the year to find the weekday.||True~~False||1||True. The offsets adjust for the start of each month.
+L||u18l7||18||Time lists and daily plans||4
+I||A daily plan is a list of events with a start time and a length. Store each event in a record, then print the day in a calm, clear order.
+H||Records for events
+P||Each event needs a name, a start time in minutes after midnight, and a duration in minutes. Loop over the list and compute the finish time with addition.
+C||import `text`
+C||task clock_text(mins) {
+C||    make h = floor(mins / 60)
+C||    make mm = mins % 60
+C||    return pad_left(text(h), 2, `0`) + `:` + pad_left(text(mm), 2, `0`)
+C||}
+C||task show_events() {
+C||    make events = [{ name: `Breakfast`, start: 480, minutes: 30 }, { name: `Study`, start: 570, minutes: 45 }, { name: `Walk`, start: 840, minutes: 25 }]
+C||    make total = 0
+C||    for each ev in events {
+C||        make finish = ev.start + ev.minutes
+C||        say(clock_text(ev.start) + ` to ` + clock_text(finish) + `  ` + ev.name + ` (` + text(ev.minutes) + ` min)`)
+C||        set total = total + ev.minutes
+C||    }
+C||    say(`Total planned: ` + text(total) + ` minutes`)
+C||}
+C||show_events()
+H||Keep the list in time order
+P||Put events in the list in start time order so the plan reads from morning to night. If you add a sort step later, sort by the start number and keep the whole record together.
+K||Keep start times as minutes after midnight, and format them with two digits for a neat plan.
+PR||Convert 14:05 to minutes since midnight.||Multiply the hours by 60 and add the minutes.
+PS||say(text(14 * 60 + 5))
+Q||choice||What does the clock_text task do?||Turns minutes after midnight into hours and minutes~~Counts days in a month~~Sorts a list of names||1||It formats a minute count as a clock time.
+Q||tf||480 minutes after midnight is 08:00.||True~~False||1||True. 8 times 60 is 480.
+Q||blank||Which text call pads a number text with zeros on the left?||pad_left||_||pad_left adds leading zeros until the text has the length you want.
+L||u18l8||18||Calendar-like tables||5
+I||A calendar grid prints the days of a month in rows of seven. You can build one from the weekday of day 1 and the number of days in the month.
+H||Find the first weekday
+P||Use the weekday task to learn which column day 1 falls in. Sunday is column 0 and Saturday is column 6. Use days_in_month to learn how many days to print.
+C||import `datetime`
+C||import `text`
+C||task weekday(y, m, d) {
+C||    make offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+C||    make yy = y
+C||    if m < 3 {
+C||        set yy = yy - 1
+C||    }
+C||    return (yy + floor(yy / 4) - floor(yy / 100) + floor(yy / 400) + offsets[m] + d) % 7
+C||}
+C||make year = 2026
+C||make month = 12
+C||make first = weekday(year, month, 1)
+C||make total = days_in_month(year, month)
+C||say(`Month ` + text(month) + ` of ` + text(year))
+C||say(`Su Mo Tu We Th Fr Sa`)
+H||Print the rows
+P||Start with three spaces for each blank slot before day 1. Add each day with two digits and a space. When the week is full, print the row and start a new line.
+C||make line = ``
+C||make pad = 1
+C||while pad <= first {
+C||    set line = line + `   `
+C||    set pad = pad + 1
+C||}
+C||make day = 1
+C||while day <= total {
+C||    set line = line + pad_left(text(day), 2, `0`) + ` `
+C||    if (first + day) % 7 == 0 {
+C||        say(slice(line, 1, count(line) - 1))
+C||        set line = ``
+C||    }
+C||    set day = day + 1
+C||}
+C||if count(line) > 0 {
+C||    say(slice(line, 1, count(line) - 1))
+C||}
+SLIDE||A week has seven columns||A calendar prints the days of a month in rows of seven.
+SLIDE||Find the first weekday||The weekday of day 1 sets the blank slots before it.
+SLIDE||Wrap after Saturday||Start a new line when the week is full.
+K||The weekday of day 1 and the days in the month are enough to print a month grid.
+PR||A month starts on Wednesday, which is weekday number 3. How many blank slots come before day 1?||Print the weekday number.
+PS||say(text(3))
+Q||choice||What do you need to print a month calendar?||The weekday of day 1 and the number of days in the month~~Only the year~~Only the month name||1||Those two values set the blanks and the number of days.
+Q||blank||How many columns does a week calendar have?||7||_||There are seven days in a week, so seven columns.
+Q||tf||The weekday of day 1 tells you how many blank slots come before day 1.||True~~False||1||True. Each blank slot is one day before the first.
+L||u18l9||18||Reminders and plans||4
+I||A reminder joins a date, a short message, and a way to check what is coming soon. A small list of reminder records is enough for a calm weekly plan.
+H||Find upcoming events
+P||Pick a start date. For each reminder, subtract the start day number from the reminder day number. Keep events with a gap from 0 to 14 days. These are the reminders coming soon.
+C||import `datetime`
+C||task days_before_year(y) {
+C||    make n = y - 1
+C||    return 365 * n + floor(n / 4) - floor(n / 100) + floor(n / 400)
+C||}
+C||task day_number(y, m, d) {
+C||    return days_before_year(y) + day_of_year(y, m, d)
+C||}
+H||Pick the next reminder
+P||Keep two variables for the next reminder: its name and its gap. When a new gap is smaller and not negative, update both. This finds the soonest reminder without sorting.
+C||task show_reminders() {
+C||    make start = { year: 2026, month: 12, day: 19 }
+C||    make reminders = [{ name: `Buy gifts`, year: 2026, month: 12, day: 20 }, { name: `Call Ada`, year: 2026, month: 12, day: 24 }, { name: `Old task`, year: 2026, month: 12, day: 10 }, { name: `Far trip`, year: 2027, month: 2, day: 1 }]
+C||    make next_name = ``
+C||    make next_gap = 999999
+C||    for each r in reminders {
+C||        make gap = day_number(r.year, r.month, r.day) - day_number(start.year, start.month, start.day)
+C||        if gap >= 0 and gap <= 14 {
+C||            if gap == 1 {
+C||                say(r.name + `: 1 day left`)
+C||            } else {
+C||                say(r.name + `: ` + text(gap) + ` days left`)
+C||            }
+C||        }
+C||        if gap >= 0 and gap < next_gap {
+C||            set next_gap = gap
+C||            set next_name = r.name
+C||        }
+C||    }
+C||    if next_name != `` {
+C||        make next_word = `days`
+C||        if next_gap == 1 {
+C||            set next_word = `day`
+C||        }
+C||        say(`Next reminder: ` + next_name + ` (` + text(next_gap) + ` ` + next_word + ` from now)`)
+C||    }
+C||}
+C||show_reminders()
+K||A short reminder list with day gaps helps you see what is coming soon and what is next.
+PR||Write a condition that checks a gap is between 0 and 14, inclusive. Print upcoming when gap is 7.||Use and to join two comparisons.
+PS||make gap = 7
+PS||if gap >= 0 and gap <= 14 {
+PS||    say(`upcoming`)
+PS||}
+Q||choice||What is a reminder in this lesson?||A record with a date and a short message~~A kind of window~~A music track||1||A reminder stores a date and a short message.
+Q||tf||Checking gap >= 0 keeps past events out of the upcoming list.||True~~False||1||True. A negative gap means the event has passed.
+Q||blank||Which datetime call gives the day of the year for a date?||day_of_year||_||day_of_year is used inside day_number.
+L||u18l10||18||Review: a schedule tool||5
+I||Now put the pieces together. Use dates in records, weekday names, and durations to print a small weekly plan with a total.
+H||Build the plan
+P||Keep each task in a record with a name, a date, and a number of minutes. Loop over the tasks. For each one, find the weekday name, print the date and task, and add its minutes to the total.
+C||import `datetime`
+C||task weekday(y, m, d) {
+C||    make offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+C||    make yy = y
+C||    if m < 3 {
+C||        set yy = yy - 1
+C||    }
+C||    return (yy + floor(yy / 4) - floor(yy / 100) + floor(yy / 400) + offsets[m] + d) % 7
+C||}
+C||task show_plan() {
+C||    make names = [`Sunday`, `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`]
+C||    make tasks = [{ name: `Plan week`, year: 2026, month: 12, day: 21, minutes: 20 }, { name: `Read lesson`, year: 2026, month: 12, day: 22, minutes: 30 }, { name: `Music practice`, year: 2026, month: 12, day: 24, minutes: 40 }, { name: `Review`, year: 2026, month: 12, day: 27, minutes: 25 }]
+C||    make total = 0
+C||    for each t in tasks {
+C||        make w = weekday(t.year, t.month, t.day)
+C||        say(names[w + 1] + ` ` + text(t.month) + `/` + text(t.day) + `: ` + t.name + ` (` + text(t.minutes) + ` min)`)
+C||        set total = total + t.minutes
+C||    }
+C||    say(`Total planned: ` + text(total) + ` minutes`)
+C||}
+C||show_plan()
+H||Check the edge cases
+P||Try a plan with one task, then an empty plan, then a task on 29 February in a leap year. Check that your weekday and month helpers still give the right result near the end of a year.
+K||A schedule tool joins a date, a weekday name, and a duration into one clear plan.
+PR||Make a task record with a name and minutes, then print its name and minutes.||Read the fields with dots.
+PS||make t = { name: `Walk`, minutes: 30 }
+PS||say(t.name + `: ` + text(t.minutes) + ` min`)
+Q||choice||Why keep tasks in a list of records?||Each task keeps its own date and minutes together~~Lists cannot hold dates~~Records run faster||1||A record keeps related fields together for each task.
+Q||order||Put these steps in order to print a weekly plan.||Add the task minutes to the total~~Loop over the task records~~Print the weekday and task name||2,3,1||Loop over the records, print each task, then add its minutes.
+Q||blank||Which module has leap_year and days_in_month?||datetime||_||Import datetime for calendar helpers.
+PRJ||u18||Countdown Planner||Print a sorted day-by-day event plan with friendly labels.||countdown_planner.lml
+H||What you will build
+P||This program starts with a small list of events and day offsets from today. It adds your own event if you type one, sorts the list by days, and prints each event with a friendly label such as Today, Tomorrow, or In 3 days.
+STEP||Start a new file called countdown_planner.lml and import text.
+STEP||Write a label task and a small sort task for the event records.
+STEP||Read an optional event, add it to the list, sort, and print the plan.
+K||Sort the event records by day offset, then label each one with clear words.
+C||import `text`
+C||
+C||task label(gap) {
+C||    if gap == 0 {
+C||        return `Today`
+C||    }
+C||    if gap == 1 {
+C||        return `Tomorrow`
+C||    }
+C||    if gap > 1 {
+C||        return `In ` + text(gap) + ` days`
+C||    }
+C||    return text(-gap) + ` days ago`
+C||}
+C||
+C||task sort_events(events) {
+C||    make out = []
+C||    for each ev in events {
+C||        make placed = false
+C||        make next = []
+C||        for each cur in out {
+C||            if not placed and ev.days < cur.days {
+C||                set next = append(next, ev)
+C||                set placed = true
+C||            }
+C||            set next = append(next, cur)
+C||        }
+C||        if not placed {
+C||            set next = append(next, ev)
+C||        }
+C||        set out = next
+C||    }
+C||    return out
+C||}
+C||
+C||task run_planner() {
+C||    say(`Countdown Planner`)
+C||    make events = [{ name: `Submit form`, days: 5 }, { name: `Call family`, days: 1 }, { name: `Read lesson`, days: 0 }, { name: `Music night`, days: 3 }]
+C||    make extra = trim(input(`Your event name (press Enter for none): `))
+C||    if extra != `` {
+C||        make raw = trim(input(`Days from now for your event (press Enter for 2): `))
+C||        make days = 2
+C||        if raw != `` and is_digits(raw) {
+C||            set days = number(raw)
+C||        }
+C||        set events = append(events, { name: extra, days: days })
+C||    }
+C||    make sorted = sort_events(events)
+C||    say(`Plan from now:`)
+C||    for each ev in sorted {
+C||        say(label(ev.days) + `: ` + ev.name)
+C||    }
+C||    make soon = sorted[1]
+C||    say(`Soonest: ` + soon.name + ` (` + label(soon.days) + `)`)
+C||}
+C||
+C||run_planner()
+C||
+STEP||Build it. Press Enter at both prompts to use the built-in sample events.
+K||Press Enter for the sample plan. Type an event name and a number of days to add your own event and see where it lands.
+"
+}

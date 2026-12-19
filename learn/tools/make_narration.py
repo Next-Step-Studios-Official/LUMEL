@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Create the offline narration scripts and audio for all Lumel Learn lessons.
 
-The audio is generated on Windows with the built-in SAPI voices. The WAV files
-are saved in assets/audio/ and play in the app window with no network.
+Lesson scripts are saved in assets/narration_text/. On Windows, the built-in
+SAPI voices make WAV files in build/narration_wav/, and ffmpeg converts them
+to small MP3 files in assets/audio/ that play in the app window with no
+network. The WAV files are removed after a full run.
 
 Run from the repo root or anywhere:
-    python tools/make_narration.py [--limit N] [--words 165]
+    python tools/make_narration.py [--only u1l1] [--encode-only] [--speech-only]
 """
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import wave
@@ -104,65 +107,110 @@ foreach ($it in $items) {
   $synth.Speak($it.text)
   $synth.SetOutputToNull()
   $done++
-  if ($done % 5 -eq 0) { Write-Host ("made " + $done + " of " + $items.Count) }
+  if ($done % 10 -eq 0) { Write-Host ("made " + $done + " of " + $items.Count) }
 }
 $synth.Dispose()
 Write-Host ("done " + $done + " files")
 '''
 
 
+def find_ffmpeg():
+    cands = []
+    if shutil.which("ffmpeg"):
+        cands.append(shutil.which("ffmpeg"))
+    cands += [str(ROOT / "build" / "tools" / "ffmpeg.exe"),
+              str(ROOT / "build" / "tools" / "ffmpeg"),
+              r"C:\Users\Panda\AppData\Local\Temp\ffmpeg_portable\ffmpeg.exe"]
+    for c in cands:
+        if c and Path(c).exists():
+            return c
+    raise AssertionError("ffmpeg not found. Put ffmpeg in learn/build/tools/ or set FFMPEG.")
+
+
+def encode_all(items, wav_dir, out_dir, ffmpeg):
+    done = 0
+    for it in items:
+        wav = wav_dir / (it["id"] + ".wav")
+        mp3 = out_dir / (it["id"] + ".mp3")
+        if not wav.exists():
+            raise AssertionError("Missing WAV: " + str(wav))
+        if mp3.exists() and mp3.stat().st_mtime >= wav.stat().st_mtime and mp3.stat().st_size > 1000:
+            done += 1
+            continue
+        r = subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-i", str(wav),
+                            "-ac", "1", "-ar", "22050", "-codec:a", "libmp3lame", "-b:a", "96k", str(mp3)],
+                           capture_output=True, text=True)
+        if r.returncode != 0 or not mp3.exists():
+            raise AssertionError("ffmpeg failed for %s: %s" % (it["id"], (r.stderr or "")[-400:]))
+        done += 1
+        if done % 20 == 0:
+            print("encoded", done, "of", len(items), flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--words", type=int, default=165)
     ap.add_argument("--only", default="")
+    ap.add_argument("--words", type=int, default=185)
+    ap.add_argument("--encode-only", action="store_true")
+    ap.add_argument("--speech-only", action="store_true")
+    ap.add_argument("--keep-wav", action="store_true")
     args = ap.parse_args()
     records = check_content.load_rows()
     lessons = [r for r in records if r["kind"] == "L"]
     out_dir = ROOT / "assets" / "audio"
     text_dir = ROOT / "assets" / "narration_text"
+    wav_dir = ROOT / "build" / "narration_wav"
     out_dir.mkdir(parents=True, exist_ok=True)
     text_dir.mkdir(parents=True, exist_ok=True)
+    wav_dir.mkdir(parents=True, exist_ok=True)
     items = []
     for l in lessons:
         if args.only and l["a"] != args.only:
             continue
         script = limit_words(lesson_sentences(records, l), args.words)
         (text_dir / (l["a"] + ".txt")).write_text(script + "\n", encoding="utf-8")
-        items.append({"id": l["a"], "text": script, "skip": l["a"] == args.only and False})
-        if args.limit and len(items) >= args.limit:
-            break
-    build = ROOT / "build_test"
+        wav = wav_dir / (l["a"] + ".wav")
+        items.append({"id": l["a"], "text": script, "skip": wav.exists() and wav.stat().st_size > 1000})
+    build = ROOT / "build"
     build.mkdir(parents=True, exist_ok=True)
     list_path = build / "narration_list.json"
     list_path.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
     ps_path = build / "make_narration.ps1"
     ps_path.write_text(PS_SCRIPT, encoding="utf-8")
-    if args.only or args.limit:
-        print("wrote scripts for", len(items), "lessons")
-    r = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps_path),
-         "-ListPath", str(list_path), "-OutDir", str(out_dir)],
-        text=True, capture_output=True,
-    )
-    print(r.stdout[-2000:])
-    if r.returncode != 0:
-        print(r.stderr[-2000:])
-        return r.returncode
+    print("scripts for", len(items), "lessons; wavs to make:", sum(1 for i in items if not i["skip"]), flush=True)
+    if not args.encode_only:
+        r = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps_path),
+             "-ListPath", str(list_path), "-OutDir", str(wav_dir)],
+            text=True, capture_output=True,
+        )
+        print(r.stdout[-1500:], flush=True)
+        if r.returncode != 0:
+            print(r.stderr[-1500:], flush=True)
+            return r.returncode
+    if args.speech_only:
+        return 0
+    ffmpeg = find_ffmpeg()
+    encode_all(items, wav_dir, out_dir, ffmpeg)
+    if args.only:
+        return 0
     total = 0
     seconds = 0.0
     made = 0
     for l in lessons:
-        p = out_dir / (l["a"] + ".wav")
+        p = out_dir / (l["a"] + ".mp3")
         if p.exists():
             made += 1
             total += p.stat().st_size
-            try:
-                with wave.open(str(p), "rb") as w:
-                    seconds += w.getnframes() / float(w.getframerate())
-            except Exception:
-                pass
-    print("wav files:", made, "total MB:", round(total / 1048576.0, 2), "minutes:", round(seconds / 60.0, 1))
+    for p in wav_dir.glob("*.wav"):
+        try:
+            with wave.open(str(p), "rb") as w:
+                seconds += w.getnframes() / float(w.getframerate())
+        except Exception:
+            pass
+    print("mp3 files:", made, "total MB:", round(total / 1048576.0, 2), "minutes:", round(seconds / 60.0, 1), flush=True)
+    if not args.keep_wav and not args.only:
+        shutil.rmtree(wav_dir, ignore_errors=True)
     return 0
 
 

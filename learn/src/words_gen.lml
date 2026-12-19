@@ -213,3 +213,257 @@ task gen_rhymes(topic, mood, lines) {
     set out = append(out, "  A small clear idea that can light up the dark.")
     return join(out, "\n")
 }
+task wg_cap(word) {
+    if count(word) == 0 {
+        return ""
+    }
+    return upper(slice(word, 1, 1)) + slice(word, 2, count(word) - 1)
+}
+
+task wg_letter_word(ch, idx) {
+    make table = [
+        ["a", ["always", "ask", "open"]],
+        ["b", ["brave", "bright", "bring"]],
+        ["c", ["calm", "carry", "clear"]],
+        ["d", ["deep", "dance", "dream"]],
+        ["e", ["every", "echo", "even"]],
+        ["f", ["find", "follow", "free"]],
+        ["g", ["gentle", "gather", "grow"]],
+        ["h", ["hold", "hear", "happy"]],
+        ["i", ["invite", "inner", "imagine"]],
+        ["j", ["just", "join", "joyful"]],
+        ["k", ["keep", "kind", "know"]],
+        ["l", ["light", "listen", "lively"]],
+        ["m", ["make", "move", "mindful"]],
+        ["n", ["near", "notice", "new"]],
+        ["o", ["offer", "open", "onward"]],
+        ["p", ["pause", "play", "peaceful"]],
+        ["q", ["quiet", "quick", "quietly"]],
+        ["r", ["reach", "rest", "ready"]],
+        ["s", ["sing", "slow", "steady"]],
+        ["t", ["take", "turn", "true"]],
+        ["u", ["unite", "upward", "under"]],
+        ["v", ["voice", "visit", "vast"]],
+        ["w", ["walk", "warm", "wonder"]],
+        ["y", ["yield", "young", "yes"]],
+        ["z", ["zero", "zoom", "zest"]]
+    ]
+    make l = lower(ch)
+    for each row in table {
+        if row[1] == l {
+            make xs = row[2]
+            make k = (idx % count(xs)) + 1
+            return xs[k]
+        }
+    }
+    return ""
+}
+
+task wg_sound_bank(letter) {
+    make fallback = ["s", ["soft", "slow", "small", "steady"], ["songs", "steps", "stories", "stars"], ["sing", "stay", "shine", "start"]]
+    make table = [
+        ["a", ["amber", "active", "airy", "awake"], ["ants", "apples", "acorns", "arrows"], ["arrive", "ask", "add", "aim"]],
+        ["b", ["bright", "brave", "bold", "busy"], ["bells", "balls", "birds", "beats"], ["bounce", "bring", "build", "bloom"]],
+        ["c", ["calm", "clear", "cool", "careful"], ["cats", "clouds", "clocks", "cups"], ["call", "carry", "clap", "climb"]],
+        ["d", ["daring", "deep", "dizzy", "dusty"], ["drums", "dogs", "dots", "doors"], ["dance", "dream", "dash", "dig"]],
+        ["f", ["fast", "fine", "fresh", "fuzzy"], ["frogs", "flowers", "feet", "feathers"], ["fly", "find", "flip", "fall"]],
+        ["g", ["gentle", "glad", "golden", "giant"], ["geese", "gardens", "grapes", "gates"], ["glow", "gather", "grin", "go"]],
+        ["h", ["happy", "humble", "huge", "hungry"], ["hats", "hills", "hands", "houses"], ["hop", "hum", "hide", "hug"]],
+        ["j", ["jolly", "jumpy", "just", "jazzy"], ["jets", "jars", "jumpers", "jokes"], ["jump", "jog", "juggle", "joke"]],
+        ["k", ["kind", "keen", "knobby", "kooky"], ["kites", "kids", "keys", "kettles"], ["keep", "kick", "knock", "kneel"]],
+        ["l", ["light", "lively", "lucky", "little"], ["lamps", "leaves", "lions", "letters"], ["laugh", "leap", "listen", "look"]],
+        ["m", ["merry", "mighty", "mellow", "muddy"], ["mice", "moons", "maps", "mugs"], ["march", "mix", "make", "move"]],
+        ["n", ["neat", "nice", "narrow", "nimble"], ["notes", "nests", "nuts", "nails"], ["nod", "nap", "name", "nudge"]],
+        ["p", ["pretty", "proud", "plain", "patient"], ["pigs", "pens", "plums", "planes"], ["play", "paint", "pick", "pause"]],
+        ["r", ["round", "rapid", "red", "ready"], ["rabbits", "rivers", "ropes", "rings"], ["run", "reach", "roll", "rest"]],
+        ["s", ["soft", "slow", "small", "steady"], ["songs", "steps", "stories", "stars"], ["sing", "stay", "shine", "start"]],
+        ["t", ["tiny", "tall", "tidy", "tender"], ["tigers", "trees", "teacups", "trains"], ["tap", "turn", "toss", "try"]],
+        ["w", ["warm", "wide", "wild", "wise"], ["wolves", "waves", "wings", "walls"], ["walk", "wave", "wiggle", "wait"]]
+    ]
+    make l = lower(letter)
+    for each row in table {
+        if row[1] == l {
+            return row
+        }
+    }
+    return fallback
+}
+
+task gen_haiku(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make nouns = ["rain", "leaf", "cloud", "lamp", "path", "wind", "star", "stone"]
+    make adjs = ["soft", "quiet", "bright", "slow", "warm", "clear", "small", "calm"]
+    make verbs = ["falls", "drifts", "glows", "turns", "rests", "sings", "waits", "moves"]
+    make n1 = wg_pick(nouns)
+    make n2 = wg_pick(nouns)
+    make n3 = wg_pick(nouns)
+    make a1 = wg_pick(adjs)
+    make a2 = wg_pick(adjs)
+    make v1 = wg_pick(verbs)
+    make v2 = wg_pick(verbs)
+    set out = append(out, "A " + mood + " haiku in 5-7-5 shape about " + topic + ".")
+    set out = append(out, "")
+    set out = append(out, wg_cap(a1) + " " + n1 + " " + v1 + ", " + a2 + " " + n2 + ".")
+    set out = append(out, wg_cap(topic) + " " + v2 + " " + a1 + " " + n1 + " " + v2 + " " + a2 + " " + n2 + " " + n3 + ".")
+    set out = append(out, n3 + " " + v2 + " " + a2 + ", " + n1 + " stays.")
+    set out = append(out, "")
+    set out = append(out, "Five sounds, then seven, then five. Try swapping one word in each line.")
+    return join(out, "\n")
+}
+
+task gen_limerick(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make nouns = ["lamp", "song", "dream", "note"]
+    make n1 = wg_pick(nouns)
+    set out = append(out, "A " + mood + " limerick about " + topic + ".")
+    set out = append(out, "")
+    set out = append(out, "There once was a " + mood + " dreamer away by the bay,")
+    set out = append(out, "Who wrote a small song about " + topic + " each day.")
+    set out = append(out, "They tapped with a grin,")
+    set out = append(out, "And let the " + n1 + " come in,")
+    set out = append(out, "Then shared the bright tune on the way.")
+    set out = append(out, "")
+    set out = append(out, "Limericks have five lines. Lines one, two, and five rhyme.")
+    return join(out, "\n")
+}
+
+task gen_acrostic(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make adjs = ["bright", "quiet", "steady", "gentle", "brave", "clear", "warm", "kind"]
+    make nouns = ["light", "heart", "path", "song", "dream", "step", "voice", "day"]
+    make verbs = ["shines", "waits", "moves", "sings", "holds", "turns", "stays", "calls"]
+    make letters = []
+    for each c in split(topic, "") {
+        if contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", c) {
+            set letters = append(letters, c)
+        }
+    }
+    if count(letters) == 0 {
+        set letters = append(letters, "l")
+    }
+    set out = append(out, "A " + mood + " acrostic for " + topic + ".")
+    set out = append(out, "")
+    make total = count(letters)
+    if total > 10 {
+        set total = 10
+    }
+    make i = 1
+    make ch = ""
+    make w = ""
+    while i <= total {
+        set ch = letters[i]
+        set w = wg_letter_word(ch, i)
+        if w == "" {
+            set out = append(out, upper(ch) + " leads the way.")
+        } else {
+            set out = append(out, wg_cap(w) + " " + wg_pick(adjs) + " " + wg_pick(nouns) + " " + wg_pick(verbs) + ".")
+        }
+        set i = i + 1
+    }
+    set out = append(out, "")
+    set out = append(out, "Each line starts with one letter of your word. Swap a word to make it yours.")
+    return join(out, "\n")
+}
+
+task gen_rhyme_bank(topic, mood, lines) {
+    make w = lower(trim(topic))
+    if w == "" {
+        set w = "night"
+    }
+    make hits = wg_rhymes_table(w)
+    make families = ["-ay: day, way, play, stay, say, ray", "-ight: night, light, bright, flight, sight, right", "-eat: beat, street, heat, neat, seat, repeat", "-ound: sound, round, ground, found, bound", "-ong: song, long, strong, along, belong", "-ime: time, rhyme, climb, prime, chime", "-ue: blue, true, new, view, through"]
+    make alt = "day"
+    make out = []
+    set out = append(out, "Rhyme bank for " + w + " (" + mood + " mood):")
+    set out = append(out, "")
+    if count(hits) == 0 {
+        set out = append(out, "No table match. Try these families:")
+        for each f in families {
+            set out = append(out, "  " + f)
+        }
+        set out = append(out, "")
+    } else {
+        set alt = wg_pick(hits)
+        set out = append(out, "Words that rhyme with " + w + ":")
+        set out = append(out, "  " + join(hits, ", "))
+        set out = append(out, "")
+        set out = append(out, "Couplet ideas:")
+        set out = append(out, "  I thought of " + w + " and then of " + alt + ",")
+        set out = append(out, "  A " + mood + " little thought that made me smile.")
+        set out = append(out, "  Say " + w + " once and let it " + wg_pick(["ring", "stay", "play", "sway"]) + ",")
+        set out = append(out, "  Then " + alt + " answers in a " + mood + " style.")
+        set out = append(out, "")
+    }
+    set out = append(out, "Make your own pair: pick two rhyming words and put them at the end of two lines.")
+    return join(out, "\n")
+}
+
+task gen_alliteration(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make sound = lower(slice(topic, 1, 1))
+    if not contains("abcdefghijklmnopqrstuvwxyz", sound) {
+        set sound = "s"
+    }
+    make target = lines
+    if target < 3 {
+        set target = 3
+    }
+    if target > 8 {
+        set target = 8
+    }
+    make bank = wg_sound_bank(sound)
+    make adjs = bank[2]
+    make nouns = bank[3]
+    make verbs = bank[4]
+    make out = []
+    set out = append(out, "A " + mood + " alliteration about " + topic + ".")
+    set out = append(out, "")
+    make i = 1
+    make a = ""
+    make n = ""
+    make v = ""
+    make n2 = ""
+    while i <= target {
+        set a = adjs[(i % count(adjs)) + 1]
+        set n = nouns[(i % count(nouns)) + 1]
+        set v = verbs[(i % count(verbs)) + 1]
+        set n2 = nouns[((i + 1) % count(nouns)) + 1]
+        set out = append(out, wg_cap(a) + " " + n + " " + v + " " + n2 + ".")
+        set i = i + 1
+    }
+    set out = append(out, "")
+    set out = append(out, "All the action words and naming words start with the same sound. Read it out loud.")
+    return join(out, "\n")
+}
+
+task gen_by_kind(kind, topic, mood, lines) {
+    make k = lower(trim(kind))
+    if k == "rap" {
+        return gen_rap(topic, mood, lines)
+    }
+    if k == "story" {
+        return gen_story(topic, mood, lines)
+    }
+    if k == "rhymes" {
+        return gen_rhymes(topic, mood, lines)
+    }
+    if k == "haiku" {
+        return gen_haiku(topic, mood, lines)
+    }
+    if k == "limerick" {
+        return gen_limerick(topic, mood, lines)
+    }
+    if k == "acrostic" {
+        return gen_acrostic(topic, mood, lines)
+    }
+    if k == "rhyme_bank" {
+        return gen_rhyme_bank(topic, mood, lines)
+    }
+    if k == "alliteration" {
+        return gen_alliteration(topic, mood, lines)
+    }
+    return gen_poem(topic, mood, lines)
+}

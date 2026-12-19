@@ -1,0 +1,386 @@
+# course_u13.lml - Unit 13: Text craft and patterns.
+
+task u13_data() {
+    return "
+U||13||Text craft and patterns||Shape, clean, and check words like a careful text craftsperson.
+L||u13l1||13||Deep text handling||5
+I||Text is a row of characters. When you know how characters are stored, you can count, read, and change them with confidence.
+H||Characters and positions
+P||count tells how many characters are in a text. slice takes a start position and a length. Positions start at 1, just like lists.
+C||make word = `Lumel`
+C||say(`Length: ` + text(count(word)))
+C||say(`First: ` + slice(word, 1, 1))
+C||say(`Last: ` + text_at(word, count(word)))
+H||Visit each character
+P||split with empty text makes a list of single characters. A for each loop can visit them one by one. This is the base of many text tools.
+C||make letters = split(`abc`, ``)
+C||make out = ``
+C||for each ch in letters {
+C||    set out = out + upper(ch) + `.`
+C||}
+C||say(out)
+H||Build new text
+P||Start with empty text and add pieces inside a loop. The result is a new text. The old text does not change.
+K||Text is a row of characters. Count it, slice it, or visit each character with split and a loop.
+PR||Print the middle character of Lumel, which is m.||Position 3 has length 1.
+PS||say(slice(`Lumel`, 3, 1))
+Q||choice||What does count return for the text Lumel?||5~~4~~6||1||Lumel has five characters.
+Q||blank||Which call gives one character from a text at a position?||text_at||_||text_at(word, 2) gives the second character.
+Q||tf||split with empty text makes a list of single characters.||True~~False||1||True. Each part is one character.
+L||u13l2||13||Slicing and trimming||5
+I||Real text often has extra spaces and messy edges. slice and trim help you keep only the part you need.
+H||Clean the edges
+P||trim removes spaces from the start and the end. It does not touch spaces in the middle. Clean input as soon as you read it.
+C||import `text`
+C||make raw = `   calm code   `
+C||make clean = trim(raw)
+C||say(`[` + clean + `]`)
+C||say(`Before: ` + text(count(raw)) + ` After: ` + text(count(clean)))
+H||Cut a piece out
+P||slice takes a start and a length. Use it to grab a code, a first name, or a file ending. Check the length first so you stay inside the text.
+C||make code = `LUMEL-2026`
+C||say(slice(code, 1, 5))
+C||say(slice(code, 7, 4))
+H||Pad for neat columns
+P||The text module has pad_left and pad_right. They add a character until the text reaches a set width. This keeps simple tables lined up.
+C||say(pad_left(`7`, 3, `0`))
+C||say(pad_right(`Hi`, 5, `.`))
+SLIDE||Trim the edges||trim removes extra spaces at the start and end of text.
+SLIDE||Slice with care||slice needs a start position and a length, and both must fit.
+SLIDE||Pad for tables||pad_left and pad_right line up short text in simple reports.
+K||Trim input early, slice with care, and pad text when you want neat columns.
+PR||Trim the text Lumel with two spaces on each side and print its length.||Use count on trim of the text.
+PS||say(text(count(trim(`  Lumel  `))))
+Q||choice||What does trim do to the text with spaces around hi?||Gives hi~~Gives h i~~Deletes it||1||trim removes spaces at both ends.
+Q||blank||What does pad_left(`7`, 3, `0`) return?||007||_||It adds zeros on the left until the length is 3.
+Q||order||Put the lines in order to print the first three letters of Lumel.||say(slice(word, 1, 3))~~make word = `Lumel`||2,1||Make the text before you slice it.
+Q||tf||trim removes spaces from the middle of a text.||True~~False||2||False. trim only cleans the two ends.
+L||u13l3||13||Case and comparison||4
+I||Big letters and small letters are different values until you compare them with care. Case tools make matching calm and fair.
+H||Change case
+P||lower makes all letters small. upper makes them big. Use them when the way a person typed a word should not matter.
+C||import `text`
+C||make answer = `YeS`
+C||say(lower(answer))
+C||say(upper(answer))
+C||say(text(lower(answer) == `yes`))
+H||Compare without shouting
+P||Comparing lower(a) with lower(b) treats Lumel and lumel as the same. This is useful for yes and no answers, names, and commands.
+C||make a = `Lumel`
+C||make b = `LUMEL`
+C||say(text(a == b))
+C||say(text(lower(a) == lower(b)))
+H||Neat titles
+P||The text module has capitalize and title_case. capitalize makes the first letter big. title_case makes the first letter of each word big.
+C||say(capitalize(`lumel learn`))
+C||say(title_case(`calm code every day`))
+K||Compare text with lower when case should not matter. Use capitalize and title_case to tidy names.
+PR||Check if the answer YES matches yes, ignoring case.||Compare lower(answer) with yes.
+PS||make answer = `YES`
+PS||say(text(lower(answer) == `yes`))
+Q||choice||Which comparison treats Lumel and LUMEL as the same?||lower(a) == lower(b)~~a == b~~count(a) == count(b)||1||lower makes both sides the same case before comparing.
+Q||blank||Which call makes all letters small?||lower||_||lower of Hi gives hi.
+Q||tf||upper changes text to capital letters.||True~~False||1||True. upper of hi gives HI.
+L||u13l4||13||Searching and counting||5
+I||You can ask text questions and get useful answers. Search for a part, check the ends, and count how often something appears.
+H||Find a part
+P||contains tells if a part is inside. find gives the first position, or 0 when it is missing. text_find starts the search later in the text.
+C||import `text`
+C||make line = `learn lumel with lumel`
+C||say(text(contains(line, `lumel`)))
+C||say(text(find(line, `lumel`)))
+C||say(text(text_find(line, `lumel`, 7)))
+C||say(text(find(line, `python`)))
+H||Check the edges
+P||starts_with and ends_with check the first and last part of a text. They are handy for file names, codes, and tags.
+C||make file = `notes.lml`
+C||say(text(starts_with(file, `notes`)))
+C||say(text(ends_with(file, `.lml`)))
+H||Count a letter
+P||Visit each character and add 1 when it matches. The text module has count_char for this job. Count vowels or a chosen letter in a sentence.
+C||say(text(count_char(`banana`, `a`)))
+C||make hits = 0
+C||for each c in split(`hello`, ``) {
+C||    if c == `l` {
+C||        set hits = hits + 1
+C||    }
+C||}
+C||say(text(hits))
+SLIDE||Ask the text questions||contains, find, starts_with, and ends_with answer different questions.
+SLIDE||Missing parts give zero||find returns 0 when it cannot find the part.
+SLIDE||Count with a loop||Visit each character and add 1 for every match.
+K||Use contains for yes or no, find for a position, and a loop to count matches.
+PR||Count how many times the letter o appears in moon.||Use count_char from text or a loop.
+PS||import `text`
+PS||say(text(count_char(`moon`, `o`)))
+Q||choice||What does find return when the part is not there?||0~~1~~-1||1||Lumel uses 0 for not found.
+Q||blank||Which call checks if text ends with a part?||ends_with||_||ends_with of a.lml and .lml gives true.
+Q||order||Put lines in order to print 2, the count of l in hello.||say(text(hits))~~make hits = 2||2,1||Count first, then print.
+Q||tf||contains gives true or false.||True~~False||1||True. contains answers if a part is inside.
+L||u13l5||13||Splitting and joining||5
+I||Split turns one text into a list. Join turns a list back into one text. Together they solve many everyday text jobs.
+H||Split on a separator
+P||split cuts at every separator. The separator itself is not kept. Split a sentence on spaces or a row on commas.
+C||import `text`
+C||make line = `calm,clear,code`
+C||make parts = split(line, `,`)
+C||say(text(count(parts)))
+C||say(parts[2])
+H||Join with a glue
+P||join puts a list together with a separator between items. Use a space for sentences, a comma for data, or a short word for labels.
+C||make words_list = [`red`, `green`, `blue`]
+C||say(join(words_list, ` and `))
+H||Clean words with text
+P||Splitting on spaces can leave empty parts when there are extra spaces. The words call in the text module trims and skips empty parts. Use it when you count or clean words.
+C||make messy = `  one   two   three  `
+C||say(join(words(messy), `-`))
+K||split breaks text into a list and join builds text back with a separator you choose.
+PR||Split a,b,c on commas and print the second part.||Index 2 holds b.
+PS||make parts = split(`a,b,c`, `,`)
+PS||say(parts[2])
+Q||choice||What does split of a b c on spaces give?||A list of three words~~One text~~A number||1||It returns a list with three items.
+Q||blank||What does join of a list a, b with a dash return?||a-b||_||The items are joined by a dash.
+Q||tf||join keeps the list exactly as it is and changes nothing.||True~~False||2||False. join makes a new text from the list.
+Q||choice||Which call skips extra spaces when splitting a sentence?||words from the text module~~find~~upper||1||words trims and returns only real words.
+L||u13l6||13||Building sentences||4
+I||A clear sentence is built in parts. Start with a small list of pieces, add punctuation, and join with care.
+H||Parts to sentence
+P||Put the pieces in a list. Join with single spaces. Then add a full stop at the end so the sentence reads well.
+C||import `text`
+C||make subject = `Mira`
+C||make verb = `writes`
+C||make thing = `calm code`
+C||make sentence = join([subject, verb, thing], ` `) + `.`
+C||say(sentence)
+H||Lists inside sentences
+P||Build a list of phrases in the right order, then join them with commas and and. Small steps keep the sentence easy to read.
+C||make items = [`a pen`, `a note`, `a plan`]
+C||make list_sentence = `I bring ` + items[1] + `, ` + items[2] + `, and ` + items[3] + `.`
+C||say(list_sentence)
+H||Label and value
+P||Reports look tidy when each line has a label and a value. A small task can build one line for you and keep the format in one place.
+C||task label_line(tag, val) {
+C||    return pad_right(tag + `:`, 10, ` `) + val
+C||}
+C||say(label_line(`Name`, `Mira`))
+C||say(label_line(`Score`, `42`))
+K||Build sentences from parts, join them cleanly, and add the final punctuation on purpose.
+PR||Build and print the sentence Lumel is calm. from a list of words.||Use join with a space and add a full stop.
+PS||say(join([`Lumel`, `is`, `calm`], ` `) + `.`)
+Q||choice||What does joining Lumel, is, calm with spaces and adding a full stop print?||Lumel is calm.~~Lumel,is,calm.~~Lumel is calm||1||The join adds spaces and the plus adds the full stop.
+Q||blank||Which call adds a separator between list items?||join||_||join builds one text from a list.
+Q||tf||It is best to add punctuation after the parts are joined.||True~~False||1||True. Add the full stop once the sentence is complete.
+L||u13l7||13||Cleaning messy input||5
+I||People type extra spaces, mixed case, and stray marks. Cleaning input first makes the rest of your program much simpler.
+H||Normalise spaces
+P||Trim the edges, then split on spaces and keep only real words. Join the words with one space. The result is clean, even if the input was messy.
+C||import `text`
+C||make raw = `  Hello    wide   world  `
+C||make clean = join(words(lower(raw)), ` `)
+C||say(clean)
+H||Remove marks you do not need
+P||replace swaps one part for another. Use it to remove brackets, dashes, and spaces from a phone number. Repeat it for each mark your data should not have.
+C||make phone = `(555) 123-4567`
+C||make digits_only = replace(replace(replace(replace(phone, `(`, ``), `)`, ``), `-`, ``), ` `, ``)
+C||say(digits_only)
+H||Check the result
+P||After cleaning, check the text still makes sense. For a name, check it is not empty. For a code, check the length. Good cleaning keeps data usable.
+C||make name = join(words(`   ADA   LOVELACE `), ` `)
+C||if count(name) > 0 {
+C||    say(`Name: ` + name)
+C||} else {
+C||    say(`Please type a name.`)
+C||}
+SLIDE||Clean in a clear order||Trim, split on spaces, drop empty parts, and join again.
+SLIDE||One replace at a time||Use replace for each mark you want to remove.
+SLIDE||Check after cleaning||Make sure the cleaned text is not empty and still fits the job.
+K||Clean input before you use it, and check the result so cleaning does not hide mistakes.
+PR||Turn the text with extra spaces, Ada Lovelace, into Ada Lovelace.||Use words and join.
+PS||import `text`
+PS||say(join(words(`  Ada   Lovelace  `), ` `))
+Q||choice||What is the best first step for messy input?||Trim and normalise the spaces~~Delete it~~Print it as is||1||Clean the edges and extra spaces first.
+Q||blank||Which call swaps one part of text for another?||replace||_||replace swaps one part for a new part.
+Q||tf||After cleaning input, you should check that it still makes sense.||True~~False||1||True. Cleaning can hide mistakes if the input was wrong.
+Q||order||Put the steps in order to clean spaces.||join the words with one space~~split on spaces~~trim the text||3,2,1||Trim first, split next, then join cleanly.
+L||u13l8||13||Simple patterns without regex||5
+I||You do not need a big pattern tool to check common formats. Starts, ends, length, and character checks cover many real cases.
+H||Check a format
+P||A simple product code looks like AB-123. Check the length, check the dash position, and check each part has the right kind of characters. The text module has is_digits and is_alpha.
+C||import `text`
+C||make code = `AB-123`
+C||make ok = count(code) == 6
+C||if slice(code, 3, 1) != `-` {
+C||    set ok = false
+C||}
+C||if not is_alpha(slice(code, 1, 2)) {
+C||    set ok = false
+C||}
+C||if not is_digits(slice(code, 4, 3)) {
+C||    set ok = false
+C||}
+C||say(`Code valid: ` + text(ok))
+H||Check every character
+P||Loop over each character when the format can vary in length. Use a flag that starts true. Set it to false as soon as a rule fails.
+C||make name = `calm_user`
+C||make good = count(name) >= 4
+C||for each ch in split(name, ``) {
+C||    if not (is_alpha(ch) or is_digits(ch) or ch == `_`) {
+C||        set good = false
+C||    }
+C||}
+C||say(`Name valid: ` + text(good))
+H||Check the ends
+P||starts_with and ends_with are fast checks for file names and tags. Combine them with a length check so a short fake name does not pass.
+C||make file = `report.lml`
+C||say(text(ends_with(file, `.lml`) and count(file) > 4))
+K||Most format checks are a mix of length, starts, ends, and a loop over characters.
+PR||Check that the text 42 is all digits.||Use is_digits from the text module.
+PS||import `text`
+PS||say(text(is_digits(`42`)))
+Q||choice||Which check confirms every character is a number character?||is_digits from text~~ends_with~~lower||1||is_digits returns true only when all characters are 0 to 9.
+Q||blank||Which call checks the first part of a text?||starts_with||_||starts_with of AB-123 and AB gives true.
+Q||tf||A flag variable can start true and become false when a rule fails.||True~~False||1||True. This is a simple way to track format checks.
+Q||order||Put the checks for AB-123 in a sensible order.||check the last three characters are digits~~check the length is 6~~check the first two characters are letters||2,3,1||Length first, then the parts.
+L||u13l9||13||Encoding a message||5
+I||An encoding changes how a message looks without hiding it for real security. A letter shift is a classic exercise that uses loops, slices, and positions.
+H||Shift letters by a number
+P||Each small letter sits at a position from 1 to 26 in the alphabet. Add a shift, wrap around with %, and pick the new letter. Keep other characters the same.
+C||task shift3(s2) {
+C||    make letters = `abcdefghijklmnopqrstuvwxyz`
+C||    make res = ``
+C||    for each c2 in split(s2, ``) {
+C||        make q = find(letters, c2)
+C||        if q > 0 {
+C||            set res = res + slice(letters, (q - 1 + 3) % 26 + 1, 1)
+C||        } else {
+C||            set res = res + c2
+C||        }
+C||    }
+C||    return res
+C||}
+C||say(shift3(`abc`))
+H||Wrap around the alphabet
+P||The % sign keeps a position inside 1 to 26. If z is at 26 and the shift is 3, 26 - 1 + 3 is 28, and 28 % 26 is 2, then add 1 to get position 3, which is c.
+C||make alpha = `abcdefghijklmnopqrstuvwxyz`
+C||say(slice(alpha, (26 - 1 + 3) % 26 + 1, 1))
+H||Use one loop for a message
+P||A loop works on a whole sentence. Shift each small letter and keep spaces and punctuation as they are. The same task can shift many messages.
+C||make s = `cat`
+C||make shift = 3
+C||make out = ``
+C||make p = 0
+C||make np = 0
+C||for each ch in split(s, ``) {
+C||    set p = find(alpha, ch)
+C||    if p > 0 {
+C||        set np = (p - 1 + shift) % 26 + 1
+C||        set out = out + slice(alpha, np, 1)
+C||    } else {
+C||        set out = out + ch
+C||    }
+C||}
+C||say(out)
+SLIDE||Pick a position||find gives the 1-based position of a letter in the alphabet.
+SLIDE||Wrap with percent||The % sign keeps shifted positions inside the alphabet.
+SLIDE||Encode with a task||Put the loop in a task so you can reuse it.
+K||An encoding is a clear set of steps. Plan the positions and edge cases, then test it.
+PR||Shift the word abc forward by 1 using the alphabet.||Add 1 to each position, wrapping around.
+PS||make alpha = `abcdefghijklmnopqrstuvwxyz`
+PS||say(slice(alpha, 2, 1) + slice(alpha, 3, 1) + slice(alpha, 4, 1))
+Q||choice||What does the % sign help with in a letter shift?||Wrapping around the alphabet~~Joining two texts~~Finding a word||1||% keeps the new position inside the 26 letters.
+Q||blank||What is the position of c in the alphabet?||3||_||a is 1, b is 2, c is 3.
+Q||tf||Letter shifting is real security for secrets.||True~~False||2||False. A shift is easy to break. Use it to learn, not to protect secrets.
+Q||choice||Which call gives the position of a letter inside a text?||find~~slice~~upper||1||find returns the position or 0.
+L||u13l10||13||Text mini-project review||5
+I||Time to bring the text tools together. You can count, clean, check, and report on a short message in one calm program.
+H||A text report
+P||Read a line, clean the spaces, count the words, and count the vowels. Print a small report with one line per fact. Short clear output helps the user check your work.
+C||import `text`
+C||make raw = `  Calm code makes clear apps  `
+C||make line = join(words(lower(raw)), ` `)
+C||make vowel_count = 0
+C||for each ch in split(line, ``) {
+C||    if contains(`aeiou`, ch) {
+C||        set vowel_count = vowel_count + 1
+C||    }
+C||}
+C||say(`Cleaned: ` + line)
+C||say(`Words: ` + text(count(words(line))))
+C||say(`Vowels: ` + text(vowel_count))
+C||say(`Characters: ` + text(count(line)))
+H||Handle the empty case
+P||Empty input is a real case. Test it and show a helpful message instead of a strange result. Good programs stay calm when input is missing.
+C||make raw2 = `   `
+C||make line2 = join(words(raw2), ` `)
+C||if count(line2) == 0 {
+C||    say(`Nothing to report.`)
+C||} else {
+C||    say(`You typed: ` + line2)
+C||}
+H||Your text toolbox
+P||You can now trim, slice, change case, search, split, join, clean, check formats, and shift letters. Pick the smallest tool for each job and test with odd input.
+K||Clean the text, use small tools, test empty input, and print a report a person can read.
+PR||Print the number of words in Lumel makes text calm.||Clean the line, then count(words(line)).
+PS||import `text`
+PS||make line = join(words(`Lumel makes text calm.`), ` `)
+PS||say(text(count(words(line))))
+Q||choice||Which tool should you use to remove extra spaces in the middle of a line?||split on spaces and join the real words~~trim only~~count||1||trim only cleans the ends, so split and join remove extra inner spaces.
+Q||blank||Which call gives the number of items in a list of words?||count||_||count of a word list gives the word count.
+Q||tf||An empty input should be tested like any other case.||True~~False||1||True. Empty input is a common edge case.
+Q||order||Put these steps in order for a clean text report.||count the words and vowels~~clean the spaces~~print the report||2,1,3||Clean first, count next, then print.
+PRJ||u13||Caesar Cipher||Encode and decode a short message with a shift.||caesar_cipher.lml
+H||What you will build
+P||This program asks for a message and a shift number. It shifts each letter forward to encode, then shifts back to decode. Blank answers use a sample message and shift 3.
+STEP||Start a new file called caesar_cipher.lml and import the text module.
+STEP||Write a shift_text task that moves each letter by a shift and keeps other characters.
+STEP||Read the message and shift, encode, decode back, and print all three.
+K||Letter shifting is a learning tool. It is not real security for secrets.
+C||import `text`
+C||
+C||task shift_text(s, shift) {
+C||    make lower_letters = `abcdefghijklmnopqrstuvwxyz`
+C||    make upper_letters = `ABCDEFGHIJKLMNOPQRSTUVWXYZ`
+C||    make sh = ((shift % 26) + 26) % 26
+C||    make chars = split(s, ``)
+C||    make out = ``
+C||    for each ch in chars {
+C||        make lp = find(lower_letters, ch)
+C||        if lp > 0 {
+C||            make np = (lp - 1 + sh) % 26 + 1
+C||            set out = out + slice(lower_letters, np, 1)
+C||        } else {
+C||            make up = find(upper_letters, ch)
+C||            if up > 0 {
+C||                make nup = (up - 1 + sh) % 26 + 1
+C||                set out = out + slice(upper_letters, nup, 1)
+C||            } else {
+C||                set out = out + ch
+C||            }
+C||        }
+C||    }
+C||    return out
+C||}
+C||
+C||task run_cipher() {
+C||    say(`Caesar Cipher`)
+C||    make text_in = trim(input(`Message (press Enter for hello lumel): `))
+C||    make shift_in = trim(input(`Shift number (press Enter for 3): `))
+C||    make message = `hello lumel`
+C||    if text_in != `` {
+C||        set message = text_in
+C||    }
+C||    make shift = 3
+C||    if shift_in != `` and is_digits(shift_in) {
+C||        set shift = number(shift_in)
+C||    }
+C||    make encoded = shift_text(message, shift)
+C||    make decoded = shift_text(encoded, 0 - shift)
+C||    say(`Message: ` + message)
+C||    say(`Shift: ` + text(shift))
+C||    say(`Encoded: ` + encoded)
+C||    say(`Decoded: ` + decoded)
+C||}
+C||
+C||run_cipher()
+"
+}

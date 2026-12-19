@@ -1,0 +1,322 @@
+# course_u23.lml - Unit 23: Bigger apps: structure and care.
+
+task u23_data() {
+    return "
+U||23||Bigger apps: structure and care||Plan, build, and test a bigger app with clear data and kind design.
+L||u23l1||23||Planning a multi-page app||5
+I||A bigger app has more than one page. A short page plan keeps the app calm and easy to move around.
+H||List the pages first
+P||Write each page name and its one job. A small app may need a home page, a cards page, and a settings page. Keep the list short.
+C||import `text`
+C||make pages = [`Home`, `Cards`, `Settings`]
+C||make jobs = [`Start here`, `Review cards`, `Change options`]
+C||say(`Page plan:`)
+C||make i = 1
+C||while i <= count(pages) {
+C||    say(text(i) + `. ` + pages[i] + ` - ` + jobs[i])
+C||    set i = i + 1
+C||}
+H||One job per page
+P||Each page should answer one question for the user. If a page tries to do three jobs, split it into two pages or move a part to a helper task.
+SLIDE||Pages have one job||Write the job of each page in one short sentence.
+SLIDE||Plan before you build||A small page list helps you see the whole app before you write code.
+SLIDE||Keep navigation simple||Users should always know where they are and how to go back home.
+K||Write a short page plan with one job for each page before you build.
+PR||Make a page plan with two pages, Home and Help, and print them.||Use a list and a while loop.
+PS||make pages = [`Home`, `Help`]
+PS||say(`1. ` + pages[1])
+PS||say(`2. ` + pages[2])
+Q||choice||What should each page in an app plan have?||One clear job~~Ten different jobs~~No name at all||1||One clear job keeps the page focused.
+Q||tf||Planning pages before coding helps you see the whole app.||True~~False||1||True. A plan makes the build easier.
+Q||order||Put the lines in order to print a page plan.||make pages = [`Home`, `Help`]~~say(pages[1])~~say(pages[2])||1,2,3||Create the list first, then print each page.
+L||u23l2||23||Records as models||4
+I||A record groups fields that belong together. Use one record for each item in your app, such as a flashcard.
+H||One record per item
+P||A flashcard has a question, an answer, and a tag. One record holds all three fields with clear names.
+C||make card = { question: `What is a list?`, answer: `An ordered group of values.`, tag: `basics` }
+C||say(card.question)
+C||say(card.answer)
+C||say(`Tag: ` + card.tag)
+H||Lists of records
+P||Keep many records in a list. Loop over the list and read a field from each record.
+C||make cards = [card, { question: `What is a loop?`, answer: `Code that repeats.`, tag: `basics` }]
+C||for each c in cards {
+C||    say(c.tag + `: ` + c.question)
+C||}
+K||A record gives each item a clear shape with named fields.
+PR||Make a record for a book with title and pages, then print the title.||Use dot access.
+PS||make book = { title: `Lumel`, pages: 120 }
+PS||say(book.title)
+Q||choice||What is a record good for?||Grouping named fields of one item~~Repeating code forever~~Storing only one number||1||A record groups fields with clear names.
+Q||blank||Which punctuation holds the fields of a record?||curly braces||_||Records are written inside curly braces.
+Q||tf||You can keep records in a list.||True~~False||1||True. A list can hold many records.
+L||u23l3||23||Validating input||5
+I||Users make typos and send empty lines. Check input before you use it, then show a clear message when something is missing.
+H||Check for empty input
+P||Use trim to remove spaces. If the text is empty, choose a safe default or ask again.
+C||make name = trim(input(`Your name: `))
+C||if name == `` {
+C||    set name = `friend`
+C||}
+C||say(`Hello, ` + name + `!`)
+H||Check a number range
+P||Turn number text with number and then check the range. and and or join two tests.
+C||make raw_age = trim(input(`Your age: `))
+C||if raw_age == `` {
+C||    set raw_age = `12`
+C||}
+C||make age = number(raw_age)
+C||if age < 5 or age > 120 {
+C||    say(`That age looks unusual.`)
+C||} else {
+C||    say(`Age noted: ` + text(age))
+C||}
+K||Trim input, check for empty text, and test number ranges before you trust a value.
+PR||Read a name and print Unknown when the line is empty.||Use trim and if.
+PS||make n = trim(input(`Name: `))
+PS||if n == `` {
+PS||    set n = `Unknown`
+PS||}
+PS||say(n)
+Q||choice||Which call removes spaces from the ends of text?||trim~~split~~round||1||trim removes spaces at the start and end.
+Q||tf||You should check user input before using it.||True~~False||1||True. Checks catch typos and empty lines.
+Q||blank||Which call turns number text into a number?||number||_||number of twelve returns the number 12.
+L||u23l4||23||Clear messages and errors||4
+I||A helpful message tells the user what happened and what to do next. Good messages stay calm and short.
+H||Say what to do next
+P||A weak message says Error. A strong message says Please type a whole number, like 3. Name the fix, not blame.
+C||task missing(label) {
+C||    return `Please enter a ` + label + ` and try again.`
+C||}
+C||make raw = trim(input(`How many cards? `))
+C||if raw == `` {
+C||    say(`No number entered. Using 3 cards.`)
+C||    set raw = `3`
+C||}
+C||say(`You will review ` + raw + ` cards.`)
+C||say(missing(`name`))
+H||Keep messages together
+P||Put repeated messages in a task. Then you can change the words in one place and keep the tone calm on every page.
+C||say(missing(`question`))
+SLIDE||Name the fix||Tell the user what to type or do next, not just that something failed.
+SLIDE||Stay calm||Short, kind words help users keep going after a mistake.
+SLIDE||One place for messages||Helper tasks keep wording the same across the whole app.
+K||Good messages say what happened and what the user can do next.
+PR||Print a message that asks for a name again.||Keep it short and kind.
+PS||say(`Please enter a name and try again.`)
+Q||choice||Which message is most helpful?||Please type a number from 1 to 5.~~Error.~~Bad input.||1||It names the fix and the allowed range.
+Q||tf||Error messages should blame the user.||True~~False||2||False. Calm messages help users keep going.
+Q||order||Put the lines in order to build and print a missing field message.||task missing(label) {~~return `Please enter a ` + label~~}||1,2,3||Tasks start with a header, then the body, then the closing brace.
+L||u23l5||23||Saving and loading app data||5
+I||Apps remember useful things between runs. Save small data as text files, then read it back with care.
+H||Save a short record as text
+P||Join the fields with a clear separator and save the line with write_path. Then split the line to load the fields again.
+C||import `file`
+C||make card = { question: `What is a task?`, answer: `A named block of code.` }
+C||make saved = card.question + ` | ` + card.answer
+C||write_path(`card.txt`, saved)
+C||say(`Saved: ` + read_path(`card.txt`))
+C||make parts = split(read_path(`card.txt`), ` | `)
+C||say(`Question: ` + parts[1])
+C||say(`Answer: ` + parts[2])
+H||Check before you load
+P||Use file_exists before read_path. If the file is missing, start with a safe default instead of stopping.
+C||if file_exists(`card.txt`) {
+C||    say(`Card file found.`)
+C||} else {
+C||    say(`No card file yet. Start fresh.`)
+C||}
+K||Save small text files and check that they exist before you load them.
+PR||Write the word ready to a file, then read it and print it.||Use write_path and read_path.
+PS||write_path(`ready.txt`, `ready`)
+PS||say(read_path(`ready.txt`))
+Q||choice||Which call reads a whole text file?||read_path~~write_path~~trim||1||read_path returns the file text.
+Q||blank||Which call tells you if a file exists?||file_exists||_||file_exists returns true or false.
+Q||tf||Check for a file before loading it so a missing file does not stop the app.||True~~False||1||True. A safe default keeps the app calm.
+L||u23l6||23||Reusable helper tasks||4
+I||Helper tasks keep your app short and clear. Give each one small job and a clear name.
+H||Small tasks with one job
+P||A helper can clean text, count cards, or build a label. Call it from many places instead of copying code.
+C||task clean(s) {
+C||    return trim(s)
+C||}
+C||task card_label(n, total) {
+C||    return `Card ` + text(n) + ` of ` + text(total)
+C||}
+C||make line = clean(`  What is a list?  `)
+C||say(card_label(1, 5) + `: ` + line)
+H||Return a value
+P||Use return to send a result back. Keep the task short so a reader can see the whole job at once.
+C||task percent(done, total) {
+C||    if total == 0 {
+C||        return 0
+C||    }
+C||    return round(done * 100 / total)
+C||}
+C||say(text(percent(3, 5)) + ` percent`)
+K||A helper task should have one clear job and a name that says what it does.
+PR||Make a helper task square(n) that returns n * n.||Use task and return.
+PS||task square(n) {
+PS||    return n * n
+PS||}
+PS||say(text(square(6)))
+Q||choice||Why use helper tasks?||To reuse a small job with a clear name~~To make code longer~~To hide all errors||1||Helpers remove repeated code and make the app easier to read.
+Q||tf||A task can send a value back with return.||True~~False||1||True. return sends the result to the caller.
+Q||blank||Which word starts a named block of code in Lumel?||task||_||A task is a named block of code.
+L||u23l7||23||Layouts and calm design||5
+I||A calm page shows one main idea at a time. Clear sections, plenty of space, and a simple order help users think.
+H||One main idea per section
+P||Break a page into a short list of sections. The title comes first, then the main content, then a small action area.
+C||import `text`
+C||make sections = [`Title: Flashcard App`, `Main: Review 5 cards`, `Action: Start review`]
+C||say(`Page layout:`)
+C||for each s in sections {
+C||    say(`- ` + s)
+C||}
+H||Space and order
+P||Leave room between groups. Show the most important action once and use the same words for it everywhere.
+C||make title = `Flashcard App`
+C||make rule = repeat_text(`-`, count(title))
+C||say(title)
+C||say(rule)
+C||say(`One calm step at a time.`)
+SLIDE||One main idea||Each page should have one main idea that a user can find in a moment.
+SLIDE||Order matters||Put the title first, then the content, then the actions.
+SLIDE||Use space well||Short sections with clear gaps feel calm and are easier to scan.
+SLIDE||Same words everywhere||Use one name for an action, such as Start review, on every page.
+K||A calm layout has one main idea, a clear order, and space between groups.
+PR||Print a title and a line of dashes with repeat_text.||Import text and pass the title.
+PS||import `text`
+PS||say(repeat_text(`-`, 4))
+Q||choice||What comes first on a calm page?||The title~~A long list of buttons~~A pop-up ad||1||The title tells the user where they are.
+Q||tf||Using the same word for an action on every page helps users.||True~~False||1||True. One name is easier to learn.
+Q||order||Put the page layout in a calm order.||Action: Start review~~Title: Flashcard App~~Main: Review 5 cards||2,3,1||Title first, then the main content, then the action.
+L||u23l8||23||Accessibility in apps||5
+I||Accessible apps work for more people. Clear labels, strong contrast, keyboard support, and calm motion help everyone.
+H||A short check list
+P||Check four things on every page: labels on inputs, readable text size, strong color contrast, and controls that work with the keyboard.
+C||make checks = [`Every input has a label`, `Text is easy to read`, `Colors have strong contrast`, `Keyboard reaches every control`]
+C||say(`Accessibility check:`)
+C||make i = 1
+C||while i <= count(checks) {
+C||    say(`  good: ` + checks[i])
+C||    set i = i + 1
+C||}
+H||Calm motion and clear focus
+P||Avoid flashing or fast motion. Keep focus outlines visible so a keyboard user can see where they are. Use words, not color alone, to show a state.
+C||make state = `done`
+C||if state == `done` {
+C||    say(`Card 1: done (marked with text and a check)`)
+C||} else {
+C||    say(`Card 1: still open`)
+C||}
+SLIDE||Labels help everyone||Every input needs a clear label, not just placeholder text.
+SLIDE||Do not rely on color alone||Use words or symbols as well as color to show a state.
+SLIDE||Calm motion||Avoid flashing and fast motion. Let people read at their own speed.
+SLIDE||Keyboard first||Every button and link should work from the keyboard with a visible focus mark.
+K||Accessibility means clear labels, strong contrast, keyboard support, and calm motion.
+PR||Print two items of an accessibility check list.||Use a list and a loop.
+PS||make checks = [`Clear labels`, `Strong contrast`]
+PS||for each c in checks {
+PS||    say(c)
+PS||}
+Q||choice||Why should a state not rely on color alone?||Some people cannot tell colors apart~~Colors are always slow~~Text is not allowed||1||Words or symbols make the state clear to everyone.
+Q||tf||Fast flashing motion is a good design choice for every app.||True~~False||2||False. Avoid flashing and fast motion to keep pages calm.
+Q||blank||Which visible mark shows where a keyboard user is on a page?||focus||_||A focus mark shows the selected control.
+L||u23l9||23||Testing an app flow||5
+I||A flow is a path through the app, like opening a deck, answering a card, and moving to the next one. Test each step with a clear check.
+H||Test each step of the flow
+P||Use the test module to check the small rules inside the flow. Test a normal case and an edge case such as an empty deck.
+C||import `test`
+C||import `list`
+C||task next_index(current, total) {
+C||    if current < total {
+C||        return current + 1
+C||    }
+C||    return current
+C||}
+C||make cards = [`What is a list?`, `What is a loop?`]
+C||test_equal(`deck size`, count(cards), 2)
+C||test_equal(`empty deck sum`, sum_list([]), 0)
+C||test_true(`deck has cards`, count(cards) > 0)
+H||Walk the whole path
+P||After the small checks pass, run the flow by hand from start to finish. Type a normal answer, a blank answer, and a wrong menu choice. Fix anything confusing.
+C||say(`Next card: ` + text(next_index(2, 5)))
+K||Test the small rules of a flow, then walk the whole flow from start to finish.
+PR||Write a test that checks the count of a two-item list.||Use test_equal.
+PS||import `test`
+PS||test_equal(`two items`, count([`a`, `b`]), 2)
+Q||choice||What is an edge case for a flashcard deck?||An empty deck~~A card with a short answer~~A blue window||1||An empty deck is an unusual case that must not crash.
+Q||tf||Testing a whole flow by hand is useful after the small tests pass.||True~~False||1||True. A manual walk catches confusing steps.
+Q||order||Put the steps in a useful test order.||Walk the whole flow by hand~~Test small rules with test_equal~~Fix any problem you find||2,1,3||Test small rules first, then walk the flow, then fix what you find.
+L||u23l10||23||Review mini-project||5
+I||Now put the pieces together. Build a small deck summary that checks records, counts cards, and prints a calm progress line.
+H||Build a deck summary
+P||A deck is a list of records. Loop once to count cards, validate empty questions, and print each card label.
+C||task valid_card(card) {
+C||    return trim(card.question) != `` and trim(card.answer) != ``
+C||}
+C||make deck = [
+C||    { question: `What is a list?`, answer: `An ordered group of values.` },
+C||    { question: `What is a task?`, answer: `A named block of code.` },
+C||    { question: ``, answer: `Missing question.` }
+C||]
+C||make good = 0
+C||make c = {}
+C||make i = 1
+C||while i <= count(deck) {
+C||    set c = deck[i]
+C||    if valid_card(c) {
+C||        set good = good + 1
+C||        say(`Card ` + text(i) + `: ready`)
+C||    } else {
+C||        say(`Card ` + text(i) + `: needs a question`)
+C||    }
+C||    set i = i + 1
+C||}
+C||say(text(good) + ` of ` + text(count(deck)) + ` cards are ready.`)
+K||Small checks on each record keep a whole deck calm and correct.
+PR||Write a helper that returns true when a question is not empty.||Use trim and not equal.
+PS||task has_question(q) {
+PS||    return trim(q) != ``
+PS||}
+PS||say(text(has_question(`What is Lumel?`)))
+Q||choice||What does valid_card return?||True or false~~A list of cards~~A saved file||1||The helper returns a true or false answer.
+Q||tf||A deck is a list of records.||True~~False||1||True. Each record holds one card.
+Q||blank||What word does the helper return for a missing question, true or false?||false||_||A missing question fails the check, so the helper returns false.
+PRJ||u23||Flashcard App||Review a small deck of five built-in cards one at a time.||flashcard_app.lml
+H||What you will build
+P||This program holds five flashcards in a list of records. For each card it shows the question, waits for you to press Enter, and then shows the answer. At the end it prints how many cards you reviewed.
+STEP||Start a new file called flashcard_app.lml.
+STEP||Make a list of five records. Each record needs a question and an answer.
+STEP||Loop over the deck, show each question, read a line, and show the answer.
+STEP||Count the reviewed cards and print a calm summary.
+K||If the input ends early, the answer is empty text, so the loop still finishes all five cards.
+C||task main() {
+C||    say(`Flashcard App`)
+C||    say(`Press Enter after each question to see the answer.`)
+C||    make deck = [
+C||        { question: `What is a variable?`, answer: `A named place that holds a value.` },
+C||        { question: `What is a list?`, answer: `An ordered group of values.` },
+C||        { question: `What is a task?`, answer: `A named block of code that runs when called.` },
+C||        { question: `What is a record?`, answer: `A group of named fields.` },
+C||        { question: `What does trim do?`, answer: `Removes spaces from the start and end of text.` }
+C||    ]
+C||    make reviewed = 0
+C||    make i = 1
+C||    while i <= count(deck) {
+C||        make card = deck[i]
+C||        say(`Card ` + text(i) + ` of ` + text(count(deck)))
+C||        say(`Q: ` + card.question)
+C||        make reply = trim(input(`Your answer (press Enter to check): `))
+C||        say(`A: ` + card.answer)
+C||        set reviewed = reviewed + 1
+C||        set i = i + 1
+C||    }
+C||    say(`Reviewed ` + text(reviewed) + ` cards.`)
+C||    say(`Flashcard deck finished.`)
+C||}
+C||
+C||main()
+"
+}

@@ -1,0 +1,15 @@
+# 02_name_greeter.lml - Ask for a name and greet it.
+# Press Enter at the prompt to use the sample name.
+
+task main() {
+    make raw = trim(input("Your name: "))
+    make name = raw
+    if name == "" {
+        set name = "friend"
+    }
+    say("Hello, " + name + "!")
+    say("Welcome to Lumel examples.")
+    say("Your name has " + text(count(name)) + " letters.")
+}
+
+main()

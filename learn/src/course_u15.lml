@@ -1,0 +1,365 @@
+# course_u15.lml - Unit 15: Sets, sorting, and searching.
+
+task u15_data() {
+    return "
+U||15||Sets, sorting, and searching||Keep one copy of each item, put lists in order, and find items quickly.
+L||u15l1||15||What is a set?||4
+I||A set is a group where each item appears once. Order does not matter in a set. Lists can hold repeats, so we can build set ideas with lists.
+H||Lists can hold repeats
+P||A list keeps every item in order. If you add the same word twice, the list has it twice. A set keeps one copy only. Start with a small list that has a repeat.
+C||make bag = [`tea`, `cake`, `tea`]
+C||say(`List: ` + join(bag, `, `))
+C||say(`Items: ` + text(count(bag)))
+H||One copy of each
+P||To treat a list as a set, check if an item is already there before you add it. The built-in call find returns a position, or 0 when the item is missing.
+C||make items = []
+C||for each x in bag {
+C||    if find(items, x) == 0 {
+C||        set items = append(items, x)
+C||    }
+C||}
+C||say(`Set items: ` + join(items, `, `))
+K||A set is a group with no repeats. Order does not matter in a set.
+PR||Build a set list from red, blue, red by adding each color only if it is new. Print the result.||Use find to check before append.
+PS||make colors = []
+PS||make words = [`red`, `blue`, `red`]
+PS||for each c in words {
+PS||    if find(colors, c) == 0 {
+PS||        set colors = append(colors, c)
+PS||    }
+PS||}
+PS||say(join(colors, `, `))
+Q||choice||What is a set?||A group with no repeated items~~A group that only holds numbers~~A kind of loop||1||A set keeps one copy of each item.
+Q||tf||In a set, the order of items matters.||True~~False||2||False. Order does not matter in a set.
+Q||blank||Which built-in call returns the position of an item, or 0 when the item is missing?||find||_||find returns a position or 0.
+L||u15l2||15||Removing duplicates||4
+I||Duplicate items make counts and lists confusing. The list module has unique_list. It keeps the first copy of each item and drops later copies.
+H||Use unique_list
+P||Import list and pass a list with repeats. unique_list returns a new list with one copy of each item. The original list is not changed.
+C||import `list`
+C||make votes = [`Ada`, `Ben`, `Ada`, `Cleo`, `Ben`]
+C||make clean = unique_list(votes)
+C||say(`Votes: ` + join(votes, `, `))
+C||say(`Unique: ` + join(clean, `, `))
+C||say(`Count: ` + text(count(clean)))
+H||Write your own version
+P||You can also write the loop yourself. Build an empty list and append each item only when find returns 0. Writing it helps you see what the module does.
+C||task dedupe(xs) {
+C||    make out = []
+C||    for each x in xs {
+C||        if find(out, x) == 0 {
+C||            set out = append(out, x)
+C||        }
+C||    }
+C||    return out
+C||}
+C||say(`Same result: ` + join(dedupe(votes), `, `))
+K||unique_list removes duplicates and keeps the first copy of each item.
+PR||Remove duplicates from the list 1, 2, 2, 3, 1 with unique_list and print the count.||Import list first.
+PS||import `list`
+PS||make nums = unique_list([1, 2, 2, 3, 1])
+PS||say(text(count(nums)) + ` unique: ` + text(nums))
+Q||choice||What does unique_list keep when a list has repeats?||The first copy of each item~~The last copy of each item~~Every copy of each item||1||unique_list keeps the first copy and drops the later ones.
+Q||tf||unique_list changes the original list directly.||True~~False||2||False. It returns a new list.
+Q||blank||Which module gives you unique_list?||list||_||Import the list module to use unique_list.
+L||u15l3||15||Set membership||4
+I||Sets help answer one question fast: is this item in the group? With a list, find gives the answer. A result of 0 means the item is not there, because positions start at 1.
+H||Ask find
+P||find(xs, x) returns the position of the first match, or 0 when there is no match. Compare the result with 0 to test membership.
+C||import `set`
+C||make guests = [`Ada`, `Ben`, `Cleo`]
+C||say(`Ada at: ` + text(find(guests, `Ada`)))
+C||say(`Zoe at: ` + text(find(guests, `Zoe`)))
+C||if find(guests, `Zoe`) == 0 {
+C||    say(`Zoe is not on the list yet.`)
+C||}
+H||Add only new items
+P||The set module has set_add. It adds an item when it is new and leaves the list alone when the item is already there.
+C||set guests = set_add(guests, `Zoe`)
+C||set guests = set_add(guests, `Ada`)
+C||say(`Guests: ` + join(guests, `, `))
+K||find returns a position or 0, so it answers whether an item is in the list.
+PR||Check if blue is in the list red, green, blue and print a clear message.||Compare find with 0.
+PS||make colors = [`red`, `green`, `blue`]
+PS||if find(colors, `blue`) != 0 {
+PS||    say(`blue is in the list`)
+PS||} else {
+PS||    say(`blue is missing`)
+PS||}
+Q||choice||What does find return when the item is not in the list?||0~~1~~The word missing||1||A result of 0 means there is no match.
+Q||tf||find returns 1 when the item is missing.||True~~False||2||False. It returns 0 when the item is missing.
+Q||blank||Which set module call adds an item only if it is new?||set_add||_||set_add keeps one copy of each item.
+L||u15l4||15||Set operations||5
+I||Sets combine in useful ways. A union joins two groups. An intersection keeps only what both groups share. A difference keeps items from the first group that are not in the second.
+H||Union and intersection
+P||Import set and make two lists. set_union keeps one copy of every item from both lists. set_intersection keeps the items that appear in both lists.
+C||import `set`
+C||make monday = [`Ada`, `Ben`, `Cleo`]
+C||make tuesday = [`Ben`, `Cleo`, `Dan`]
+C||say(`Both days: ` + join(set_intersection(monday, tuesday), `, `))
+C||say(`Either day: ` + join(set_union(monday, tuesday), `, `))
+H||Difference and subsets
+P||set_difference(a, b) keeps items in a that are not in b. set_is_subset(a, b) tells whether every item in a is also in b.
+C||make only_monday = set_difference(monday, tuesday)
+C||say(`Only Monday: ` + join(only_monday, `, `))
+C||if set_is_subset([`Ada`, `Ben`], monday) {
+C||    say(`Ada and Ben are both in Monday.`)
+C||}
+SLIDE||Union||set_union joins two sets and drops repeats.
+SLIDE||Intersection||set_intersection keeps only the items that are in both sets.
+SLIDE||Difference||set_difference keeps items in the first set that are not in the second.
+SLIDE||Subset||set_is_subset asks whether every item of one set is in another.
+K||Union, intersection, difference, and subset checks solve many set questions.
+PR||Find the shared items in a, b, c and b, c, d with set_intersection. Print them joined by commas.||Import set first.
+PS||import `set`
+PS||say(join(set_intersection([`a`, `b`, `c`], [`b`, `c`, `d`]), `, `))
+Q||choice||Which call keeps only items that appear in both lists?||set_intersection~~set_union~~set_difference||1||set_intersection keeps the shared items.
+Q||tf||set_difference(a, b) keeps every item from b.||True~~False||2||False. It keeps items in a that are not in b.
+Q||order||Put these lines in order to print the items shared by two sets.||say(join(both, `, `))~~import `set`~~make both = set_intersection(a, b)||2,3,1||Import set, make the intersection, then print it.
+L||u15l5||15||Sorting with a module||5
+I||Sorting puts items in order. Sorted lists are easier to read and faster to search. The sorting module gives insertion_sort and merge_sort. The built-in call sort also works on numbers and text.
+H||Built-in sort
+P||sort returns a new list in order. Numbers sort from small to large. Words sort in alphabet order.
+C||import `sorting`
+C||make times = [42, 17, 35, 8]
+C||say(`Times: ` + text(sort(times)))
+C||make names = [`Cleo`, `Ada`, `Ben`]
+C||say(`Names: ` + join(sort(names), `, `))
+H||Sorting tasks in a module
+P||The sorting module has insertion_sort and merge_sort. Both return a new sorted list. Use is_sorted to check the result.
+C||make sorted_times = insertion_sort(times)
+C||say(`Insertion: ` + text(sorted_times))
+C||say(`Is sorted: ` + text(is_sorted(sorted_times)))
+SLIDE||Why sort||Sorted lists are easy to read and quick to search.
+SLIDE||Built-in sort||The built-in call sort returns a new list in order.
+SLIDE||Module sorts||insertion_sort and merge_sort return sorted lists too.
+SLIDE||Check the result||is_sorted tells you if a list is in order.
+K||Sort a list to make it easy to read, compare, and search.
+PR||Sort the list 9, 3, 7 with merge_sort and print the result.||Import sorting first.
+PS||import `sorting`
+PS||say(text(merge_sort([9, 3, 7])))
+Q||choice||Which built-in call returns a sorted copy of a list?||sort~~join~~find||1||sort puts the items in order.
+Q||tf||merge_sort changes the original list directly.||True~~False||2||False. It returns a new sorted list.
+Q||order||Put these lines in order to sort a list with merge_sort and print it.||say(text(xs))~~import `sorting`~~make xs = merge_sort([9, 3, 7])||2,3,1||Import sorting, sort the list, then print it.
+L||u15l6||15||Sorting records by a key||5
+I||Records hold several fields. Often you want to sort records by one field, like a score or a name. A key is the field you sort by. You can write a small insertion sort that compares the key.
+H||Compare one field
+P||Start with an empty list. For each record, walk through the sorted list. Find the first record with a larger score and insert before it. If no record is larger, add the new record at the end.
+C||task sort_by_score(rows) {
+C||    make out = []
+C||    for each r in rows {
+C||        make placed = false
+C||        make next = []
+C||        for each s in out {
+C||            if not placed and r.score < s.score {
+C||                set next = append(next, r)
+C||                set placed = true
+C||            }
+C||            set next = append(next, s)
+C||        }
+C||        if not placed {
+C||            set next = append(next, r)
+C||        }
+C||        set out = next
+C||    }
+C||    return out
+C||}
+C||make players = [{ name: `Ada`, score: 12 }, { name: `Ben`, score: 7 }, { name: `Cleo`, score: 15 }]
+C||make ranked = sort_by_score(players)
+C||for each p in ranked {
+C||    say(p.name + `: ` + text(p.score))
+C||}
+H||Sort from high to low
+P||To sort from high to low, flip the comparison. Use r.score > s.score instead of <. You can sort names as text with < and > too.
+K||A key is the field you sort by. Compare that field in your sort loop.
+PR||Compare two player records and print the name of the one with the smaller score first.||Use if with the score field.
+PS||make a = { name: `Ada`, score: 12 }
+PS||make b = { name: `Ben`, score: 7 }
+PS||if b.score < a.score {
+PS||    say(b.name + `, ` + a.name)
+PS||} else {
+PS||    say(a.name + `, ` + b.name)
+PS||}
+Q||choice||What is a key when sorting records?||The field you sort by~~The first item in a list~~A kind of loop||1||The key is the field used to put records in order.
+Q||tf||To sort scores from high to low, use > instead of <.||True~~False||1||True. Flipping the comparison reverses the order.
+Q||blank||Which built-in call adds an item to the end of a list?||append||_||append adds an item at the end of a list.
+L||u15l7||15||Searching a list||5
+I||Searching means looking for an item in a list. A linear search checks items one by one from the start. It works on any list, sorted or not. Use a loop when you need every match or a custom rule.
+H||Find all matches
+P||Walk through the list with a loop. Add each item that matches your rule to a result list. This example finds every name with a score of 15 or more.
+C||make scores = [{ name: `Ada`, score: 18 }, { name: `Ben`, score: 9 }, { name: `Cleo`, score: 21 }]
+C||make high = []
+C||for each row in scores {
+C||    if row.score >= 15 {
+C||        set high = append(high, row.name)
+C||    }
+C||}
+C||say(`High scores: ` + join(high, `, `))
+H||Count with a rule
+P||Decide the rule first, then test each item once. Here we count how many scores are below 12. A list of 100 items needs at most 100 checks.
+C||make low = 0
+C||for each row in scores {
+C||    if row.score < 12 {
+C||        set low = low + 1
+C||    }
+C||}
+C||say(`Low scores: ` + text(low))
+K||A linear search checks each item in turn. Use it when a list is not sorted or when you need every match.
+PR||Count how many numbers in 4, 11, 7, 20 are greater than 10.||Loop and add one to a counter.
+PS||make nums = [4, 11, 7, 20]
+PS||make total = 0
+PS||for each n in nums {
+PS||    if n > 10 {
+PS||        set total = total + 1
+PS||    }
+PS||}
+PS||say(text(total))
+Q||choice||When does a linear search work?||On any list, sorted or not~~Only on sorted lists~~Only on lists of numbers||1||A linear search checks each item, so order does not matter.
+Q||tf||A linear search may check every item in the list.||True~~False||1||True. In the worst case it checks all items.
+Q||blank||What value does find return when the item is missing?||0||_||find returns 0 when there is no match.
+L||u15l8||15||Binary search idea||5
+I||Binary search works only on a sorted list. It checks the middle item. If the target is smaller, it looks in the left half. If it is larger, it looks in the right half. Each check removes about half of the remaining items.
+H||Try it with a sorted list
+P||The sorting module has binary_search. It returns the position of the target, or 0 when the target is not in the list. Always sort first.
+C||import `sorting`
+C||make numbers = sort([42, 7, 19, 3, 25, 11])
+C||say(`Sorted: ` + text(numbers))
+C||say(`Find 25 at: ` + text(binary_search(numbers, 25)))
+C||say(`Find 8 at: ` + text(binary_search(numbers, 8)))
+H||Why sorted matters
+P||On a list of 1000 sorted items, binary search needs about 10 checks. A linear search may need all 1000 checks. If the list is not sorted, binary search can miss an item that is there.
+C||make steps = 0
+C||make size = 1000
+C||while size > 1 {
+C||    set size = floor(size / 2)
+C||    set steps = steps + 1
+C||}
+C||say(`Halving 1000 items takes about ` + text(steps) + ` steps.`)
+SLIDE||Sorted first||Binary search only works when the list is in order.
+SLIDE||Check the middle||Look at the middle item and compare it with the target.
+SLIDE||Halve the range||Each check throws away half of the remaining items.
+SLIDE||Use binary_search||The sorting module returns the position, or 0 when missing.
+K||Binary search is fast, but only on a sorted list.
+PR||Sort the list 8, 2, 6, 4 and use binary_search to find 6. Print the position.||Import sorting, sort, then search.
+PS||import `sorting`
+PS||make xs = sort([8, 2, 6, 4])
+PS||say(text(binary_search(xs, 6)))
+Q||choice||What must be true before you use binary search?||The list must be sorted~~The list must hold only text~~The list must be empty||1||Binary search depends on sorted order.
+Q||blank||Which module has binary_search?||sorting||_||Import the sorting module to use binary_search.
+Q||order||Put these lines in order to find 6 in a sorted list.||say(text(binary_search(xs, 6)))~~import `sorting`~~make xs = sort([8, 2, 6, 4])||2,3,1||Import sorting, make the sorted list, then search.
+Q||tf||Binary search works on an unsorted list.||True~~False||2||False. Sort the list first.
+L||u15l9||15||Choosing sort vs search||4
+I||Sorting and searching solve different jobs. Sort when you want a clean order or when you will search many times. Search directly when you need one quick answer from a short list.
+H||A simple rule
+P||Ask two questions. Will you search this list many times? Then sort it once and use binary_search. Do you just need one item, one time? A loop or find is clear and fast enough. Pick the simplest tool that fits.
+C||import `sorting`
+C||make club = [`Zoe`, `Ada`, `Milo`, `Ben`]
+C||set club = sort(club)
+C||say(`Sorted club: ` + join(club, `, `))
+C||make wanted = `Milo`
+C||make spot = binary_search(club, wanted)
+C||if spot != 0 {
+C||    say(wanted + ` is number ` + text(spot) + ` on the list.`)
+C||}
+H||Think about cost
+P||For 10 items, a simple loop is fine. For 10,000 items with many searches, sorting once and using binary search saves a lot of checks. Estimate before you make code complex.
+C||say(`Many searches: sort once, then use binary search.`)
+C||say(`One small search: a simple loop is clear.`)
+SLIDE||Sort once for many searches||One sort makes every later binary search fast.
+SLIDE||Linear search fits small lists||For a short list searched once, a simple loop is clear.
+SLIDE||Binary search needs order||It cannot help until the list is sorted.
+SLIDE||Keep code clear||Pick the simplest method that fits the job.
+K||Pick the simplest method that fits the size of the list and the number of searches.
+PR||Make a sorted list from 5, 1, 4 and print whether it is sorted.||Use sort and is_sorted from sorting.
+PS||import `sorting`
+PS||make xs = sort([5, 1, 4])
+PS||say(text(is_sorted(xs)))
+Q||choice||You will search a big list 500 times. What is the best plan?||Sort once, then use binary search~~Sort again before every search~~Never sort the list||1||Sorting once makes all the later searches fast.
+Q||tf||A simple loop is fine for a short list you search once.||True~~False||1||True. Clear code matters more than speed on small jobs.
+Q||blank||Binary search needs a sorted list. What word describes the needed order?||sorted||_||Sort the list before binary search.
+L||u15l10||15||Review: sets, sorting, and searching||5
+I||This review puts the ideas together. Remove duplicates with a set idea, sort the list, then search it. Read each line and say what it does before you run it.
+H||One small checklist
+P||Start with a list that has repeats. Use unique_list to keep one copy of each name. Then sort the list. Then use binary_search to find a name. The result is a position, or 0 when the name is missing.
+C||import `list`
+C||import `sorting`
+C||import `set`
+C||make signups = [`Zoe`, `Ada`, `Ben`, `Ada`, `Milo`, `Zoe`]
+C||set signups = unique_list(signups)
+C||set signups = sort(signups)
+C||say(`Signups: ` + join(signups, `, `))
+C||make target = `Milo`
+C||make spot = binary_search(signups, target)
+C||if spot == 0 {
+C||    say(target + ` is not signed up.`)
+C||} else {
+C||    say(target + ` is number ` + text(spot) + `.`)
+C||}
+H||Check the set with a set operation
+P||Suppose two clubs share some members. Use set_intersection to show who is in both.
+C||make art = [`Ada`, `Milo`, `Zoe`]
+C||make music = [`Ben`, `Milo`, `Ada`]
+C||say(`In both clubs: ` + join(set_intersection(art, music), `, `))
+K||Sets remove repeats, sorting puts a list in order, and binary search finds items in a sorted list.
+PR||Remove repeats from 3, 1, 3, 2, sort the list, and print the result.||Import list, use unique_list, then sort.
+PS||import `list`
+PS||make xs = sort(unique_list([3, 1, 3, 2]))
+PS||say(text(xs))
+Q||order||Put these review steps in order.||make spot = binary_search(xs, target)~~set xs = unique_list(xs)~~set xs = sort(xs)||2,3,1||Remove duplicates first, sort second, then search.
+Q||choice||What does binary_search return when the target is missing?||0~~-1~~The word missing||1||It returns 0 when the target is not in the list.
+Q||tf||unique_list keeps the first copy of each item.||True~~False||1||True. Later copies are dropped.
+PRJ||u15||Contact Book||Store names without repeats, sort them, and search for a name.||contact_book.lml
+H||What you will build
+P||This program reads names until you press Enter on a blank line. It drops repeats, sorts the list, prints it with numbers, then searches for a name you type. The search ignores upper and lower case.
+STEP||Start a new file called contact_book.lml.
+STEP||Read names in a loop. Stop when the line is blank.
+STEP||Sort the list and print every name with its number.
+STEP||Search for a name and print found or not found.
+K||Sorting makes the list easy to read and search.
+C||say(`Contact Book`)
+C||say(`Type names one per line. Press Enter on a blank line to finish.`)
+C||make names = []
+C||make asking = true
+C||make line = ``
+C||while asking {
+C||    set line = trim(input(`Name: `))
+C||    if line == `` {
+C||        set asking = false
+C||    } else {
+C||        if find(names, line) == 0 {
+C||            set names = append(names, line)
+C||        } else {
+C||            say(`Already on the list: ` + line)
+C||        }
+C||    }
+C||}
+C||if count(names) == 0 {
+C||    say(`No names typed. Using sample names.`)
+C||    set names = [`Zoe`, `Ada`, `Milo`]
+C||}
+C||set names = sort(names)
+C||say(`Contacts:`)
+C||make i = 1
+C||while i <= count(names) {
+C||    say(text(i) + `. ` + names[i])
+C||    set i = i + 1
+C||}
+C||make target = trim(input(`Search for a name: `))
+C||make want = lower(target)
+C||make spot = 0
+C||set i = 1
+C||while i <= count(names) {
+C||    if lower(names[i]) == want {
+C||        set spot = i
+C||    }
+C||    set i = i + 1
+C||}
+C||if spot == 0 {
+C||    say(`Not found: ` + target)
+C||} else {
+C||    say(`Found: ` + names[spot] + ` at number ` + text(spot))
+C||}
+STEP||Build it and try the sample names. Then search for a name with different capital letters.
+K||A set check removes repeats. Sort once, then search the clean list.
+"
+}

@@ -1,0 +1,54 @@
+task add_to_group(groups, idx, word) {
+    make out = []
+    make k = 1
+    while k <= count(groups) {
+        if k == idx {
+            set out = append(out, groups[k] + " " + word)
+        } else {
+            set out = append(out, groups[k])
+        }
+        set k = k + 1
+    }
+    return out
+}
+
+say("Anagram Finder")
+make line = trim(input("Words separated by spaces (press Enter for sample): "))
+if line == "" {
+    set line = "listen silent enlist google"
+}
+make words = split(line, " ")
+make keys = []
+make groups = []
+make raw_text = ""
+make w = ""
+make letters = ""
+make pos = 0
+make k = 1
+for each raw in words {
+    set raw_text = trim(raw)
+    if raw_text != "" {
+        set w = lower(raw_text)
+        set letters = join(sort(split(w, "")), "")
+        set pos = 0
+        set k = 1
+        while k <= count(keys) and pos == 0 {
+            if keys[k] == letters {
+                set pos = k
+            }
+            set k = k + 1
+        }
+        if pos == 0 {
+            set keys = append(keys, letters)
+            set groups = append(groups, w)
+        } else {
+            set groups = add_to_group(groups, pos, w)
+        }
+    }
+}
+say("Groups:")
+make g = 1
+while g <= count(keys) {
+    say(keys[g] + ": " + groups[g])
+    set g = g + 1
+}

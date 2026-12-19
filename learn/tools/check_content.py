@@ -4,19 +4,25 @@
 Run from the repo root or anywhere:
     LUMEL_BIN=/path/to/lumel python3 tools/check_content.py
 
-The script builds all 60 lesson samples and all 12 projects with the real
+The script builds all 240 lesson samples and all 24 projects with the real
 Lumel compiler, runs sample programs and projects, and checks that the
 standalone project files match the code shown in the lessons.
 """
 
+import concurrent.futures
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+UNIT_COUNT = 24
+LESSONS_PER_UNIT = 10
+LESSON_COUNT = UNIT_COUNT * LESSONS_PER_UNIT
+PROJECT_COUNT = UNIT_COUNT
 
 
 def find_lumel():
@@ -42,7 +48,7 @@ def find_lumel():
 
 def load_rows():
     rows = []
-    for i in range(1, 13):
+    for i in range(1, UNIT_COUNT + 1):
         path = ROOT / "src" / ("course_u%d.lml" % i)
         text = path.read_text(encoding="utf-8")
         m = re.search(r'return "(.*)"\s*\n\}', text, re.S)
@@ -87,12 +93,12 @@ def write_text(path, text):
         f.write(text)
 
 
-def run_cmd(cmd, cwd=None, input_text=None, timeout=30):
+def run_cmd(cmd, cwd=None, input_text=None, timeout=60, env=None):
     try:
         return subprocess.run(
             cmd, cwd=str(cwd) if cwd else None, input=input_text,
             text=True, encoding="utf-8", errors="replace",
-            capture_output=True, timeout=timeout,
+            capture_output=True, timeout=timeout, env=env,
         )
     except subprocess.TimeoutExpired:
         raise AssertionError("Command timed out: " + " ".join(str(c) for c in cmd))
@@ -105,6 +111,10 @@ def check_quizzes(records, lessons):
         qs = [r for r in records if r["ctx"] == lid and r["kind"] == "Q"]
         if len(qs) < 2:
             raise AssertionError("Lesson %s has fewer than 2 quiz questions" % lid)
+        if not any(r["ctx"] == lid and r["kind"] == "PR" for r in records):
+            raise AssertionError("Lesson %s has no practice task" % lid)
+        if not any(r["ctx"] == lid and r["kind"] == "PS" for r in records):
+            raise AssertionError("Lesson %s has no practice solution" % lid)
         for q in qs:
             t = q["a"]
             quiz_types.add(t)
@@ -155,55 +165,70 @@ def run_exe(exe, cwd, input_text, expected, label):
             raise AssertionError("%s output is missing %r.\nOutput:\n%s" % (label, piece, out))
 
 
+def build_lesson(lumel, tmp, records, l):
+    lid = l["a"]
+    d = tmp / lid
+    tdir = d / "tmp"
+    tdir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["TMP"] = str(tdir)
+    env["TEMP"] = str(tdir)
+    crows = [r["a"].replace("`", "\"") for r in records if r["ctx"] == lid and r["kind"] == "C"]
+    if not crows:
+        raise AssertionError("Lesson %s has no code sample" % lid)
+    if lid == "u5l5":
+        try:
+            hstart = crows.index("# helpers.lml")
+            mstart = crows.index("# main.lml")
+        except ValueError:
+            raise AssertionError("u5l5 sample needs # helpers.lml and # main.lml markers")
+        write_text(d / "helpers.lml", "\n".join(crows[hstart + 1:mstart]) + "\n")
+        write_text(d / "main.lml", "\n".join(crows[mstart + 1:]) + "\n")
+        r = run_cmd([str(lumel), "build", "main.lml", "-o", "main.exe"], cwd=d, env=env)
+        exe = d / "main.exe"
+    else:
+        write_text(d / "lesson.lml", "\n".join(crows) + "\n")
+        r = run_cmd([str(lumel), "build", str(d / "lesson.lml"), "-o", str(d / "lesson.exe")], env=env)
+        exe = d / "lesson.exe"
+    if r.returncode != 0 or not exe.exists():
+        raise AssertionError("Lesson %s (%s) did not build.\n%s\n%s" % (lid, l["c"], r.stdout, r.stderr))
+    return lid
+
+
 def main():
     records = load_rows()
     units = [r for r in records if r["kind"] == "U"]
     lessons = [r for r in records if r["kind"] == "L"]
     projects = [r for r in records if r["kind"] == "PRJ"]
-    if len(units) != 12:
-        raise AssertionError("Expected 12 units, found %d" % len(units))
-    if len(lessons) != 60:
-        raise AssertionError("Expected 60 lessons, found %d" % len(lessons))
-    if len(projects) != 12:
-        raise AssertionError("Expected 12 projects, found %d" % len(projects))
+    if len(units) != UNIT_COUNT:
+        raise AssertionError("Expected %d units, found %d" % (UNIT_COUNT, len(units)))
+    if len(lessons) != LESSON_COUNT:
+        raise AssertionError("Expected %d lessons, found %d" % (LESSON_COUNT, len(lessons)))
+    if len(projects) != PROJECT_COUNT:
+        raise AssertionError("Expected %d projects, found %d" % (PROJECT_COUNT, len(projects)))
     lesson_ids = [l["a"] for l in lessons]
     if len(set(lesson_ids)) != len(lesson_ids):
         raise AssertionError("Duplicate lesson ids")
     for u in units:
         n = sum(1 for l in lessons if l["b"] == u["a"])
-        if n != 5:
-            raise AssertionError("Unit %s has %d lessons, expected 5" % (u["a"], n))
+        if n != LESSONS_PER_UNIT:
+            raise AssertionError("Unit %s has %d lessons, expected %d" % (u["a"], n, LESSONS_PER_UNIT))
     quiz_types = check_quizzes(records, lessons)
     check_projects_match(records, projects)
+    slide_lessons = set()
+    for l in lessons:
+        if any(r["ctx"] == l["a"] and r["kind"] == "SLIDE" for r in records):
+            slide_lessons.add(l["a"])
 
     lumel = find_lumel()
     tmp = Path(tempfile.mkdtemp(prefix="lumel_learn_check_"))
     runs = 0
+    workers = max(1, min(4, os.cpu_count() or 1))
     try:
-        # Build all 60 lesson samples.
-        for l in lessons:
-            lid = l["a"]
-            d = tmp / lid
-            crows = [r["a"].replace("`", "\"") for r in records if r["ctx"] == lid and r["kind"] == "C"]
-            if not crows:
-                raise AssertionError("Lesson %s has no code sample" % lid)
-            if lid == "u5l5":
-                # This lesson shows two files: helpers.lml and main.lml.
-                try:
-                    hstart = crows.index("# helpers.lml")
-                    mstart = crows.index("# main.lml")
-                except ValueError:
-                    raise AssertionError("u5l5 sample needs # helpers.lml and # main.lml markers")
-                write_text(d / "helpers.lml", "\n".join(crows[hstart + 1:mstart]) + "\n")
-                write_text(d / "main.lml", "\n".join(crows[mstart + 1:]) + "\n")
-                r = run_cmd([str(lumel), "build", "main.lml", "-o", "main.exe"], cwd=d)
-                exe = d / "main.exe"
-            else:
-                write_text(d / "lesson.lml", "\n".join(crows) + "\n")
-                r = run_cmd([str(lumel), "build", str(d / "lesson.lml"), "-o", str(d / "lesson.exe")])
-                exe = d / "lesson.exe"
-            if r.returncode != 0 or not exe.exists():
-                raise AssertionError("Lesson %s (%s) did not build.\n%s\n%s" % (lid, l["c"], r.stdout, r.stderr))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [pool.submit(build_lesson, lumel, tmp, records, l) for l in lessons]
+            for f in futs:
+                f.result()
 
         # Run key lesson samples, including the fixed record and text lessons.
         run_exe(tmp / "u1l1" / "lesson.exe", tmp / "u1l1", "", ["Hello, Lumel!", "This is Lumel."], "u1l1")
@@ -218,44 +243,106 @@ def main():
         run_exe(tmp / "u9l4" / "lesson.exe", tmp / "u9l4", "", ["hello"], "u9l4")
         run_exe(tmp / "u10l5" / "lesson.exe", tmp / "u10l5", "", ["Total: 19"], "u10l5")
         run_exe(tmp / "u12l4" / "lesson.exe", tmp / "u12l4", "", ["ok   empty list count", "My Tool 1.0.0 by Ada"], "u12l4")
-        runs += 10
+        runs += 11
 
-        # Build and run all 12 projects from the standalone files.
+        # Build and run all projects from the standalone files.
         project_tests = {
-            "tip_splitter.lml": ("80\n4\n15\n", ["Tip: 12", "Total: 92", "Each person pays: 23"]),
-            "word_counter.lml": ("Lumel is fun to learn\n", ["Words: 5", "Characters: 21"]),
-            "guess_game.lml": ("\n".join(str(i) for i in range(1, 21)) + "\n", ["Correct! You took"]),
-            "todo_list.lml": ("1\nBuy milk\n2\n3\n", ["Added.", "1. Buy milk", "Goodbye."]),
-            "score_keeper.lml": ("Ada\n42\n", ["Saved.", "Ada scored 42"]),
-            "quiz_game.lml": ("Ada\nsay\nfor each\n.lml\n", ["You scored 3 of 3."]),
-            "music_pattern_player.lml": ("bd hh c4 ~\n", ["Step count: 4", "Sound hits: 3", "262 Hz", "rest", "Pattern ready."]),
-            "lyrics_karaoke_player.lml": ("hello lumel world\n", ["[hello] lumel world", "hello lumel [world]", "Karaoke finished."]),
-            "desktop_notes_app.lml": ("add\nBuy milk\nlist\nquit\n", ["Saved note.", "1. Buy milk", "Goodbye."]),
-            "data_tracker.lml": ("", ["tea: 4", "Total: 19", "Rows: 3"]),
-            "mini_game.lml": ("3\n9\n7\n", ["Too low.", "Too high.", "You win! It took 3 tries."]),
-            "study_planner.lml": ("\n", ["Your study plan:", "1. Read lesson (15 min)", "Total time: 70 minutes"]),
+            "tip_splitter.lml": [("80\n4\n15\n", ["Tip: 12", "Total: 92", "Each person pays: 23"])],
+            "word_counter.lml": [("Lumel is fun to learn\n", ["Words: 5", "Characters: 21"])],
+            "guess_game.lml": [("\n".join(str(i) for i in range(1, 21)) + "\n", ["Correct! You took"])],
+            "todo_list.lml": [("1\nBuy milk\n2\n3\n", ["Added.", "1. Buy milk", "Goodbye."])],
+            "score_keeper.lml": [("Ada\n42\n", ["Saved.", "Ada scored 42"])],
+            "quiz_game.lml": [("Ada\nsay\nfor each\n.lml\n", ["You scored 3 of 3."])],
+            "music_pattern_player.lml": [("bd hh c4 ~\n", ["Step count: 4", "Sound hits: 3", "262 Hz", "rest", "Pattern ready."])],
+            "lyrics_karaoke_player.lml": [("hello lumel world\n", ["[hello] lumel world", "hello lumel [world]", "Karaoke finished."])],
+            "desktop_notes_app.lml": [("add\nBuy milk\nlist\nquit\n", ["Saved note.", "1. Buy milk", "Goodbye."])],
+            "data_tracker.lml": [("", ["tea: 4", "Total: 19", "Rows: 3"])],
+            "mini_game.lml": [("3\n9\n7\n", ["Too low.", "Too high.", "You win! It took 3 tries."])],
+            "study_planner.lml": [("\n", ["Your study plan:", "1. Read lesson (15 min)", "Total time: 70 minutes"])],
+            "caesar_cipher.lml": [
+                ("\n\n", ["Caesar Cipher", "Message: hello lumel", "Shift: 3", "Encoded: khoor oxpho", "Decoded: hello lumel"]),
+                ("Hello, Lumel!\n3\n", ["Encoded: Khoor, Oxpho!", "Decoded: Hello, Lumel!"]),
+                ("Attack at dawn\n13\n", ["Encoded: Nggnpx ng qnja", "Decoded: Attack at dawn"]),
+            ],
+            "prime_finder.lml": [
+                ("\n", ["Prime Finder", "Primes up to 30:", "2 3 5 7 11 13 17 19 23 29", "Count: 10"]),
+                ("10\n", ["Primes up to 10:", "2 3 5 7", "Count: 4"]),
+                ("abc\n", ["Primes up to 30:", "Count: 10"]),
+            ],
+            "contact_book.lml": [
+                ("Zoe\nAda\nMilo\n\nAda\n", ["Contacts:", "1. Ada", "2. Milo", "3. Zoe", "Found: Ada at number 1"]),
+                ("Zoe\nAda\nZoe\n\nLiam\n", ["Already on the list: Zoe", "1. Ada", "2. Zoe", "Not found: Liam"]),
+            ],
+            "grade_book.lml": [
+                ("Mia,70\nLeo,95\nIvy,80\n\n", ["Students: 3", "Average: 81.7", "Highest: Leo (95)", "Lowest: Mia (70)", "Leo: 95", "Ivy: 80", "Mia: 70"]),
+                ("", ["No rows typed. Using sample grades.", "Average: 84.3", "Highest: Ana (90)", "Lowest: Ben (78)", "Ana: 90", "Cleo: 85", "Ben: 78"]),
+            ],
+            "weather_report.lml": [
+                ("\n", ["City: Lisbon", "Temperature: 21 C", "Conditions: sunny", "Advice: A calm day for a short walk."]),
+                ("Paris\n", ["City: Paris", "Temperature: 21 C", "Conditions: sunny"]),
+            ],
+            "countdown_planner.lml": [
+                ("\n", ["Today: Read lesson", "Tomorrow: Call family", "In 3 days: Music night", "In 5 days: Submit form", "Soonest: Read lesson (Today)"]),
+                ("Dentist\n5\n", ["In 5 days: Submit form", "In 5 days: Dentist", "Soonest: Read lesson (Today)"]),
+            ],
+            "file_organizer.lml": [
+                ("\n", ["File Organizer", "No names given. Using a sample list.", "images/photo.jpg", "docs/notes.pdf", "music/song.mp3", "other/script.lml", "Total files: 6"]),
+                ("draft.txt\nbeat.wav\nclip.mp4\n\n", ["docs/draft.txt", "music/beat.wav", "other/clip.mp4", "Total files: 3"]),
+            ],
+            "mini_test_suite.lml": [
+                ("\n", ["Mini Test Suite", "ok add small", "ok seven is even", "passed: 6", "failed: 0", "All checks passed."]),
+                ("y\n", ["FAIL double three is seven: got 6, wanted 7", "passed: 6", "failed: 1", "Some checks failed."]),
+            ],
+            "dice_simulator.lml": [
+                ("\n\n", ["Rolls: 20", "Sides: 6", "Tally:", "Total: 63", "Average: 3.2"]),
+                ("8\n4\n", ["Rolls: 8", "Sides: 4", "Total: 15", "Average: 1.9"]),
+            ],
+            "anagram_finder.lml": [
+                ("\n", ["eilnst: listen silent enlist", "eggloo: google"]),
+                ("cat act dog tac\n", ["act: cat act tac", "dgo: dog"]),
+            ],
+            "flashcard_app.lml": [
+                ("", ["Card 1 of 5", "A: An ordered group of values.", "Reviewed 5 cards.", "Flashcard deck finished."]),
+                ("my answer\n\n\n\n\n", ["Card 5 of 5", "Reviewed 5 cards."]),
+            ],
+            "habit_tracker.lml": [
+                ("", ["Using sample habits: Drink water, Read 10 pages, Walk 20 minutes", "5/7 done", "4/7 done", "Total done: 14 of 21"]),
+                ("Stretch\nWalk\n\n", ["Stretch", "Walk", "Total done: 10 of 14"]),
+            ],
         }
-        for pj in projects:
+
+        def build_project(pj):
             name = pj["d"]
             if name not in project_tests:
                 raise AssertionError("No test case for project " + name)
             d = tmp / ("proj_" + name.replace(".lml", ""))
             d.mkdir()
+            tdir = d / "tmp"
+            tdir.mkdir()
+            env = dict(os.environ)
+            env["TMP"] = str(tdir)
+            env["TEMP"] = str(tdir)
             src = d / name
             src.write_bytes((ROOT / "projects" / name).read_bytes())
-            r = run_cmd([str(lumel), "build", str(src), "-o", str(d / "project.exe")])
+            r = run_cmd([str(lumel), "build", str(src), "-o", str(d / "project.exe")], env=env)
             exe = d / "project.exe"
             if r.returncode != 0 or not exe.exists():
                 raise AssertionError("Project %s did not build.\n%s\n%s" % (name, r.stdout, r.stderr))
-            inp, expected = project_tests[name]
-            run_exe(exe, d, inp, expected, name)
-            runs += 1
+            return name, d, exe
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            built = list(pool.map(build_project, projects))
+        for name, d, exe in built:
+            for idx, (inp, expected) in enumerate(project_tests[name], 1):
+                run_exe(exe, d, inp, expected, "%s case %d" % (name, idx))
+                runs += 1
     finally:
-        import shutil
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("ok: %d units, %d lessons, %d projects, quiz types: %s" % (len(units), len(lessons), len(projects), ", ".join(sorted(quiz_types))))
-    print("ok: all %d lesson samples built; %d sample runs passed; all %d projects built and ran" % (len(lessons), runs, len(projects)))
+    print("ok: %d units, %d lessons, %d projects, %d slide lessons, quiz types: %s" % (
+        len(units), len(lessons), len(projects), len(slide_lessons), ", ".join(sorted(quiz_types))))
+    print("ok: all %d lesson samples built; %d sample and project runs passed; all %d projects built and ran" % (
+        len(lessons), runs, len(projects)))
     return 0
 
 

@@ -115,6 +115,157 @@ PS||say(text(number(r[2]) * 2))
 Q||choice||What should a small data tool do first?||Plan its columns and checks~~Print a random number~~Open a window||1||A short plan makes the code easier to write and test.
 Q||blank||Which built-in call turns text into a number?||number||_||Use number before adding a CSV cell.
 Q||order||Put these lines in order to add a CSV amount.||say(text(total))~~import `csv`~~make r = csv_parse_line(`tea,4`)~~make total = number(r[2])||2,3,4,1||Import, parse, convert, then print the total.
+L||u10l6||10||JSON lists of records||4
+I||A JSON list of records looks like a small table in text form. You can build it in Lumel with a list of records and json_encode.
+H||Build the list
+P||Each record has the same fields. Keep the field names short and clear. Put each record in braces and the whole set in square brackets. Then encode the list to JSON text.
+C||import `json`
+C||make books = [{ title: `Calm Code`, pages: 180 }, { title: `Beat Craft`, pages: 96 }]
+C||say(json_encode(books))
+C||say(`Books: ` + text(count(books)))
+H||Read fields with a loop
+P||Loop over the list. Each item is a record, so you can read fields with a dot. Show one clean line for each record.
+C||task show_books(bs) {
+C||    make i = 1
+C||    while i <= count(bs) {
+C||        make b = bs[i]
+C||        say(text(i) + `. ` + b.title + ` (` + text(b.pages) + ` pages)`)
+C||        set i = i + 1
+C||    }
+C||}
+C||show_books(books)
+SLIDE||A list of records||Square brackets hold the list. Braces hold each record.
+SLIDE||Same fields, clean table||When every record has the same fields, the data is easy to loop over.
+SLIDE||Encode to JSON||json_encode turns the whole list into one text value.
+K||A list of records becomes a JSON list when you call json_encode.
+PR||Make a list with one record for a song and encode it as JSON.||Use json_encode on a list.
+PS||import `json`
+PS||make songs = [{ title: `First Beat`, bpm: 90 }]
+PS||say(json_encode(songs))
+Q||choice||What does json_encode do to a list of records?||Turns it into JSON text~~Plays it as music~~Deletes it||1||json_encode returns JSON text for the value.
+Q||blank||Which module has json_encode?||json||_||Import json to encode records and lists.
+Q||tf||All records in a table-like list should use the same fields.||True~~False||1||True. The same fields keep rows consistent and easy to read.
+L||u10l7||10||Writing CSV tables||4
+I||CSV text is a clean way to share tables with spreadsheets and other tools. The csv module writes rows and protects cells that contain commas.
+H||From rows to text
+P||csv_text takes a list of rows. Each row is a list of cells. The first row is often the header. Save the text with write_path so another program can open it later.
+C||import `csv`
+C||make table = [[`item`, `qty`], [`tea`, `4`], [`pen`, `3`]]
+C||say(csv_text(table))
+C||make target = path_join(temp_dir(), `lumel-table.csv`)
+C||write_path(target, csv_text(table))
+C||say(`Saved ` + text(count(table)) + ` rows to a temp file`)
+H||Read it back
+P||csv_parse turns the saved text back into rows. Always check the first row to confirm the header before you read values. Then loop from row 2 to add the numbers.
+C||make back = csv_parse(read_path(target))
+C||say(`Header: ` + back[1][1] + ` and ` + back[1][2])
+C||say(`Total qty: ` + text(csv_sum_column(back, 2)))
+SLIDE||Rows are lists||Each row in a CSV table is a list of cells.
+SLIDE||Header first||The first row names the columns for people and programs.
+SLIDE||Round trip||Save with csv_text and read back with csv_parse.
+K||csv_text turns a list of rows into table text.
+PR||Make a two-row table with header item, qty and one item row, then print it with csv_text.||Each row is a list.
+PS||import `csv`
+PS||make rows = [[`item`, `qty`], [`tea`, `4`]]
+PS||say(csv_text(rows))
+Q||choice||What does each row of a CSV table look like in Lumel?||A list of cells~~A record~~A single number||1||A row is a list of cell values.
+Q||blank||Which csv call turns rows into CSV text?||csv_text||_||csv_text joins the rows into CSV text.
+Q||tf||A header row helps people and programs understand the columns.||True~~False||1||True. The header names each column.
+L||u10l8||10||Reading API replies||4
+I||A web API reply is usually text, often JSON. Before you use it, check that it is not empty and that it contains the fields you expect.
+H||Check first, then read
+P||web_get returns the reply text or an empty text if the request fails. Check for an empty reply first. Then find a field with text_find and take only the part you need. This sample uses a simple key and value reply so it can run offline.
+C||import `web`
+C||make reply = `city: Lisbon; temp: 21`
+C||if reply == `` {
+C||    say(`No reply. Check the connection and try again.`)
+C||} else {
+C||    say(`Reply received: ` + text(count(reply)) + ` characters`)
+C||}
+C||make field = `temp: `
+C||make pos = text_find(reply, field, 1)
+C||make value = `not found`
+C||if pos > 0 {
+C||    set value = slice(reply, pos + count(field), 2)
+C||}
+C||say(`Temperature value: ` + value)
+H||Treat replies as untrusted text
+P||A server can send an error page or a short message instead of the data you wanted. Check the length and look for clues like an error word. Only read fields you expect. Never run text from a reply as code.
+C||if contains(lower(reply), `error`) {
+C||    say(`The server sent a problem reply.`)
+C||} else {
+C||    say(`The reply looks usable.`)
+C||}
+SLIDE||Replies can be empty||Check for an empty reply before you read it.
+SLIDE||Find only what you need||Use text_find and slice to read one field at a time.
+SLIDE||Check the shape||Look for error words and missing fields before you trust data.
+K||Check that a reply is present and has the fields you need before you use it.
+PR||Check whether a reply text contains the word error.||Use if and contains.
+PS||make reply = `error: busy`
+PS||if contains(reply, `error`) {
+PS||    say(`Problem reply.`)
+PS||}
+Q||choice||What can web_get return when a request fails?||An empty text~~A music note~~A window||1||web_get returns an empty text when the request fails.
+Q||blank||Which built-in call finds the first position of a piece of text inside another text?||text_find||_||text_find takes the text, the piece, and a start position.
+Q||tf||It is safe to trust any web reply without checking it.||True~~False||2||False. Check the reply for errors and missing fields first.
+L||u10l9||10||Caching and safe fetch habits||4
+I||A fetch is a request to a server. Good tools fetch only when needed, keep the reply safe, and know when to stop.
+H||Save a copy
+P||A cache is a saved copy of a reply. Before you fetch again, check for a saved copy. If it is there, use it and skip the network.
+C||make cache = path_join(temp_dir(), `lumel-cache.txt`)
+C||make fresh = `city: Lisbon; temp: 21`
+C||write_path(cache, fresh)
+C||if file_exists(cache) {
+C||    say(`Using saved reply: ` + read_path(cache))
+C||}
+H||Safe fetch rules
+P||Ask only when the user needs the data. Do not send private text. Check the reply. Keep a count of tries so a retry loop cannot run forever. Clear the cache when the user asks for fresh data.
+C||make tries = 1
+C||make max_tries = 3
+C||make ok = false
+C||while tries <= max_tries and not ok {
+C||    say(`Try ` + text(tries) + ` would ask the server now.`)
+C||    set ok = true
+C||    set tries = tries + 1
+C||}
+C||say(`Fetches made: ` + text(tries - 1))
+SLIDE||A cache is a copy||Saved replies load fast and skip the network.
+SLIDE||Limit the retries||A maximum number of tries keeps a loop safe.
+SLIDE||Keep private data out||Never send text you would not share with a stranger.
+K||Cache replies you use again, and always limit retries.
+PR||Check if a cache file exists and read it if so.||Build the path with temp_dir and path_join.
+PS||make p = path_join(temp_dir(), `my-cache.txt`)
+PS||if file_exists(p) {
+PS||    say(read_path(p))
+PS||}
+Q||choice||What is a cache?||A saved copy of data you can use again~~A kind of drum~~A password||1||A cache keeps a copy so you do not need to fetch again.
+Q||blank||A retry loop needs a maximum number of ____.||tries||_||A try limit stops the loop after a few tries.
+Q||tf||You should avoid sending private text to a server without a clear reason.||True~~False||1||True. Send only the data you really need.
+L||u10l10||10||Mini review: small data tools||4
+I||You have used JSON, CSV, files, and web helpers. This review shows how they fit into one small tool.
+H||One tool, clear steps
+P||Read the data. Check it. Turn cells into numbers. Save or print a clean result. This sample adds a price column, prints the total, and describes the result as JSON.
+C||import `csv`
+C||import `json`
+C||make items = [[`item`, `price`], [`tea`, `4`], [`book`, `12`]]
+C||make total = csv_sum_column(items, 2)
+C||say(`Total: ` + text(total))
+C||say(json_encode({ rows: count(items) - 1, total: total }))
+H||Check and grow
+P||Run with one row, then with three. Check that the total matches adding by hand. When your tool grows, add a header row and write the table to a file with csv_text.
+C||say(`Done: read, check, add, report.`)
+SLIDE||Import the right module||csv reads tables. json encodes records and lists.
+SLIDE||Add only numbers||csv_sum_column skips headers and blank cells.
+SLIDE||Check by hand||A quick hand total catches mistakes early.
+K||Read, check, add, report. That is the heart of every small data tool.
+PR||Print the total of the price column from a two-row table.||Use csv_sum_column.
+PS||import `csv`
+PS||make rows = [[`item`, `price`], [`tea`, `4`], [`pen`, `3`]]
+PS||say(text(csv_sum_column(rows, 2)))
+Q||choice||Which module turns a record into JSON text?||json~~csv~~web||1||The json module has json_encode.
+Q||blank||Which csv call adds up one column of a table?||csv_sum_column||_||csv_sum_column adds the number cells in a column.
+Q||tf||You should test a data tool with one row before trying many rows.||True~~False||1||True. Small tests show mistakes faster.
+Q||order||Put these data tool steps in order.||Report the result~~Read the data~~Check the values||2,3,1||Read first, check next, and report last.
 PRJ||u10||Data Tracker||Read CSV rows, add an amount column, and print a clean total.||data_tracker.lml
 H||What you will build
 P||This program reads a small table of items and amounts. It prints each item with its amount, then prints the total and the row count.

@@ -1,0 +1,421 @@
+# course_u22.lml - Unit 22: Algorithms you can use.
+
+task u22_data() {
+    return "
+U||22||Algorithms you can use||Learn simple, trusty ways to search, sort, count, and compare with lists and text.
+L||u22l1||22||Algorithms in daily life||4
+I||An algorithm is a clear list of steps that solves a problem. You use algorithms every day, like finding the largest number or following a recipe.
+H||Steps you can repeat
+P||A good algorithm works for any list of values, not just one example. Start with a simple plan: look at each item, keep the best so far, and return it at the end.
+C||task find_largest(xs) {
+C||    make best = xs[1]
+C||    for each x in xs {
+C||        if x > best {
+C||            set best = x
+C||        }
+C||    }
+C||    return best
+C||}
+C||make scores = [12, 7, 19, 15]
+C||say(`Scores: ` + join(scores, `, `))
+C||say(`Largest score: ` + text(find_largest(scores)))
+H||Write the steps first
+P||Before you code, say the steps in plain words. Then turn each step into a line. If a step is too big, split it into smaller steps. This keeps the plan easy to check.
+K||An algorithm is a clear set of steps that works for many inputs.
+PR||Write a task that returns the smallest number in a list.||Start with the first item and compare the rest.
+PS||task find_smallest(xs) {
+PS||    make best = xs[1]
+PS||    for each x in xs {
+PS||        if x < best {
+PS||            set best = x
+PS||        }
+PS||    }
+PS||    return best
+PS||}
+PS||say(text(find_smallest([8, 3, 11, 5])))
+Q||choice||What is an algorithm?||A clear list of steps to solve a problem~~A kind of computer screen~~A random number||1||An algorithm is a step by step plan.
+Q||order||Put these steps in order to find the largest number.||say(text(best))~~make best = xs[1]~~for each x in xs { if x > best { set best = x } }||2,3,1||Start with the first item, compare all items, then show the best.
+Q||tf||An algorithm can be written in plain words before you write code.||True~~False||1||True. Plain steps help you plan before coding.
+L||u22l2||22||Build a stack with a list||4
+I||A stack keeps items in order like a pile of plates. You add a plate to the top and take a plate from the top. The last item in is the first item out.
+H||Push and pop
+P||Push means add to the top. With a list, append adds to the end. Pop means take from the top. remove takes out the item at the last position. Because lists do not change in place, save the new list each time.
+C||task push(stack, item) {
+C||    return append(stack, item)
+C||}
+C||task pop(stack) {
+C||    return remove(stack, count(stack))
+C||}
+C||make plates = []
+C||set plates = push(plates, `plate 1`)
+C||set plates = push(plates, `plate 2`)
+C||set plates = push(plates, `plate 3`)
+C||make top = plates[count(plates)]
+C||say(`Top plate: ` + top)
+C||set plates = pop(plates)
+C||say(`Removed: ` + top)
+C||say(`Left: ` + join(plates, `, `))
+H||Where stacks help
+P||Stacks are useful for undo steps, back buttons, and matching brackets. The newest thing you added is the first thing you undo, which is exactly how a stack works.
+SLIDE||Stack idea||A stack works like a pile of plates.
+SLIDE||Push adds on top||Push puts a new item at the end of the list.
+SLIDE||Pop takes the top||Pop removes the last item from the list.
+SLIDE||Last in, first out||The newest item on a stack leaves first.
+K||A stack adds and removes items at the top, so the last item in is the first item out.
+PR||Push two books onto a stack list and print the top one.||Use append twice, then read the last item.
+PS||make books = []
+PS||set books = append(books, `math`)
+PS||set books = append(books, `art`)
+PS||say(books[count(books)])
+Q||choice||What does a stack do with the last item you add?||It takes it out first~~It takes it out last~~It deletes all items||1||A stack is last in, first out.
+Q||blank||Which call removes an item at a position from a list?||remove||_||remove(xs, pos) returns a new list without that position.
+Q||tf||A stack is also called last in, first out.||True~~False||1||True. The top item leaves before the ones below it.
+L||u22l3||22||Build a queue with a list||4
+I||A queue keeps items in a line like people waiting for a bus. New items join at the back. The item at the front leaves first.
+H||Enqueue and dequeue
+P||Enqueue means add to the back. Use append for that. Dequeue means take from the front. The front item is at position 1, so remove takes it out and moves the rest forward.
+C||task enqueue(queue, item) {
+C||    return append(queue, item)
+C||}
+C||task dequeue(queue) {
+C||    return remove(queue, 1)
+C||}
+C||make line = []
+C||set line = enqueue(line, `Ada`)
+C||set line = enqueue(line, `Ben`)
+C||set line = enqueue(line, `Cara`)
+C||make first = line[1]
+C||say(`First in line: ` + first)
+C||set line = dequeue(line)
+C||say(`Now serving: ` + first)
+C||say(`Waiting: ` + join(line, `, `))
+H||Stacks and queues
+P||A stack takes from the top, which is the newest item. A queue takes from the front, which is the oldest item. Choose based on which order is fair for your task.
+K||A queue adds at the back and takes from the front, so the first item in is the first item out.
+PR||Make a queue with two names. Remove and print the first name, then print who is left.||Take position 1 with remove.
+PS||make line = [`Ada`, `Ben`]
+PS||make first = line[1]
+PS||set line = remove(line, 1)
+PS||say(first)
+PS||say(join(line, `, `))
+Q||choice||A queue serves items in which order?||First in, first out~~Last in, first out~~Largest first||1||A queue serves the oldest item first.
+Q||order||Put these lines in order to serve the first person in line.||say(served)~~make served = line[1]~~set line = remove(line, 1)||2,3,1||Save the first name, remove it from the line, then show it.
+Q||tf||Adding to the end of a list with append is a simple way to enqueue.||True~~False||1||True. The back of the queue is the end of the list.
+L||u22l4||22||Checking for duplicates||4
+I||A duplicate is a value that appears more than once. Duplicates can make totals wrong or lists messy. You can find them by comparing each item with the items after it.
+H||Compare pairs
+P||Take the first item and compare it with every item after it. Then move to the second item and compare it with the items after it. Stop as soon as you find two equal items.
+C||task has_duplicate(xs) {
+C||    make i = 1
+C||    make j = 2
+C||    while i < count(xs) {
+C||        set j = i + 1
+C||        while j <= count(xs) {
+C||            if xs[i] == xs[j] {
+C||                return true
+C||            }
+C||            set j = j + 1
+C||        }
+C||        set i = i + 1
+C||    }
+C||    return false
+C||}
+C||make list_a = [`tea`, `cake`, `tea`]
+C||make list_b = [`tea`, `cake`, `milk`]
+C||say(`List A has a duplicate: ` + text(has_duplicate(list_a)))
+C||say(`List B has a duplicate: ` + text(has_duplicate(list_b)))
+H||Keep it simple
+P||This pair check is easy to read and fine for small lists. For very long lists, sorting first or using a set makes the job faster. Start with the simple version and improve it only when needed.
+SLIDE||Duplicate defined||A duplicate is a value that appears more than once.
+SLIDE||Compare pairs||Check each item against the items after it.
+SLIDE||Stop at first match||Return true as soon as two equal items meet.
+SLIDE||Small lists first||The pair check is clear and good for short lists.
+K||Compare each item with the items after it to find duplicates.
+PR||Write a task that checks whether a list has any duplicate.||Use two positions, i and j.
+PS||task has_dup(xs) {
+PS||    make i = 1
+PS||    make j = 2
+PS||    while i < count(xs) {
+PS||        set j = i + 1
+PS||        while j <= count(xs) {
+PS||            if xs[i] == xs[j] {
+PS||                return true
+PS||            }
+PS||            set j = j + 1
+PS||        }
+PS||        set i = i + 1
+PS||    }
+PS||    return false
+PS||}
+PS||say(text(has_dup([`a`, `b`, `a`])))
+Q||choice||What is a duplicate?||A value that appears more than once~~A value that is zero~~A list with one item||1||A duplicate shows up at least twice.
+Q||blank||Which call tells you how many items are in a list?||count||_||count(xs) returns the number of items.
+Q||tf||Comparing every item with every other item is one way to find duplicates.||True~~False||1||True. This pair check finds matches on small lists.
+L||u22l5||22||Palindromes||4
+I||A palindrome reads the same forward and backward, like level or radar. You can check one by comparing letters from both ends toward the middle.
+H||Compare from both ends
+P||Start with one pointer at the first letter and one at the last. If the letters differ, the word is not a palindrome. If they match, move both pointers inward. Stop when the pointers meet.
+C||task is_palindrome(text_in) {
+C||    make s = lower(trim(text_in))
+C||    make left = 1
+C||    make right = count(s)
+C||    while left < right {
+C||        if slice(s, left, 1) != slice(s, right, 1) {
+C||            return false
+C||        }
+C||        set left = left + 1
+C||        set right = right - 1
+C||    }
+C||    return true
+C||}
+C||say(`level: ` + text(is_palindrome(`level`)))
+C||say(`lumel: ` + text(is_palindrome(`lumel`)))
+C||say(`Radar: ` + text(is_palindrome(`Radar`)))
+H||Clean text first
+P||Use lower to ignore capital letters and trim to drop extra spaces. For a full sentence, you can also remove spaces before you check. Small clean-up steps make the check work for more inputs.
+K||A palindrome check compares letters from both ends and moves inward.
+PR||Check whether the word noon is a palindrome with a loop.||Compare the letters from both ends.
+PS||make s = `noon`
+PS||make left = 1
+PS||make right = count(s)
+PS||make ok = true
+PS||while left < right {
+PS||    if slice(s, left, 1) != slice(s, right, 1) {
+PS||        set ok = false
+PS||    }
+PS||    set left = left + 1
+PS||    set right = right - 1
+PS||}
+PS||say(text(ok))
+Q||choice||Which word is a palindrome?||level~~lumel~~apple||1||level reads the same in both directions.
+Q||order||Put these lines in order to check a palindrome.||set left = left + 1~~make left = 1~~if slice(s, left, 1) != slice(s, right, 1) { return false }||2,3,1||Start the pointer first, compare the letters, then move inward.
+Q||tf||A palindrome reads the same from both ends.||True~~False||1||True. That is the meaning of a palindrome.
+L||u22l6||22||Anagrams by sorting letters||4
+I||Two words are anagrams when they use the same letters in a different order, like listen and silent. Sorting the letters gives both words the same key.
+H||Make a letter key
+P||Lower the word and split it into letters. Sort the letters and join them back into text. If two words have the same sorted key, they are anagrams.
+C||task letters_key(word) {
+C||    return join(sort(split(lower(trim(word)), ``)), ``)
+C||}
+C||say(`listen: ` + letters_key(`listen`))
+C||say(`silent: ` + letters_key(`silent`))
+C||say(`Same letters: ` + text(letters_key(`listen`) == letters_key(`silent`)))
+C||say(`cat and dog: ` + text(letters_key(`cat`) == letters_key(`dog`)))
+H||Use the key to group words
+P||A key turns a tricky comparison into a simple equality check. Store words under their key in two lists, one for keys and one for groups. New words with the same key join the same group.
+SLIDE||Same letters||Anagrams use the same letters in a new order.
+SLIDE||Sort to compare||Sorted letters give the same text for both words.
+SLIDE||Use a key||A key is a simple value that stands for a group.
+SLIDE||Group by key||Match words by their key to build groups.
+K||Sorting the letters of a word gives a key that is equal for all its anagrams.
+PR||Sort the letters of the word cinema and print them joined.||Split into letters, sort, then join.
+PS||make letters = sort(split(`cinema`, ``))
+PS||say(join(letters, ``))
+Q||choice||How do you make a key for anagrams?||Sort the letters of the word~~Count the words in a sentence~~Add the letter values||1||Anagrams have the same sorted letters.
+Q||blank||Which call sorts the items of a list?||sort||_||sort returns a new list in order.
+Q||tf||listen and silent have the same letters when sorted.||True~~False||1||True. Both words use e, i, l, n, s, t.
+L||u22l7||22||Counting frequencies||4
+I||A frequency count tells you how many times each item appears. It helps with text, surveys, and games. You can build it with a list of items and a loop for each count.
+H||Find the unique items first
+P||First collect each item once, in the order it appears. Check contains before you append. Then loop over the unique items and count matches in the full list.
+C||make word = `banana`
+C||make letters = []
+C||make i = 1
+C||make ch = ``
+C||make hits = 0
+C||while i <= count(word) {
+C||    set ch = slice(word, i, 1)
+C||    if not contains(letters, ch) {
+C||        set letters = append(letters, ch)
+C||    }
+C||    set i = i + 1
+C||}
+C||for each letter in letters {
+C||    set hits = 0
+C||    for each c in split(word, ``) {
+C||        if c == letter {
+C||            set hits = hits + 1
+C||        }
+C||    }
+C||    say(letter + `: ` + text(hits))
+C||}
+H||Read the result
+P||For banana the count is b: 1, a: 3, and n: 2. The counts add up to the length of the word. This makes a quick check that nothing was missed.
+K||Collect unique items, then count how many times each one appears.
+PR||Count how many times the letter t appears in the word butter.||Loop over the letters and add one for each match.
+PS||make word = `butter`
+PS||make hits = 0
+PS||for each c in split(word, ``) {
+PS||    if c == `t` {
+PS||        set hits = hits + 1
+PS||    }
+PS||}
+PS||say(text(hits))
+Q||choice||What does a frequency count tell you?||How many times each item appears~~How long the text is in inches~~Which letter is uppercase||1||A frequency count shows the number of times each item appears.
+Q||blank||Which call splits text into a list of characters when the separator is empty text?||split||_||split(word, empty text) gives one item per character.
+Q||tf||Counting letter frequencies starts with each letter count at zero.||True~~False||1||True. Each count starts at zero before you count matches.
+L||u22l8||22||Repeated halving||4
+I||Some problems get smaller by cutting them in half. Repeated halving counts how many steps it takes to shrink a number down to 1. The idea sits behind fast searching and many puzzles.
+H||Halve until you reach one
+P||Start a counter at zero. While the number is greater than 1, divide it by 2, take floor, and add one to the counter. When the number reaches 1, return the counter.
+C||task halving_steps(n) {
+C||    make steps = 0
+C||    make x = n
+C||    while x > 1 {
+C||        set x = floor(x / 2)
+C||        set steps = steps + 1
+C||    }
+C||    return steps
+C||}
+C||say(`64 to 1 takes ` + text(halving_steps(64)) + ` halvings`)
+C||say(`100 to 1 takes ` + text(halving_steps(100)) + ` halvings`)
+C||say(`1 to 1 takes ` + text(halving_steps(1)) + ` halvings`)
+H||Why halving matters
+P||Each halving step roughly cuts the work in half. That is why a binary search finds an item in a sorted list so fast. A list of one thousand items needs only about ten steps.
+K||Repeated halving shrinks a number fast and is the idea behind binary search.
+PR||Write a task that counts how many times a number can be halved until it is 1.||Use floor after dividing by 2.
+PS||task halves(n) {
+PS||    make steps = 0
+PS||    make x = n
+PS||    while x > 1 {
+PS||        set x = floor(x / 2)
+PS||        set steps = steps + 1
+PS||    }
+PS||    return steps
+PS||}
+PS||say(text(halves(32)))
+Q||choice||What does repeated halving do to a number like 64?||Cuts it in half each step until it reaches 1~~Adds one each step~~Multiplies it by 10||1||Each step divides the number by 2 and drops the decimal part.
+Q||order||Put these lines in order for one halving step.||set steps = steps + 1~~set x = floor(x / 2)~~while x > 1||3,2,1||Loop while the number is above 1, halve it, then count the step.
+Q||tf||The number 64 needs more halving steps than the number 4.||True~~False||1||True. 64 takes six steps while 4 takes two.
+L||u22l9||22||Choosing the right tool||4
+I||There is often more than one way to solve a problem. A simple linear search checks every item. A binary search checks the middle and jumps quickly, but only on a sorted list.
+H||Linear search and binary search
+P||A linear search works on any list and is easy to read. A binary search needs the list in sorted order. Each step throws away half of the list, so it needs very few checks on long lists.
+C||import `sorting`
+C||task find_linear(xs, target) {
+C||    make i = 1
+C||    while i <= count(xs) {
+C||        if xs[i] == target {
+C||            return i
+C||        }
+C||        set i = i + 1
+C||    }
+C||    return 0
+C||}
+C||make numbers = [2, 4, 6, 8, 10, 12]
+C||say(`Linear find 10: position ` + text(find_linear(numbers, 10)))
+C||say(`Binary find 10: position ` + text(binary_search(numbers, 10)))
+C||say(`Binary find 5: position ` + text(binary_search(numbers, 5)))
+H||Pick the simpler tool first
+P||For a short list, a linear search is clear and fast enough. Pick binary search when the list is long, sorted, and searched often. The best tool is the one you can read and trust.
+SLIDE||Linear search||Check items one by one until you find the target.
+SLIDE||Binary search||Look at the middle, then keep the half that can hold the target.
+SLIDE||Sorting first||Binary search only works when the list is sorted.
+SLIDE||Pick the right tool||Use the simplest tool that fits the job.
+K||Use linear search on any list and binary search on a sorted list.
+PR||Use binary_search to find 20 in the sorted list [5, 10, 20, 30].||Import sorting first.
+PS||import `sorting`
+PS||say(text(binary_search([5, 10, 20, 30], 20)))
+Q||choice||When is binary search a good choice?||When the list is already sorted~~When the list is empty~~When you want a random item||1||Binary search needs sorted items to work.
+Q||blank||Which module gives binary_search?||sorting||_||Import sorting to use binary_search.
+Q||tf||A simple linear search works on any list, sorted or not.||True~~False||1||True. It checks items in order until it finds a match.
+L||u22l10||22||Review: algorithm toolbox||5
+I||You now have a toolbox of small algorithms: stacks, queues, duplicate checks, palindrome checks, letter keys, counts, and searching. Good programs combine these tools.
+H||Clean a list of words
+P||Remove duplicates in order with a helper task. Then sort the clean list. Small tasks like these are easy to test and reuse in bigger programs.
+C||task unique_in_order(xs) {
+C||    make out = []
+C||    for each x in xs {
+C||        if not contains(out, x) {
+C||            set out = append(out, x)
+C||        }
+C||    }
+C||    return out
+C||}
+C||make words = [`tea`, `cake`, `tea`, `milk`, `cake`]
+C||make clean = unique_in_order(words)
+C||say(`Original: ` + join(words, `, `))
+C||say(`Unique: ` + join(clean, `, `))
+C||say(`Sorted: ` + join(sort(clean), `, `))
+H||Keep building
+P||Name each task after the job it does. Test each task with a small example. When a task works, use it as a building block. This is how large programs stay clear.
+K||Combine small, tested tasks to solve bigger jobs.
+PR||Remove duplicate numbers from [4, 2, 4, 3] using contains.||Build a new list and append only new items.
+PS||make numbers = [4, 2, 4, 3]
+PS||make out = []
+PS||for each n in numbers {
+PS||    if not contains(out, n) {
+PS||        set out = append(out, n)
+PS||    }
+PS||}
+PS||say(join(out, `, `))
+Q||choice||Why remove duplicates before sorting a list?||It keeps the result clean and shorter~~It changes numbers to text~~It makes the list unsorted||1||Removing repeats gives a clean, shorter list.
+Q||blank||Which call checks whether a list or text contains a value?||contains||_||contains checks for a value inside a list or text.
+Q||tf||A toolbox of small tasks can be combined to solve bigger jobs.||True~~False||1||True. Small tested tasks make bigger programs easier.
+PRJ||u22||Anagram Finder||Group words that use the same letters and print each group.||anagram_finder.lml
+H||What you will build
+P||This program asks for words separated by spaces. Blank input uses listen silent enlist google. It sorts the letters of each word to make a key, groups words with the same key, and prints each group.
+STEP||Start a new file called anagram_finder.lml.
+STEP||Read a line of words, or use the sample words when the line is blank.
+STEP||For each word, make a key from its sorted letters and find the key in a list.
+STEP||Add the word to its group and print the groups.
+K||A sorted letter key turns anagram grouping into a simple list search.
+C||task add_to_group(groups, idx, word) {
+C||    make out = []
+C||    make k = 1
+C||    while k <= count(groups) {
+C||        if k == idx {
+C||            set out = append(out, groups[k] + ` ` + word)
+C||        } else {
+C||            set out = append(out, groups[k])
+C||        }
+C||        set k = k + 1
+C||    }
+C||    return out
+C||}
+C||
+C||say(`Anagram Finder`)
+C||make line = trim(input(`Words separated by spaces (press Enter for sample): `))
+C||if line == `` {
+C||    set line = `listen silent enlist google`
+C||}
+C||make words = split(line, ` `)
+C||make keys = []
+C||make groups = []
+C||make raw_text = ``
+C||make w = ``
+C||make letters = ``
+C||make pos = 0
+C||make k = 1
+C||for each raw in words {
+C||    set raw_text = trim(raw)
+C||    if raw_text != `` {
+C||        set w = lower(raw_text)
+C||        set letters = join(sort(split(w, ``)), ``)
+C||        set pos = 0
+C||        set k = 1
+C||        while k <= count(keys) and pos == 0 {
+C||            if keys[k] == letters {
+C||                set pos = k
+C||            }
+C||            set k = k + 1
+C||        }
+C||        if pos == 0 {
+C||            set keys = append(keys, letters)
+C||            set groups = append(groups, w)
+C||        } else {
+C||            set groups = add_to_group(groups, pos, w)
+C||        }
+C||    }
+C||}
+C||say(`Groups:`)
+C||make g = 1
+C||while g <= count(keys) {
+C||    say(keys[g] + `: ` + groups[g])
+C||    set g = g + 1
+C||}
+STEP||Build it. Press Enter at the prompt to use the sample words.
+STEP||Try cat act dog tac and check that cat, act, and tac share one group.
+K||Change the sample line to group your own set of words.
+"
+}

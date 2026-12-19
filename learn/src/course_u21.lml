@@ -1,0 +1,430 @@
+# course_u21.lml - Unit 21: Randomness, seeds, and simulations.
+
+task u21_data() {
+    return "
+U||21||Randomness, seeds, and simulations||Use random numbers with care to make dice, shuffles, and small simulations.
+L||u21l1||21||Random numbers||4
+I||Random numbers add surprise to a program. Lumel gives you a decimal from 0 up to but not including 1. You can scale it to any range you need.
+H||Scale a random decimal
+P||random returns a decimal from 0 up to almost 1. Multiply it by the size of your range. Then use floor to drop the decimal part. Add the start value so the range begins where you want.
+C||seed_random(11)
+C||make roll = floor(random() * 6) + 1
+C||make pick = floor(random() * 10) + 1
+C||say(`Roll: ` + text(roll))
+C||say(`Pick from 1 to 10: ` + text(pick))
+C||say(`Roll is in range: ` + text(roll >= 1 and roll <= 6))
+H||Check the range
+P||A range of 6 values gives 0 to 5 before you add 1. Multiply by 6, take floor, then add 1 to get 1 to 6. When you need a different top value, change only that number.
+SLIDE||What random gives||random returns a decimal from 0 up to but not including 1.
+SLIDE||Scale the range||Multiply by how many values you want.
+SLIDE||Floor makes it whole||floor drops the decimal part and keeps the whole number.
+SLIDE||Check the range||Add the start value so the result stays between your two limits.
+K||Multiply random by the range size, take floor, then add the start value.
+PR||Use random to make a whole number from 1 to 4.||Multiply by 4, take floor, then add 1.
+PS||seed_random(3)
+PS||make n = floor(random() * 4) + 1
+PS||say(text(n))
+Q||choice||What does random return?||A decimal from 0 up to but not including 1~~A whole number from 1 to 6~~A word~~A true or false value||1||random returns a decimal from 0 up to almost 1.
+Q||blank||Which call drops the decimal part of a number and keeps the whole part?||floor||_||floor(3.9) returns 3.
+Q||tf||floor(random() * 6) + 1 gives a whole number from 1 to 6.||True~~False||1||True. There are six values, 1 through 6.
+L||u21l2||21||Seeds and repeatable results||4
+I||A seed is a starting value for random numbers. The same seed gives the same sequence every time. This helps you test programs and games.
+H||Repeat the same pick
+P||Call seed_random before you ask for random numbers. If you set the same seed again, the picks start over in the same order. This makes a test repeatable.
+C||seed_random(7)
+C||make first = floor(random() * 100) + 1
+C||seed_random(7)
+C||make second = floor(random() * 100) + 1
+C||say(`First pick: ` + text(first))
+C||say(`Second pick: ` + text(second))
+C||say(`Same seed repeats: ` + text(first == second))
+H||When to use a seed
+P||Use a fixed seed in tests, practice tasks, and examples so results stay steady. Leave the seed out of a real game when you want each run to feel new.
+K||seed_random makes a random sequence repeat, which makes tests steady.
+PR||Set a seed, pick a number, set the same seed, and pick again. Print true if they match.||Pick from 1 to 10 with floor and add 1.
+PS||seed_random(4)
+PS||make a = floor(random() * 10) + 1
+PS||seed_random(4)
+PS||make b = floor(random() * 10) + 1
+PS||say(text(a == b))
+Q||choice||Why set a seed in a test?||So the same random sequence repeats~~To make the program louder~~To delete the random numbers||1||A fixed seed makes the test give the same result each time.
+Q||blank||Which call sets the starting point for random numbers?||seed_random||_||seed_random takes a number and restarts the random sequence.
+Q||order||Put these lines in order to repeat the same pick.||say(text(pick))~~seed_random(7)~~make pick = floor(random() * 10) + 1||2,3,1||Set the seed first, then pick, then show the result.
+L||u21l3||21||Dice rolls||4
+I||Dice are a natural fit for random numbers. A die with many sides gives a whole number from 1 up to the number of sides.
+H||Wrap a roll in a task
+P||Write a task that takes the number of sides. Use random_int from the random module. It returns a whole number from 1 to the top value.
+C||import `random`
+C||task roll_die(sides) {
+C||    return random_int(1, sides)
+C||}
+C||seed_random(21)
+C||say(`Rolling a d6 and a d8 five times:`)
+C||make i = 1
+C||make a = 0
+C||make b = 0
+C||while i <= 5 {
+C||    set a = roll_die(6)
+C||    set b = roll_die(8)
+C||    say(`Roll ` + text(i) + `: d6=` + text(a) + `, d8=` + text(b))
+C||    set i = i + 1
+C||}
+H||Dice with different sides
+P||A d6 has six sides. A d8 has eight sides. The same task handles both because sides is a value you send in. Change sides to make a d12 or a d20.
+SLIDE||A die is a range||A six-sided die gives a whole number from 1 to 6.
+SLIDE||Pass the sides||One task can roll dice with any number of sides.
+SLIDE||Random module||import random gives you random_int for whole numbers.
+SLIDE||Many rolls||Use a loop when you need more than one roll.
+K||A die roll is a whole number from 1 up to the number of sides.
+PR||Write a task that rolls a die with any number of sides.||Use floor(random() * sides) + 1.
+PS||task roll(sides) {
+PS||    return floor(random() * sides) + 1
+PS||}
+PS||seed_random(2)
+PS||say(text(roll(12)))
+Q||choice||How do you get a whole number from 1 to 8 with random?||floor(random() * 8) + 1~~floor(random() * 9)~~round(random())||1||Multiply by 8, take floor for 0 to 7, then add 1.
+Q||blank||What is the smallest number a six-sided die can roll?||1||_||A die starts at 1, not 0.
+Q||tf||random_int(1, sides) can return the value sides.||True~~False||1||True. The top value is included.
+L||u21l4||21||Coin flips||4
+I||A coin flip has two outcomes. The random module has random_bool for true or false. You can count each result in a loop.
+H||Count heads and tails
+P||random_bool returns true or false. Treat true as heads and false as tails. Add one to a counter for each flip. After the loop, show both counts.
+C||import `random`
+C||seed_random(5)
+C||make heads = 0
+C||make tails = 0
+C||make i = 1
+C||make flip = true
+C||while i <= 10 {
+C||    set flip = random_bool()
+C||    if flip {
+C||        set heads = heads + 1
+C||    } else {
+C||        set tails = tails + 1
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`Heads: ` + text(heads))
+C||say(`Tails: ` + text(tails))
+C||say(`Total flips: ` + text(heads + tails))
+H||Check the total
+P||The two counters should add up to the number of flips. This is a simple test that your loop ran the right number of times.
+K||random_bool gives true or false, which fits a two-outcome event like a coin flip.
+PR||Flip a coin with random_bool and print heads or tails.||Use an if and else to choose the word.
+PS||import `random`
+PS||seed_random(8)
+PS||if random_bool() {
+PS||    say(`heads`)
+PS||} else {
+PS||    say(`tails`)
+PS||}
+Q||choice||What does random_bool return?||true or false~~A number from 1 to 6~~A word||1||random_bool gives one of the two bool values.
+Q||order||Put these lines in order to count one flip.||if flip { set heads = heads + 1 }~~make flip = random_bool()~~seed_random(5)||3,2,1||Set the seed, make the flip, then count it.
+Q||tf||A coin flip simulation can count heads and tails in a loop.||True~~False||1||True. A loop repeats the flip and updates the counters.
+L||u21l5||21||Shuffling ideas||4
+I||A shuffle changes the order of a list. A good shuffle moves items to new places without losing any. You can build one with random picks and swaps.
+H||Swap two positions
+P||Lists in Lumel do not change in place. To swap two items, build a new list and copy each item. When you reach one position, put the item from the other position there.
+C||import `random`
+C||task swap_items(xs, i, j) {
+C||    make out = []
+C||    make k = 1
+C||    while k <= count(xs) {
+C||        if k == i {
+C||            set out = append(out, xs[j])
+C||        } else {
+C||            if k == j {
+C||                set out = append(out, xs[i])
+C||            } else {
+C||                set out = append(out, xs[k])
+C||            }
+C||        }
+C||        set k = k + 1
+C||    }
+C||    return out
+C||}
+C||seed_random(3)
+C||make cards = [`A`, `B`, `C`, `D`, `E`]
+C||make i = count(cards)
+C||make j = 1
+C||while i >= 2 {
+C||    set j = floor(random() * i) + 1
+C||    set cards = swap_items(cards, i, j)
+C||    set i = i - 1
+C||}
+C||say(`Shuffled: ` + join(cards, ` `))
+H||Pick from the front of the list
+P||Start at the last position. Pick a random position from 1 up to there. Swap the two items. Then move one place left. Every item gets a fair chance to move to a new spot.
+SLIDE||Why shuffle||A shuffle gives a new order without adding or losing items.
+SLIDE||Swap two spots||A helper task can trade the items at two positions.
+SLIDE||Shrink the range||Each step picks a position from the part you have not fixed yet.
+SLIDE||Use a seed for tests||A fixed seed makes a shuffle repeat in tests.
+K||A fair shuffle swaps items from the end down to the front, shrinking the range each step.
+PR||Make a list of three words and print it in reverse with join.||Use the last index first.
+PS||make words = [`one`, `two`, `three`]
+PS||say(join([words[3], words[2], words[1]], ` `))
+Q||choice||In a shuffle, what does swapping two positions do?||Exchanges the items at two places in the list~~Deletes both items~~Sorts the list in order||1||A swap puts each item into the other item's place.
+Q||blank||Which built-in call sorts a list?||sort||_||sort returns a new list in order.
+Q||tf||A fair shuffle should give each order a fair chance.||True~~False||1||True. A fair shuffle does not favor any item or order.
+L||u21l6||21||Weighted choices||4
+I||Some choices should not be equal. A common prize can appear more often than a rare one. A weighted bag models this with simple lists.
+H||Put copies in a bag
+P||List each option once for each share of chance it should get. A common prize with three shares goes in three times. Then pick with choice from the random module.
+C||import `random`
+C||seed_random(9)
+C||make bag = [`common`, `common`, `common`, `rare`, `rare`, `legend`]
+C||make common = 0
+C||make rare = 0
+C||make legend = 0
+C||make i = 1
+C||make pick = ``
+C||while i <= 12 {
+C||    set pick = choice(bag)
+C||    if pick == `common` {
+C||        set common = common + 1
+C||    } else {
+C||        if pick == `rare` {
+C||            set rare = rare + 1
+C||        } else {
+C||            set legend = legend + 1
+C||        }
+C||    }
+C||    set i = i + 1
+C||}
+C||say(`common: ` + text(common))
+C||say(`rare: ` + text(rare))
+C||say(`legend: ` + text(legend))
+H||Read the weights
+P||There are six slips in the bag. Common takes three of them, so it has half the chance. Rare takes two, and legend takes one. Keep the weights simple and check that they add up to the bag size.
+K||Repeat options in a weighted bag to give them more chance.
+PR||Make a weighted bag with two copies of win and one copy of lose. Pick once and print it.||Use choice from the random module.
+PS||import `random`
+PS||seed_random(1)
+PS||make bag = [`win`, `win`, `lose`]
+PS||say(choice(bag))
+Q||choice||How can you make one prize more likely in a weighted choice?||Put more copies of it in the bag list~~Put its name in a comment~~Use a bigger font||1||More copies give the prize more chances to be picked.
+Q||blank||Which random module task picks one item from a list?||choice||_||choice(bag) returns one item from the list.
+Q||tf||In a weighted bag, an item with three copies is picked more often than an item with one copy.||True~~False||1||True. More copies take more of the bag.
+L||u21l7||21||Simple simulations with loops||4
+I||A simulation repeats a random event many times and counts what happens. Loops make this easy and fast. Small simulations help you understand games and chances.
+H||Simulate many rolls
+P||Run the same trial in a loop. Keep counters for the outcomes you care about. At the end, print the counts so you can compare them with what you expect.
+C||seed_random(101)
+C||make twos = 0
+C||make sixes = 0
+C||make total = 0
+C||make i = 1
+C||make roll = 0
+C||while i <= 120 {
+C||    set roll = floor(random() * 6) + 1
+C||    if roll == 2 {
+C||        set twos = twos + 1
+C||    }
+C||    if roll == 6 {
+C||        set sixes = sixes + 1
+C||    }
+C||    set total = total + roll
+C||    set i = i + 1
+C||}
+C||say(`Simulated 120 rolls.`)
+C||say(`Twos: ` + text(twos))
+C||say(`Sixes: ` + text(sixes))
+C||say(`Sum of all faces: ` + text(total))
+H||Keep the trial small
+P||Start with a small number of trials to check the code. Then raise the number to see the pattern more clearly. Use a seed while you test so the output repeats.
+K||A simulation repeats a random event in a loop and counts the outcomes.
+PR||Roll a six-sided die 50 times in a loop and count how many sixes you get.||Use floor(random() * 6) + 1.
+PS||seed_random(12)
+PS||make sixes = 0
+PS||make i = 1
+PS||while i <= 50 {
+PS||    if floor(random() * 6) + 1 == 6 {
+PS||        set sixes = sixes + 1
+PS||    }
+PS||    set i = i + 1
+PS||}
+PS||say(`Sixes: ` + text(sixes))
+Q||choice||Why use a loop in a simulation?||To repeat the same trial many times~~To make the screen brighter~~To remove all errors||1||A loop repeats the trial and updates the counters.
+Q||order||Put these lines in order for one simulated roll.||set total = total + roll~~make roll = floor(random() * 6) + 1~~make total = 0||3,2,1||Set the counter to zero, roll, then add to the counter.
+Q||blank||What call gives a decimal from 0 up to 1 for each trial?||random||_||random returns a fresh decimal each time you call it.
+L||u21l8||21||Tallies and percentages||4
+I||A tally counts how often each value appears. Percentages turn those counts into shares that are easy to compare. Both help you read the results of a simulation.
+H||Count each face
+P||Store the rolls in a list. Then loop over each face and count how many rolls match. Multiply the count by 100 and divide by the number of rolls to get a percent.
+C||make faces = [1, 3, 2, 3, 3, 6, 4, 3, 1, 5]
+C||make f = 1
+C||make hits = 0
+C||while f <= 6 {
+C||    set hits = 0
+C||    for each roll in faces {
+C||        if roll == f {
+C||            set hits = hits + 1
+C||        }
+C||    }
+C||    say(`Face ` + text(f) + `: ` + text(hits) + ` (` + text(round(hits * 100 / count(faces))) + `%)`)
+C||    set f = f + 1
+C||}
+H||Read the shares
+P||In this list, face 3 appears four times out of ten rolls. That is 40 percent. The shares of all faces should add up to 100 percent, apart from small rounding differences.
+SLIDE||Tally means count||A tally keeps one count for each value.
+SLIDE||Scan once per value||For each face, loop over the rolls and count matches.
+SLIDE||Percent is a share||Count times 100 divided by the total gives a percent.
+SLIDE||Check the total||All shares together should be about 100 percent.
+K||Divide each count by the total and multiply by 100 to get a percent.
+PR||Make a tally for the rolls [1, 2, 1, 3, 1] and print the count for each face.||Loop faces 1 to 3 and count matches.
+PS||make rolls = [1, 2, 1, 3, 1]
+PS||make hits = 0
+PS||make f = 1
+PS||while f <= 3 {
+PS||    set hits = 0
+PS||    for each r in rolls {
+PS||        if r == f {
+PS||            set hits = hits + 1
+PS||        }
+PS||    }
+PS||    say(text(f) + `: ` + text(hits))
+PS||    set f = f + 1
+PS||}
+Q||choice||A face came up 4 times in 10 rolls. What percent is that?||40 percent~~4 percent~~10 percent||1||4 times 100 divided by 10 is 40.
+Q||blank||Which call rounds a decimal to the nearest whole number?||round||_||round(2.6) returns 3.
+Q||tf||The percentages of all faces in a tally should add up to about 100 percent.||True~~False||1||True. Every roll belongs to exactly one face.
+L||u21l9||21||Fairness and testing randomness||4
+I||Random results look uneven over a few rolls. Over many rolls, a fair die gives each face about the same share. You can test this with a wide range and a large sample.
+H||Test with many rolls
+P||Run enough trials that single lucky streaks do not matter. Count each face. Then check that each count stays inside a fair range around the expected count.
+C||import `random`
+C||task count_face(rolls, face) {
+C||    make hits = 0
+C||    for each r in rolls {
+C||        if r == face {
+C||            set hits = hits + 1
+C||        }
+C||    }
+C||    return hits
+C||}
+C||seed_random(2026)
+C||make rolls = []
+C||make i = 1
+C||while i <= 600 {
+C||    set rolls = append(rolls, random_int(1, 6))
+C||    set i = i + 1
+C||}
+C||make fair = true
+C||make hits = 0
+C||make f = 1
+C||while f <= 6 {
+C||    set hits = count_face(rolls, f)
+C||    say(`Face ` + text(f) + `: ` + text(hits))
+C||    if hits < 70 or hits > 130 {
+C||        set fair = false
+C||    }
+C||    set f = f + 1
+C||}
+C||say(`Each face near 100: ` + text(fair))
+H||Test a rule, not one value
+P||Do not write a test that expects one exact random pick. The odds are tiny that it repeats. Instead test that values stay in range, that counters add up, or that a large sample looks fair.
+K||Test random code with range checks and large samples, not exact random values.
+PR||Check that every roll in a list is between 1 and 6.||Start with ok set to true and use a loop.
+PS||make rolls = [3, 6, 1, 4]
+PS||make ok = true
+PS||for each r in rolls {
+PS||    if r < 1 or r > 6 {
+PS||        set ok = false
+PS||    }
+PS||}
+PS||say(text(ok))
+Q||choice||What is a fair check for a six-sided die?||Each face appears near the same number of times over many rolls~~Every roll is a six~~The first roll is always one||1||A fair die lands on each face about equally often in a large sample.
+Q||order||Put these lines in order to test that a roll is in range.||if roll < 1 or roll > 6 { set ok = false }~~make ok = true~~make roll = floor(random() * 6) + 1||2,3,1||Start with ok true, make a roll, then check it.
+Q||tf||A good random test checks a range or a total, not one exact random value.||True~~False||1||True. Exact random values are too unlikely to repeat.
+L||u21l10||21||Review: dice and decisions||5
+I||You now know how to make random numbers, repeat them with a seed, and check them with counts. This review mixes dice rolls with simple decisions.
+H||Play a short dice game
+P||Roll two dice twelve times. Count doubles and high totals. Print each turn so you can read the game, then print the summary at the end.
+C||seed_random(77)
+C||make doubles = 0
+C||make high = 0
+C||make i = 1
+C||make d1 = 0
+C||make d2 = 0
+C||while i <= 12 {
+C||    set d1 = floor(random() * 6) + 1
+C||    set d2 = floor(random() * 6) + 1
+C||    if d1 == d2 {
+C||        set doubles = doubles + 1
+C||    }
+C||    if d1 + d2 >= 9 {
+C||        set high = high + 1
+C||    }
+C||    say(`Turn ` + text(i) + `: ` + text(d1) + ` and ` + text(d2))
+C||    set i = i + 1
+C||}
+C||say(`Doubles: ` + text(doubles))
+C||say(`High rolls: ` + text(high))
+H||What to remember
+P||Random numbers are a tool. Choose a clear range, seed your tests, count the results, and check for fairness with enough trials. These habits make games and simulations trusty.
+K||Use a clear range, a fixed seed for tests, and counts to check random results.
+PR||Roll two six-sided dice once with a fixed seed and print their sum.||Add the two rolls.
+PS||seed_random(5)
+PS||make a = floor(random() * 6) + 1
+PS||make b = floor(random() * 6) + 1
+PS||say(text(a + b))
+Q||choice||What is a double in a dice game?||Two dice that show the same number~~Two dice that add to ten~~A die with two sides||1||A double means both dice show the same face.
+Q||blank||Which call sets a repeatable random start for a game test?||seed_random||_||seed_random restarts the random sequence from the same point.
+Q||tf||A simulation can repeat a random event many times and count the results.||True~~False||1||True. Loops let you run many trials and tally them.
+PRJ||u21||Dice Simulator||Roll dice with a fixed seed and print a tally for each face.||dice_simulator.lml
+H||What you will build
+P||This program asks for a number of rolls and a number of sides. Blank answers use 20 rolls and 6 sides. It uses a fixed seed so the same input always gives the same tally.
+STEP||Start a new file called dice_simulator.lml.
+STEP||Read the number of rolls and sides, using 20 and 6 when the answer is blank.
+STEP||Use seed_random so the rolls repeat, and keep each roll in a list.
+STEP||Count how many rolls land on each face and print the tally, total, and average.
+K||A fixed seed makes a dice simulation repeat, which makes it easy to test.
+C||import `random`
+C||say(`Dice Simulator`)
+C||make rolls_text = trim(input(`How many rolls? (press Enter for 20): `))
+C||make sides_text = trim(input(`How many sides? (press Enter for 6): `))
+C||make rolls = 20
+C||make sides = 6
+C||if rolls_text != `` {
+C||    set rolls = number(rolls_text)
+C||}
+C||if sides_text != `` {
+C||    set sides = number(sides_text)
+C||}
+C||if rolls < 1 {
+C||    set rolls = 1
+C||}
+C||if sides < 2 {
+C||    set sides = 2
+C||}
+C||seed_random(42)
+C||make faces = []
+C||make i = 1
+C||while i <= rolls {
+C||    set faces = append(faces, floor(random() * sides) + 1)
+C||    set i = i + 1
+C||}
+C||say(`Rolls: ` + text(rolls))
+C||say(`Sides: ` + text(sides))
+C||say(`Tally:`)
+C||make total = 0
+C||make hits = 0
+C||make f = 1
+C||while f <= sides {
+C||    set hits = 0
+C||    for each face in faces {
+C||        if face == f {
+C||            set hits = hits + 1
+C||        }
+C||    }
+C||    say(text(f) + `: ` + text(hits))
+C||    set total = total + f * hits
+C||    set f = f + 1
+C||}
+C||say(`Total: ` + text(total))
+C||say(`Average: ` + text(round(total / rolls * 10) / 10))
+STEP||Build it. Press Enter at both prompts to use 20 rolls and 6 sides.
+STEP||Run it again with the same answers and check that the tally is the same.
+K||Change the seed to get a new table of rolls while keeping the same input.
+"
+}

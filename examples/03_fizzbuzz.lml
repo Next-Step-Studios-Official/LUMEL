@@ -1,0 +1,26 @@
+# 03_fizzbuzz.lml - The classic counting game from 1 to 20.
+# Multiples of 3 say Fizz, multiples of 5 say Buzz, and both say FizzBuzz.
+
+task main() {
+    say("FizzBuzz from 1 to 20")
+    make i = 1
+    make word = ""
+    while i <= 20 {
+        set word = text(i)
+        if i % 15 == 0 {
+            set word = "FizzBuzz"
+        } else {
+            if i % 3 == 0 {
+                set word = "Fizz"
+            } else {
+                if i % 5 == 0 {
+                    set word = "Buzz"
+                }
+            }
+        }
+        say(word)
+        set i = i + 1
+    }
+}
+
+main()

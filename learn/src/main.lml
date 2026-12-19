@@ -56,6 +56,7 @@ make g_setup_ext_opt = true
 make g_setup_step = 0
 make g_setup_log = ""
 make g_setup_errors = 0
+make g_open_path = ""
 
 # ---------- small helpers ----------
 
@@ -328,11 +329,8 @@ task load_ui_settings() {
             make p = split(ln, "||")
             if count(p) >= 2 {
                 if p[1] == "theme" {
-                    if p[2] == "dark" {
-                        set g_ui_theme = "dark"
-                    }
-                    if p[2] == "light" {
-                        set g_ui_theme = "light"
+                    if p[2] == "dark" or p[2] == "light" or p[2] == "sepia" or p[2] == "ocean" {
+                        set g_ui_theme = p[2]
                     }
                 }
                 if p[1] == "textsize" {
@@ -370,7 +368,7 @@ task save_ui_settings() {
 
 task apply_ui_setting(key, val) {
     if key == "theme" {
-        if val == "light" or val == "dark" {
+        if val == "light" or val == "dark" or val == "sepia" or val == "ocean" {
             set g_ui_theme = val
             save_ui_settings()
         }
@@ -848,7 +846,7 @@ task shell(title, active, body) {
     set parts = append(parts, "</head><body><a class='skip-link' href='#main'>Skip to main content</a><div class='app'>")
     set parts = append(parts, render_sidebar(active))
     set parts = append(parts, "<div class='main'>")
-    set parts = append(parts, render_topbar("Lumel Learn 1.0"))
+    set parts = append(parts, render_topbar("Lumel Learn 1.1"))
     set parts = append(parts, "<main id='main' class='wrap'>" + body + "</main></div></div>")
     set parts = append(parts, "<script>window.__llSettings={'ll-theme':'" + g_ui_theme + "','ll-textsize':'" + g_ui_textsize + "','ll-contrast':'" + g_ui_contrast + "','ll-calm':'" + g_ui_calm + "'};</script>")
     set parts = append(parts, "<script>" + ui_js() + "\n" + studio_js() + "</script></body></html>")
@@ -865,7 +863,7 @@ task render_home_page() {
     if g_learner_name != "" {
         set greet = "Welcome back, " + g_learner_name + "."
     }
-    set parts = append(parts, "<section class='hero'><div class='eyebrow'>Lumel 1.3 course</div><h1>" + esc(greet) + "</h1><p>" + text(total_lessons()) + " short lessons and " + text(total_projects()) + " mini projects. Clear steps, calm pacing, no timers, and no account. Learn music patterns, words, desktop apps, data, games, and tools. You can go back and repeat any lesson.</p><div class='actions'><a class='btn btn-primary' href='/lesson/" + next_id + "'>Continue learning</a><a class='btn btn-ghost' href='/studio'>Open Music Studio</a><a class='btn btn-ghost' href='/projects'>See the projects</a></div></section>")
+    set parts = append(parts, "<section class='hero'><div class='eyebrow'>Lumel 1.4 course</div><h1>" + esc(greet) + "</h1><p>" + text(total_lessons()) + " short lessons and " + text(total_projects()) + " mini projects. Clear steps, calm pacing, no timers, and no account. Learn music patterns, words, desktop apps, data, games, and tools. You can go back and repeat any lesson.</p><div class='actions'><a class='btn btn-primary' href='/lesson/" + next_id + "'>Continue learning</a><a class='btn btn-ghost' href='/studio'>Open Music Studio</a><a class='btn btn-ghost' href='/projects'>See the projects</a></div></section>")
     set parts = append(parts, "<div class='grid-3'>")
     set parts = append(parts, "<div class='card flat'><div class='small muted'>Lessons done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_lessons)) + " / " + text(total_lessons()) + "</div>" + progress_bar(count(g_done_lessons), total_lessons()) + "</div>")
     set parts = append(parts, "<div class='card flat'><div class='small muted'>Projects done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_projects)) + " / " + text(total_projects()) + "</div>" + progress_bar(count(g_done_projects), total_projects()) + "</div>")
@@ -888,7 +886,7 @@ task render_home_page() {
     }
     set parts = append(parts, "</div>")
     set parts = append(parts, "<section class='card' style='margin-top:22px'><h2 style='margin-top:0'>Built for calm, clear learning</h2><div class='grid'><div><p><strong>One idea at a time.</strong> Each lesson is short and has one clear goal.</p><p><strong>Read it, hear it, or watch it.</strong> Lessons have saved narration audio, Read aloud, and animated slide lessons with captions.</p></div><div><p><strong>No pressure.</strong> There are no timers. You can retry every quiz.</p><p><strong>Your space.</strong> The app works offline and saves progress only on this computer.</p></div></div><p class='small muted'>You can change text size, contrast, theme, and calm mode at the top of every page. <a href='/help'>Read the help page</a>.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your creative tools</h2><div class='grid'><div><h3>Music Studio</h3><p>Write a beat with mini notation like <code>bd hh sd hh</code>. Add notes, chords, and words. Listen offline, speak lyrics over the beat, and export a WAV file.</p><a class='btn btn-soft' href='/studio'>Open Music Studio</a></div><div><h3>Word Lab</h3><p>Make a poem, rap, or story from offline word lists and rhymes. Then send your words to the Music Studio.</p><a class='btn btn-soft' href='/words'>Open Word Lab</a></div></div></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your creative tools</h2><div class='grid'><div><h3>Music Studio</h3><p>Write a beat with mini notation like <code>bd hh sd hh</code>. Add notes, chords, and words. Listen offline, speak lyrics over the beat, and export a WAV file.</p><a class='btn btn-soft' href='/studio'>Open Music Studio</a></div><div><h3>Word Lab</h3><p>Make a poem, rap, story, haiku, limerick, acrostic, or rhyme bank from offline word lists. Then send your words to the Music Studio.</p><a class='btn btn-soft' href='/words'>Open Word Lab</a></div></div></section>")
     return shell("Home", "home", join(parts, "\n"))
 }
 
@@ -1161,14 +1159,30 @@ task render_certificate_page() {
     return shell("Certificate", "certificate", join(parts, "\n"))
 }
 
+task render_open_file_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Opened file</h1><p>This file was opened with LUMEL Learn. Read the code below. To build it in a terminal, run: lumel build " + esc(g_open_path) + "</p></div></div>")
+    if file_exists(g_open_path) {
+        make src = read_path(g_open_path)
+        make lines = split(src, "\n")
+        set parts = append(parts, "<section class='card'><div class='meta-row'><span class='pill'>" + text(count(lines)) + " lines</span><span class='small muted'>" + esc(g_open_path) + "</span></div><div class='code-wrap'><button type='button' class='copy-btn'>Copy code</button><pre><code>" + esc(src) + "</code></pre></div><div class='unit-actions'><a class='btn btn-primary' href='/'>Go to course home</a><a class='btn' href='/projects'>See the projects</a><a class='btn' href='/studio'>Open Music Studio</a></div></section>")
+    } else {
+        set parts = append(parts, "<section class='card'><p>The file could not be read: <code>" + esc(g_open_path) + "</code></p><p>Check that the file still exists, then try again.</p><a class='btn btn-primary' href='/'>Go to course home</a></section>")
+    }
+    return shell("Opened file", "home", join(parts, "\n"))
+}
+
 task render_help_page() {
     make parts = []
-    set parts = append(parts, "<div class='page-head'><div><h1>Help and settings</h1><p>Lumel Learn is a calm, offline course for the Lumel language. It is made for short steps, easy reading, and repeat practice.</p></div></div>")
-    set parts = append(parts, "<div class='grid'><section class='card'><h2 style='margin-top:0'>Reading controls</h2><ul><li><strong>Play saved narration</strong> plays the offline audio saved for each lesson.</li><li><strong>Read aloud</strong> reads the page with your computer voice. Works offline if your system has a voice.</li><li><strong>Animated slides</strong> show captions and speak them when you press Play slides.</li><li><strong>A- and A+</strong> change text size. <strong>High contrast</strong>, <strong>Dark mode</strong>, and <strong>Calm mode</strong> change how the app looks. Calm mode starts on.</li></ul></section>")
-    set parts = append(parts, "<section class='card'><h2 style='margin-top:0'>How to learn here</h2><ul><li>Take one short lesson at a time. Stop when you need to rest.</li><li>Use the Practice card. Try the task before you open the sample.</li><li>Quizzes have no timer. You can retry as often as you like.</li><li>Use Review key points to go over ideas from finished lessons.</li><li>Open Music Studio to try patterns and lyrics. Open Word Lab to make poems, raps, and stories.</li><li>Read error messages slowly. Make one fix, then try again.</li></ul></section></div>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Music Studio and Word Lab</h2><p>Music Studio uses mini notation inside the app window. It has built-in synth sounds and offline playback. Press Play to loop a song. Use the pads or your keyboard for live sounds. Plug in a USB MIDI keyboard if your system offers MIDI. You can load your own sound file and use its name in a pattern. Press Export WAV to save a file in your Downloads folder under Lumel Learn.</p><p>Lyrics are spoken by your computer voice over the beat, and the current word is highlighted. You can also save songs as text files in the songs folder on this computer:</p><p><code>" + esc(path_join(g_data_dir, "songs")) + "</code></p><p>Word Lab makes poems, raps, stories, and rhyme ideas from offline word lists. No AI or internet service is used.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your data and privacy</h2><p>Lumel Learn works fully offline. It has no account, no ads, and no tracking. Your progress and name are saved in one small file on this computer:</p><p><code>" + esc(g_progress_path) + "</code></p><p class='small muted'>This app is a learning tool. It is not medical advice or treatment.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Reset or exit</h2><p>Reset removes your lesson progress, project marks, and name from this computer. It cannot be undone.</p><div style='display:flex;gap:8px;flex-wrap:wrap'><form method='post' action='/reset' data-confirm='Reset all progress and your name? This cannot be undone.'><button class='btn' type='submit'>Reset progress</button></form><form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button class='btn' type='submit'>Exit Lumel Learn</button></form></div><p class='small muted' style='margin-top:14px'>Lumel Learn 1.0.0. Built with Lumel 1.3.0 and new local screen tools. No internet connection is used.</p></section>")
+    set parts = append(parts, "<div class='page-head'><div><h1>Help and settings</h1><p>LUMEL Learn 1.1.0 is a calm, offline course for the Lumel language, built with Lumel 1.4.0. It is made for short steps, easy reading, and repeat practice.</p></div></div>")
+    set parts = append(parts, "<div class='grid'><section class='card'><h2 style='margin-top:0'>Reading controls</h2><ul><li><strong>Play saved narration</strong> plays the offline MP3 audio saved for each of the 240 lessons.</li><li><strong>Read aloud</strong> reads the page with your computer voice. Works offline if your system has a voice.</li><li><strong>Animated slides</strong> show captions and speak them when you press Play slides. Many lessons have slide decks with captions.</li><li><strong>A- and A+</strong> change text size. <strong>High contrast</strong>, <strong>Theme</strong> (Light, Dark, Sepia, Ocean), and <strong>Calm mode</strong> change how the app looks. Calm mode starts on.</li></ul></section>")
+    set parts = append(parts, "<section class='card'><h2 style='margin-top:0'>How to learn here</h2><ul><li>There are 24 units with 10 lessons each: 240 short lessons and 24 unit projects.</li><li>Take one short lesson at a time. Stop when you need to rest.</li><li>Every lesson has a Practice card with a solution and a quiz with no timer. Retry as often as you like.</li><li>Use Review key points to go over ideas from finished lessons.</li><li>Read error messages slowly. Make one fix, then try again.</li></ul></section></div>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Music Studio and Word Lab</h2><p>Music Studio uses mini notation inside the app window. It has built-in synth sounds and offline playback. Drums include bd, sd, hh, oh, cp, tom, rim, shaker, cowbell, hihat, crash, ride, clave, conga, tri, and sub. Track names such as bass, lead, pad, bell, pluck, organ, flute, brass, vibes, strings, and chip change the sound. Add <code>swing: 60</code> or <code>accent: 80</code> to a song, pick a preset, and set the master volume or mute. Press Export WAV to save a file in your Downloads folder under Lumel Learn.</p><p>Lyrics are spoken by your computer voice over the beat, and the current word is highlighted. You can also save songs as text files in the songs folder on this computer:</p><p><code>" + esc(path_join(g_data_dir, "songs")) + "</code></p><p>Word Lab makes poems, raps, stories, rhyme ideas, rhyme banks, haiku, limericks, acrostics, and alliteration lines from offline word lists. No AI or internet service is used.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>One folder and how to start</h2><p>Everything installs in one folder named LUMEL. On Windows it is <code>%LOCALAPPDATA%&#92;&#92;Programs&#92;&#92;LUMEL</code>. Start the app with <code>LumelLearn.exe</code> in that folder, or from the Start menu or desktop shortcut. The engine is hidden in the <code>runtime</code> folder and has no window of its own, so do not start the engine file directly.</p><p>The Lumel compiler is in <code>bin&#92;&#92;lumel.exe</code> (or <code>bin/lumel</code>), the editor extension is in <code>editors&#92;&#92;lumel-1.4.0.vsix</code>, and ready-to-run examples are in the <code>examples</code> folder. When you open a <code>.lml</code> file with LUMEL Learn, the app shows the code and how to build it.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Unsigned builds: how to open them</h2><p>No build is signed with a paid certificate. Your system may show a warning. Only run files you trust.</p><ul><li><strong>Windows Setup.exe and portable zip:</strong> if SmartScreen says Windows protected your PC, choose <strong>More info</strong>, then <strong>Run anyway</strong>. For the zip, right-click it, choose Extract All, then open <code>LumelLearn.exe</code>.</li><li><strong>Linux AppImage setup and .deb package:</strong> make the AppImage executable with <code>chmod +x</code> before you open it. For the .deb, install it with your software center or <code>sudo apt install ./lumel-learn_1.1.0_amd64.deb</code>.</li><li><strong>macOS .dmg and .zip:</strong> if macOS blocks the app, right-click <strong>LUMEL Learn Setup</strong> or <strong>LUMEL Learn</strong> and choose <strong>Open</strong>, then confirm Open. You can also allow it in System Settings, Privacy and Security.</li></ul><p>Full steps for every file type are in <code>INSTALL.txt</code> in each download and in the release notes.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Lumel 1.4.0 tools</h2><p>The compiler now has <code>lumel fmt</code> to tidy a file, <code>lumel lint</code> to find common problems, <code>lumel new hello|cli|app name</code> to start a project from a template, and <code>lumel repl</code> to try lines one at a time. New standard modules are <code>regex</code> (small patterns), <code>hash</code> (checksums), and <code>ids</code> (short ids and slugs). Run <code>lumel help</code> for the full list.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your data and privacy</h2><p>LUMEL Learn works fully offline. It has no account, no ads, and no tracking. Your progress and name are saved in one small file on this computer:</p><p><code>" + esc(g_progress_path) + "</code></p><p class='small muted'>This app is a learning tool. It is not medical advice or treatment.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Reset or exit</h2><p>Reset removes your lesson progress, project marks, and name from this computer. It cannot be undone.</p><div style='display:flex;gap:8px;flex-wrap:wrap'><form method='post' action='/reset' data-confirm='Reset all progress and your name? This cannot be undone.'><button class='btn' type='submit'>Reset progress</button></form><form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button class='btn' type='submit'>Exit Lumel Learn</button></form></div><p class='small muted' style='margin-top:14px'>LUMEL Learn 1.1.0. Built with Lumel 1.4.0. No internet connection is used.</p></section>")
     return shell("Help and settings", "help", join(parts, "\n"))
 }
 
@@ -1189,16 +1203,24 @@ task assets_dir() {
     if g_assets_dir != "" {
         return g_assets_dir
     }
-    return dir_name(exe_path())
+    make here = dir_name(exe_path())
+    if file_exists(path_join(here, "audio")) {
+        return here
+    }
+    make up = path_join(here, "..")
+    if file_exists(path_join(up, "audio")) {
+        return up
+    }
+    return here
 }
 
 task audio_path_for(id) {
     make base = path_join(path_join(assets_dir(), "audio"), id)
-    if file_exists(base + ".wav") {
-        return base + ".wav"
-    }
     if file_exists(base + ".mp3") {
         return base + ".mp3"
+    }
+    if file_exists(base + ".wav") {
+        return base + ".wav"
     }
     return ""
 }
@@ -1299,11 +1321,13 @@ task render_studio_page() {
     set parts = append(parts, "<label class='small muted' for='songName'>Song name</label><input class='name-input' type='text' id='songName' name='name' maxlength='48' value='" + esc(g_studio_name) + "' placeholder='my-song'>")
     set parts = append(parts, "<label class='small muted' for='songText' style='display:block;margin-top:10px'>Song pattern</label><textarea class='song-text' id='songText' name='song' rows='14' spellcheck='false'>" + esc(g_studio_text) + "</textarea>")
     set parts = append(parts, "<div class='studio-controls'><button type='button' class='btn-primary' id='musicPlay'>Play</button><button type='button' id='musicStop'>Stop</button><button type='button' id='musicExport'>Export WAV</button><button type='submit'>Save song</button></div></form>")
-    set parts = append(parts, "<p class='small muted'>Status: <span id='musicStatus'>Loading...</span></p>")
+    set parts = append(parts, "<p class='small muted'>Status: <span id='musicStatus'>Loading...</span> <span class='small muted'>| Now: <span id='musicNow'>Ready</span> | Beat: <span id='musicBeat'>-</span></span></p>")
+    set parts = append(parts, "<div class='studio-controls'><label class='small muted' for='musicVolume'>Volume</label><input type='range' id='musicVolume' min='0' max='100' value='80' aria-label='Master volume'><label class='small muted'><input type='checkbox' id='musicMute'> Mute</label><label class='small muted' for='musicInst'>Lead sound</label><select id='musicInst' aria-label='Lead synth sound'><option value='pluck'>Pluck</option><option value='sine'>Sine</option><option value='triangle'>Triangle</option><option value='square'>Square</option><option value='saw'>Saw</option><option value='bass'>Bass</option><option value='pad'>Pad</option><option value='bell'>Bell</option><option value='organ'>Organ</option><option value='flute'>Flute</option><option value='brass'>Brass</option><option value='vibes'>Vibes</option><option value='strings'>Strings</option><option value='chip'>Chip</option></select></div>")
+    set parts = append(parts, "<div class='studio-controls'><span class='small muted'>Presets:</span><button type='button' class='btn-small' data-preset='house'>House</button><button type='button' class='btn-small' data-preset='boombap'>Boom bap</button><button type='button' class='btn-small' data-preset='lofi'>Lo-fi</button><button type='button' class='btn-small' data-preset='chiptune'>Chiptune</button><button type='button' class='btn-small' data-preset='conga'>Conga</button><button type='button' class='btn-small' data-preset='chill'>Chill</button></div>")
     set parts = append(parts, "<div class='karaoke-box'><div class='small muted'>Karaoke words from the words track</div><div id='karaokeWords' aria-live='polite' class='karaoke-words'></div></div>")
-    set parts = append(parts, "<details style='margin-top:12px'><summary>Mini notation help</summary><p><code>bd sd hh hh</code> is a drum pattern. <code>[hh hh]</code> puts two hits in one step. <code>hh*2</code> repeats a hit. <code>~</code> is a rest.</p><p><code>note(c e g)</code> plays notes in one step. <code>chord(c e g)</code> plays notes together. Add a number for the octave: <code>c4</code>. Track names like <code>bass</code> or <code>lead</code> change the sound.</p><p><code>tempo: 100</code> sets the speed. <code>words: hello lumel</code> makes words that are spoken over the beat.</p><p>Supported drum names: bd, sd, hh, oh, cp, tom, rim, shaker, cowbell. You can also load your own sound files and use their names as track sounds.</p></details></section>")
+    set parts = append(parts, "<details style='margin-top:12px'><summary>Mini notation help</summary><p><code>bd sd hh hh</code> is a drum pattern. <code>[hh hh]</code> puts two hits in one step. <code>hh*2</code> repeats a hit. <code>~</code> is a rest.</p><p><code>note(c e g)</code> plays notes in one step. <code>chord(c e g)</code> plays notes together. Add a number for the octave: <code>c4</code>. Track names like <code>bass</code>, <code>lead</code>, <code>flute</code>, <code>organ</code>, <code>brass</code>, <code>vibes</code>, <code>strings</code>, or <code>chip</code> change the sound.</p><p><code>tempo: 100</code> sets the speed. Add <code>swing: 60</code> for a shuffled feel and <code>accent: 80</code> for stronger beats. <code>words: hello lumel</code> makes words that are spoken over the beat. Use the presets, volume slider, and mute box above.</p><p>Drum names: bd, sd, hh, hihat, oh, cp, tom, rim, shaker, cowbell, crash, ride, clave, conga, tri, sub. Choose the lead sound with the Lead sound menu, and load your own sound files to use their names as track sounds.</p></details></section>")
     set parts = append(parts, "<div><section class='card'><h2 style='margin-top:0'>Live pads and keys</h2><p class='small muted'>Click a pad, or use keys A to J for drums and Z to M for notes.</p><div class='pad-grid'>")
-    set parts = append(parts, "<button type='button' class='pad' data-hit='bd'>Kick bd</button><button type='button' class='pad' data-hit='sd'>Snare sd</button><button type='button' class='pad' data-hit='hh'>Hat hh</button><button type='button' class='pad' data-hit='oh'>Open hat</button><button type='button' class='pad' data-hit='cp'>Clap cp</button><button type='button' class='pad' data-hit='tom'>Tom</button><button type='button' class='pad' data-hit='rim'>Rim</button><button type='button' class='pad' data-hit='shaker'>Shaker</button>")
+    set parts = append(parts, "<button type='button' class='pad' data-hit='bd'>Kick bd</button><button type='button' class='pad' data-hit='sd'>Snare sd</button><button type='button' class='pad' data-hit='hh'>Hat hh</button><button type='button' class='pad' data-hit='oh'>Open hat</button><button type='button' class='pad' data-hit='cp'>Clap cp</button><button type='button' class='pad' data-hit='tom'>Tom</button><button type='button' class='pad' data-hit='rim'>Rim</button><button type='button' class='pad' data-hit='shaker'>Shaker</button><button type='button' class='pad' data-hit='crash'>Crash</button><button type='button' class='pad' data-hit='ride'>Ride</button><button type='button' class='pad' data-hit='clave'>Clave</button><button type='button' class='pad' data-hit='conga'>Conga</button>")
     set parts = append(parts, "<button type='button' class='pad' data-hit='c4'>C</button><button type='button' class='pad' data-hit='d4'>D</button><button type='button' class='pad' data-hit='e4'>E</button><button type='button' class='pad' data-hit='f4'>F</button><button type='button' class='pad' data-hit='g4'>G</button><button type='button' class='pad' data-hit='a4'>A</button><button type='button' class='pad' data-hit='b4'>B</button>")
     set parts = append(parts, "</div><h3 style='margin:16px 0 6px'>Own sound</h3><p class='small muted'>Load a WAV or MP3 file. Its name becomes a sound you can put in a pattern.</p><input type='file' id='sampleInput' accept='audio/*' multiple><p class='small muted' id='sampleStatus'>No own sounds loaded yet.</p><h3 style='margin:16px 0 6px'>USB MIDI</h3><p class='small muted' id='midiStatus'>Checking for USB MIDI...</p></section>")
     set parts = append(parts, "<section class='card' style='margin-top:14px'><h2 style='margin-top:0'>Examples</h2><ul class='link-list'><li><a href='/studio?example=first-beat'>First Beat</a></li><li><a href='/studio?example=calm-loop'>Calm Loop</a></li><li><a href='/studio?example=words-rap'>Words Rap</a></li><li><a href='/studio?example=note-game'>Note Game</a></li></ul></section>")
@@ -1377,9 +1401,9 @@ task handle_studio_delete() {
 
 task render_words_page() {
     make parts = []
-    set parts = append(parts, "<div class='page-head'><div><h1>Word Lab</h1><p>Make a poem, rap, story, or rhyme list from offline word lists. Nothing is sent to the internet. No AI service is used.</p></div></div>")
+    set parts = append(parts, "<div class='page-head'><div><h1>Word Lab</h1><p>Make a poem, rap, story, rhyme list, haiku, limerick, acrostic, or alliteration line from offline word lists. Nothing is sent to the internet. No AI service is used.</p></div></div>")
     set parts = append(parts, "<section class='card'><form method='post' action='/words' class='word-form'>")
-    set parts = append(parts, "<div><label class='small muted' for='wgKind'>What do you want to make?</label><select id='wgKind' name='kind'><option value='poem'>Poem</option><option value='rap'>Rap</option><option value='story'>Short story</option><option value='rhymes'>Rhyme ideas</option></select></div>")
+    set parts = append(parts, "<div><label class='small muted' for='wgKind'>What do you want to make?</label><select id='wgKind' name='kind'><option value='poem'>Poem</option><option value='rap'>Rap</option><option value='story'>Short story</option><option value='rhymes'>Rhyme ideas</option><option value='rhyme_bank'>Rhyme bank</option><option value='haiku'>Haiku</option><option value='limerick'>Limerick</option><option value='acrostic'>Acrostic</option><option value='alliteration'>Alliteration line</option></select></div>")
     set parts = append(parts, "<div><label class='small muted' for='wgTopic'>Topic or word</label><input class='name-input' id='wgTopic' name='topic' type='text' maxlength='60' placeholder='rain, night, a small lamp'></div>")
     set parts = append(parts, "<div><label class='small muted' for='wgMood'>Mood</label><select id='wgMood' name='mood'><option value='calm'>Calm</option><option value='bright'>Bright</option><option value='warm'>Warm</option><option value='bold'>Bold</option><option value='quiet'>Quiet</option></select></div>")
     set parts = append(parts, "<div><label class='small muted' for='wgLines'>Lines (3 to 16)</label><input class='name-input' id='wgLines' name='lines' type='number' min='3' max='16' value='6'></div>")
@@ -1407,19 +1431,7 @@ task handle_words_post() {
     if ok_lines and lv != "" {
         set lines = number(lv)
     }
-    if kind == "rap" {
-        set g_words_result = gen_rap(topic, mood, lines)
-    } else {
-        if kind == "story" {
-            set g_words_result = gen_story(topic, mood, lines)
-        } else {
-            if kind == "rhymes" {
-                set g_words_result = gen_rhymes(topic, mood, lines)
-            } else {
-                set g_words_result = gen_poem(topic, mood, lines)
-            }
-        }
-    }
+    set g_words_result = gen_by_kind(kind, topic, mood, lines)
     set g_words_kind = kind
     send_html(render_words_page(), 200)
 }
@@ -1618,6 +1630,10 @@ task handle_request() {
             send_html(render_help_page(), 200)
             return
         }
+        if g_path == "/open" {
+            send_html(render_open_file_page(), 200)
+            return
+        }
         if g_path == "/studio" {
             handle_studio_page()
             return
@@ -1707,9 +1723,9 @@ task setup_default_root() {
         if lad == "" {
             set lad = home
         }
-        return path_join(path_join(lad, "Programs"), "LumelLearn")
+        return path_join(path_join(lad, "Programs"), "LUMEL")
     }
-    return path_join(path_join(path_join(home, ".local"), "share"), "lumel-learn")
+    return path_join(path_join(path_join(home, ".local"), "share"), "LUMEL")
 }
 
 task setup_payload_dir() {
@@ -1745,10 +1761,21 @@ task setup_bin_name(base) {
 }
 
 task setup_app_dir() {
-    if g_setup_platform == "linux" {
-        return path_join(g_setup_dir, "app")
-    }
     return g_setup_dir
+}
+
+task setup_runtime_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), "runtime")
+    }
+    return path_join(setup_app_dir(), "runtime")
+}
+
+task setup_examples_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(setup_docs_dir(), "examples")
+    }
+    return path_join(g_setup_dir, "examples")
 }
 
 task setup_audio_dir() {
@@ -1775,22 +1802,19 @@ task setup_host_dest() {
 
 task setup_engine_dest() {
     make nm = setup_bin_name("LumelLearnEngine")
-    if g_setup_platform == "macos" {
-        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), nm)
-    }
-    return path_join(setup_app_dir(), nm)
+    return path_join(setup_runtime_dir(), nm)
 }
 
 task setup_compiler_dir() {
     if g_setup_platform == "macos" {
-        return path_join(path_join(setup_home(), ".lumel"), "bin")
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), "bin")
     }
     return path_join(g_setup_dir, "bin")
 }
 
 task setup_ext_dir() {
     if g_setup_platform == "macos" {
-        return path_join(path_join(setup_home(), ".lumel"), "editors")
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), "editors")
     }
     return path_join(g_setup_dir, "editors")
 }
@@ -1818,8 +1842,10 @@ task setup_copy_rel(rel, dst) {
 
 task setup_prepare_dirs() {
     ensure_dir_path(setup_app_dir())
+    ensure_dir_path(setup_runtime_dir())
     ensure_dir_path(setup_audio_dir())
     ensure_dir_path(setup_docs_dir())
+    ensure_dir_path(setup_examples_dir())
     ensure_dir_path(setup_compiler_dir())
     ensure_dir_path(setup_ext_dir())
     ensure_dir_path(setup_icon_dir())
@@ -1835,7 +1861,7 @@ task setup_step_0() {
     make host_nm = setup_bin_name("LumelLearn")
     make eng_nm = setup_bin_name("LumelLearnEngine")
     setup_copy_rel("app/" + host_nm, setup_host_dest())
-    setup_copy_rel("app/" + eng_nm, setup_engine_dest())
+    setup_copy_rel("app/runtime/" + eng_nm, setup_engine_dest())
     chmod_exec(setup_host_dest())
     chmod_exec(setup_engine_dest())
     setup_copy_rel("docs/README.md", path_join(setup_docs_dir(), "README.md"))
@@ -1843,6 +1869,11 @@ task setup_step_0() {
     setup_copy_rel("docs/NOTICE.txt", path_join(setup_docs_dir(), "NOTICE.txt"))
     setup_copy_rel("docs/TERMS_OF_SERVICE.md", path_join(setup_docs_dir(), "TERMS_OF_SERVICE.md"))
     setup_copy_rel("docs/RELEASE_NOTES.md", path_join(setup_docs_dir(), "RELEASE_NOTES.md"))
+    setup_copy_rel("docs/INSTALL.txt", path_join(setup_docs_dir(), "INSTALL.txt"))
+    setup_copy_rel("docs/UNSIGNED.txt", path_join(setup_docs_dir(), "UNSIGNED.txt"))
+    for each fn in ["01_hello.lml", "02_name_greeter.lml", "03_fizzbuzz.lml", "04_times_table.lml", "05_word_stats.lml", "06_todo_list.lml", "07_temperature_table.lml", "08_dice_stats.lml", "09_savings_plan.lml"] {
+        setup_copy_rel("examples/" + fn, path_join(setup_examples_dir(), fn))
+    }
     if g_setup_platform == "macos" {
         setup_copy_rel("app/Info.plist", path_join(path_join(setup_app_dir(), "Contents"), "Info.plist"))
         setup_copy_rel("app/AppIcon.icns", path_join(setup_docs_dir(), "AppIcon.icns"))
@@ -1855,9 +1886,9 @@ task setup_copy_units(from_u, to_u) {
     make u = from_u
     while u <= to_u {
         make l = 1
-        while l <= 5 {
+        while l <= 10 {
             make id = "u" + text(u) + "l" + text(l)
-            setup_copy_rel("app/audio/" + id + ".wav", path_join(setup_audio_dir(), id + ".wav"))
+            setup_copy_rel("app/audio/" + id + ".mp3", path_join(setup_audio_dir(), id + ".mp3"))
             set l = l + 1
         }
         set u = u + 1
@@ -1867,14 +1898,20 @@ task setup_copy_units(from_u, to_u) {
 task setup_finalize_linux() {
     make home = setup_home()
     make host = setup_host_dest()
+    make old = path_join(path_join(path_join(home, ".local"), "share"), "lumel-learn")
+    if old != g_setup_dir and file_exists(old) {
+        run_tool("rm", ["-rf", old], "")
+        set g_setup_log = g_setup_log + "\nOld LumelLearn folder was removed."
+    }
     if g_setup_shortcut_opt {
         make appdir = path_join(path_join(path_join(home, ".local"), "share"), "applications")
         ensure_dir_path(appdir)
-        make entry = "[Desktop Entry]\nType=Application\nName=Lumel Learn\nComment=Calm offline course for Lumel\nExec=\"" + host + "\"\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;\n"
+        make entry = "[Desktop Entry]\nType=Application\nName=LUMEL Learn\nComment=Calm offline course for Lumel\nExec=\"" + host + "\" %f\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;\nMimeType=text/x-lumel;\n"
         write_path(path_join(appdir, "lumel-learn.desktop"), entry)
         make desk = path_join(home, "Desktop")
         if file_exists(desk) {
-            write_path(path_join(desk, "LumelLearn.desktop"), entry)
+            remove_file(path_join(desk, "LumelLearn.desktop"))
+            write_path(path_join(desk, "LUMEL Learn.desktop"), entry)
             set g_setup_log = g_setup_log + "\nDesktop and app menu shortcuts added."
         } else {
             set g_setup_log = g_setup_log + "\nApp menu shortcut added."
@@ -1906,15 +1943,21 @@ task setup_finalize_mac() {
     if g_setup_shortcut_opt {
         set g_setup_log = g_setup_log + "\nLUMEL Learn.app was placed in ~/Applications."
     }
+    make oldtool = path_join(home, ".lumel")
+    if file_exists(oldtool) {
+        run_tool("rm", ["-rf", oldtool], "")
+        set g_setup_log = g_setup_log + "\nOld ~/.lumel folder was removed."
+    }
     if g_setup_path_opt {
-        make line = "export PATH=\"$HOME/.lumel/bin:$PATH\""
+        make bindir = setup_compiler_dir()
+        make line = "export PATH=\"" + bindir + ":$PATH\""
         for each nm in [".zshrc", ".bash_profile"] {
             make prof = path_join(home, nm)
             make old = ""
             if file_exists(prof) {
                 set old = read_path(prof)
             }
-            if not contains(old, ".lumel/bin") {
+            if not contains(old, "Contents/MacOS/bin") {
                 write_path(prof, old + "\n" + line + "\n")
             }
         }
@@ -1928,7 +1971,7 @@ task setup_install_extension() {
     if not g_setup_ext_opt {
         return ""
     }
-    make vsix = path_join(setup_ext_dir(), "lumel-1.3.0.vsix")
+    make vsix = path_join(setup_ext_dir(), "lumel-1.4.0.vsix")
     make done_ext = false
     for each cli in ["code", "code-insiders", "codium", "rscode"] {
         if not done_ext {
@@ -1964,7 +2007,7 @@ task setup_step_5() {
     make comp = setup_bin_name("lumel")
     setup_copy_rel("bin/" + comp, path_join(setup_compiler_dir(), comp))
     chmod_exec(path_join(setup_compiler_dir(), comp))
-    setup_copy_rel("editors/lumel-1.3.0.vsix", path_join(setup_ext_dir(), "lumel-1.3.0.vsix"))
+    setup_copy_rel("editors/lumel-1.4.0.vsix", path_join(setup_ext_dir(), "lumel-1.4.0.vsix"))
     setup_finalize()
 }
 
@@ -1974,19 +2017,19 @@ task setup_do_step(step) {
         return true
     }
     if step == 1 {
-        setup_copy_units(1, 3)
+        setup_copy_units(1, 6)
         return true
     }
     if step == 2 {
-        setup_copy_units(4, 6)
+        setup_copy_units(7, 12)
         return true
     }
     if step == 3 {
-        setup_copy_units(7, 9)
+        setup_copy_units(13, 18)
         return true
     }
     if step == 4 {
-        setup_copy_units(10, 12)
+        setup_copy_units(19, 24)
         return true
     }
     if step == 5 {
@@ -2037,8 +2080,8 @@ task render_setup_page() {
         return setup_shell("Setup stopped", b)
     }
     if g_setup_stage == "options" {
-        make note = "Setup installs the app in this folder. The compiler is placed in a bin folder beside it."
-        make b = "<h1>Folder and options</h1><p class='lead'>Pick where LUMEL Learn goes. You can keep the default.</p><div class='setup-card'><form method='post' action='/setup/options'><label class='setup-field'>Install folder<input type='text' name='dir' value='" + esc(g_setup_dir) + "'></label><p class='setup-note'>" + esc(note) + "</p><label class='setup-check'><input type='checkbox' name='opt_path' value='yes'" + setup_checked(g_setup_path_opt) + "> <span>Add lumel to PATH so you can run it in a terminal</span></label><label class='setup-check'><input type='checkbox' name='opt_shortcut' value='yes'" + setup_checked(g_setup_shortcut_opt) + "> <span>Create shortcuts (app menu on Linux, or ~/Applications on macOS)</span></label><label class='setup-check'><input type='checkbox' name='opt_ext' value='yes'" + setup_checked(g_setup_ext_opt) + "> <span>Install the Lumel editor extension if VS Code or RS Code is found</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Install</button><a class='btn' href='/setup/terms'>Back</a></div></form></div>"
+        make note = "Setup installs everything in one folder named LUMEL. The engine is kept in the runtime subfolder. Old LumelLearn, Lumel, or .lumel folders from earlier versions are cleaned up."
+        make b = "<h1>Folder and options</h1><p class='lead'>Pick where the LUMEL folder goes. You can keep the default.</p><div class='setup-card'><form method='post' action='/setup/options'><label class='setup-field'>Install folder<input type='text' name='dir' value='" + esc(g_setup_dir) + "'></label><p class='setup-note'>" + esc(note) + "</p><label class='setup-check'><input type='checkbox' name='opt_path' value='yes'" + setup_checked(g_setup_path_opt) + "> <span>Add lumel to PATH so you can run it in a terminal</span></label><label class='setup-check'><input type='checkbox' name='opt_shortcut' value='yes'" + setup_checked(g_setup_shortcut_opt) + "> <span>Create shortcuts (app menu on Linux, or ~/Applications on macOS)</span></label><label class='setup-check'><input type='checkbox' name='opt_ext' value='yes'" + setup_checked(g_setup_ext_opt) + "> <span>Install the Lumel editor extension if VS Code or RS Code is found</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Install</button><a class='btn' href='/setup/terms'>Back</a></div></form></div>"
         return setup_shell("Options - LUMEL Learn Setup", b)
     }
     if g_setup_stage == "progress" {
@@ -2192,6 +2235,13 @@ task parse_args() {
             set g_setup_install_override = a[i + 1]
             set i = i + 1
         }
+        if a[i] == "--open" and i + 1 <= count(a) {
+            set g_open_path = a[i + 1]
+            set i = i + 1
+        }
+        if not starts_with(a[i], "-") and ends_with(a[i], ".lml") {
+            set g_open_path = a[i]
+        }
         set i = i + 1
     }
 }
@@ -2208,6 +2258,9 @@ task run_app() {
     window_title("Lumel Learn")
     set g_method = "GET"
     set g_path = "/"
+    if g_open_path != "" {
+        set g_path = "/open"
+    }
     set g_query = ""
     set g_body = ""
     render_path()

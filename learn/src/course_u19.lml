@@ -1,0 +1,380 @@
+# course_u19.lml - Unit 19: Files, folders, and paths.
+
+task u19_data() {
+    return "
+U||19||Files, folders, and paths||Use paths, files, and folders with care so your tools stay tidy and safe.
+L||u19l1||19||Paths as text||4
+I||A path is text that tells the computer where a file or folder lives. Paths can point to one file, one folder, or a file inside a folder.
+H||Folders and files
+P||Folder names and a file name make up a path. Windows often uses a backslash between parts. Linux and macOS use a forward slash. Lumel has path_join to build a path with the right separator for the system.
+C||import `paths`
+C||make p = path_join(`notes`, `plan.txt`)
+C||say(`Full path: ` + p)
+C||say(`File name: ` + file_name(p))
+C||say(`Folder: ` + dir_name(p))
+H||Absolute and relative paths
+P||An absolute path starts at the top of the drive or file system. A relative path starts from the current folder. Use path_is_absolute to ask which kind you have.
+C||say(`Is relative: ` + text(not path_is_absolute(p)))
+C||say(`Absolute root: ` + text(path_is_absolute(`/home/ada`)))
+SLIDE||A path is text||Paths name files and folders. They are plain text you can store in a variable.
+SLIDE||Join with the right separator||Windows and Unix use different slashes. path_join picks the right one.
+SLIDE||Two kinds of path||An absolute path starts at the root. A relative path starts from the current folder.
+K||A path is text. Use path_join to build one and file_name or dir_name to read its parts.
+PR||Build a path from the folder music and the file beat.txt, then print the file name.||Use path_join and file_name.
+PS||make p = path_join(`music`, `beat.txt`)
+PS||say(file_name(p))
+Q||choice||What does path_join do?||Joins a folder and a file name into one path~~Deletes a file~~Counts the lines in a file||1||path_join joins two path parts with the separator for the system.
+Q||blank||Which call returns the last part of a path, such as the file name?||file_name||_||file_name gives the text after the last folder separator.
+Q||tf||path_is_absolute returns true for the relative path notes/plan.txt.||True~~False||2||False. That path is relative, so path_is_absolute returns false.
+L||u19l2||19||Joining and splitting paths||4
+I||You can join path parts and take them apart. Small helpers keep your path text clean on every system.
+H||Join more than one part
+P||Call path_join once for each part you want to add. You can also read the file name and the folder name from a finished path. Call dir_name twice to walk up two folders.
+C||import `paths`
+C||make p = path_join(path_join(`work`, `songs`), `demo.txt`)
+C||say(`Full path: ` + p)
+C||say(`File: ` + file_name(p))
+C||say(`Folder: ` + dir_name(p))
+C||say(`Top folder: ` + dir_name(dir_name(p)))
+H||Split a path you already wrote with slashes
+P||When you have a fixed text path with forward slashes, split breaks it into a list of parts. This is handy for simple labels and web paths. For real files on any system, read dir_name and file_name instead.
+C||make parts = split(`work/songs/demo.txt`, `/`)
+C||say(`Parts: ` + text(count(parts)))
+C||say(`Middle part: ` + parts[2])
+K||path_join builds paths. dir_name and file_name read them. split breaks slash text into a list.
+PR||Join temp_dir() and the name note.txt, then print the file name part.||Use path_join and file_name.
+PS||make p = path_join(temp_dir(), `note.txt`)
+PS||say(file_name(p))
+Q||order||Put these lines in order to print the folder part of a joined path.||say(folder)~~make p = path_join(`work`, `song.txt`)~~make folder = dir_name(p)||2,3,1||Build the path first, take its folder, then print the folder.
+Q||tf||path_join adds a second slash or backslash when the first part already ends with one.||True~~False||2||False. path_join sees the ending separator and does not add another.
+Q||blank||Which call gives the folder part of a path?||dir_name||_||dir_name removes the last part and returns the folder.
+L||u19l3||19||File extensions||4
+I||The extension is the short ending after the last dot in a file name, like .png or .lml. Programs use it to guess what kind of file they have.
+H||Read the extension
+P||The paths module has path_extension and path_stem. path_extension returns the letters after the last dot, without the dot. path_stem returns the name without the extension. path_without_ext removes the extension from a full path text.
+C||import `paths`
+C||make name = `holiday.photo.png`
+C||say(`Extension: ` + path_extension(name))
+C||say(`Stem: ` + path_stem(name))
+C||say(`No ext: ` + path_without_ext(name))
+H||Compare extensions safely
+P||The same extension can be written in upper or lower case. Use lower before you compare. A name with no dot has an empty extension.
+C||say(`Lower: ` + lower(path_extension(`Song.MP3`)))
+C||say(`Txt: ` + path_extension(`notes.txt`))
+C||say(`Empty: [` + path_extension(`README`) + `]`)
+SLIDE||The ending names the kind||The letters after the last dot are the extension, like txt, png, or lml.
+SLIDE||Take it apart||path_extension gives the ending. path_stem gives the name without it.
+SLIDE||Compare in one case||Use lower on both sides so PNG and png count as the same.
+SLIDE||No dot, no extension||When there is no dot, path_extension returns empty text.
+K||Use path_extension and lower to check a file kind. Use path_stem to get the name without the ending.
+PR||Get the extension of report.PDF in lower case.||Use path_extension and lower.
+PS||import `paths`
+PS||say(lower(path_extension(`report.PDF`)))
+Q||choice||Which character separates the extension from the name in report.pdf?||A dot~~A space~~A slash||1||The dot before pdf marks the start of the extension.
+Q||blank||Which paths call returns the name without the extension?||path_stem||_||path_stem removes the last dot and the letters after it.
+Q||tf||path_extension returns the dot together with the extension.||True~~False||2||False. path_extension returns only the letters after the dot.
+L||u19l4||19||Checking if a file exists||4
+I||Good tools check before they read. file_exists tells you if a path is there, so your program can show a calm message when a file is missing.
+H||Check before you read
+P||file_exists returns true or false. Put the path in one variable and use it for every call. Always check file_exists before read_path, because reading a missing file stops the program.
+C||import `paths`
+C||make p = path_join(temp_dir(), `lumel_u19_check.txt`)
+C||say(`Before: ` + text(file_exists(p)))
+C||write_path(p, `ready`)
+C||say(`After: ` + text(file_exists(p)))
+C||if file_exists(p) {
+C||    say(`Content: ` + read_path(p))
+C||} else {
+C||    say(`No file yet.`)
+C||}
+H||Plan for a missing file
+P||When a file is not there, show a kind message or use a default value. This keeps your app working on a fresh computer.
+C||make missing = path_join(temp_dir(), `lumel_u19_missing.txt`)
+C||if file_exists(missing) {
+C||    say(`Found the old file.`)
+C||} else {
+C||    say(`File not found. Using a default.`)
+C||}
+C||say(`Ready to continue.`)
+K||Call file_exists before read_path, and decide what to do when the answer is false.
+PR||Check whether a temp file named lumel_u19_practice.txt exists and print true or false.||Use path_join, temp_dir, and file_exists.
+PS||make p = path_join(temp_dir(), `lumel_u19_practice.txt`)
+PS||say(text(file_exists(p)))
+Q||tf||It is safe to call read_path on a file that is not there.||True~~False||2||False. read_path stops the program with an error when the file is missing.
+Q||blank||Which call tells you if a path exists?||file_exists||_||file_exists returns true or false.
+Q||choice||What does file_exists return?||true or false~~The file text~~The file size||1||file_exists returns a true or false value.
+L||u19l5||19||Reading lines||4
+I||Many text files are a list of lines with one item on each line. read_lines turns that text into a list you can loop over.
+H||From file to list
+P||write_lines saves a list with a newline between items. read_lines reads the file back as a list of lines. Loop over the list to show or check each line.
+C||make p = path_join(temp_dir(), `lumel_u19_lines.txt`)
+C||write_lines(p, [`first line`, `second line`, `third line`])
+C||make lines = read_lines(p)
+C||say(`Line count: ` + text(count(lines)))
+C||for each line in lines {
+C||    say(`- ` + line)
+C||}
+H||Skip blank lines
+P||Files often have a blank line at the end or in the middle. Check trim(line) before you use a line, so empty text does not trick your counts.
+C||make kept = []
+C||for each line in lines {
+C||    if trim(line) != `` {
+C||        set kept = append(kept, trim(line))
+C||    }
+C||}
+C||say(`Kept: ` + join(kept, ` | `))
+K||read_lines gives a list of lines. Skip blank lines before you count or show them.
+PR||Write a two line list to a temp file and print the number of lines read back.||Use write_lines and read_lines.
+PS||make p = path_join(temp_dir(), `lumel_u19_two.txt`)
+PS||write_lines(p, [`one`, `two`])
+PS||say(text(count(read_lines(p))))
+Q||blank||Which call turns a file into a list of lines?||read_lines||_||read_lines returns a list with one item for each line.
+Q||choice||What does write_lines do?||Saves a list of lines to a file~~Reads a file into a list~~Deletes the extra lines||1||write_lines joins the list with newlines and saves it.
+Q||order||Put these lines in order to save two lines and count what comes back.||say(text(count(read_lines(p))))~~make p = path_join(temp_dir(), `two.txt`)~~write_lines(p, [`one`, `two`])||2,3,1||Make the path first, save the lines, then read and count them.
+L||u19l6||19||Writing text files||4
+I||write_path saves text to a file. It makes a new file or replaces the whole old one, so treat every save with care.
+H||Save text in one step
+P||Put related text together first, then write it once. write_path takes the path and the text. Use write_lines when you already have a list.
+C||make p = path_join(temp_dir(), `lumel_u19_note.txt`)
+C||make note = `Remember: save one file at a time.`
+C||write_path(p, note)
+C||say(`Saved ` + text(count(note)) + ` characters.`)
+C||say(read_path(p))
+H||Read back and check
+P||After writing, read the file back and compare it with what you meant to save. This small check catches many mistakes.
+C||make again = read_path(p)
+C||if again == note {
+C||    say(`Round trip is good.`)
+C||} else {
+C||    say(`The file text changed.`)
+C||}
+K||write_path replaces the whole file. Check your save by reading it back.
+PR||Write the text hello file to a temp file and print it back.||Use write_path and read_path.
+PS||make p = path_join(temp_dir(), `lumel_u19_hello.txt`)
+PS||write_path(p, `hello file`)
+PS||say(read_path(p))
+Q||tf||write_path adds new text to the end of a file and keeps the old text.||True~~False||2||False. write_path replaces the whole file. Use append_line to add to the end.
+Q||choice||What should you do after saving a file?||Read it back and check the text~~Delete the folder~~Close the computer||1||Reading back shows that the save worked.
+Q||blank||Which built-in call saves text to a file?||write_path||_||write_path takes a path and text.
+L||u19l7||19||Appending or updating data safely||5
+I||Adding one line at a time is handy for logs and lists. To change saved data safely, read the old text, make the change, and write the whole file back.
+H||Add a line
+P||The file module has append_line. When the file exists, it reads the old text, adds a newline and the new line, then writes the result. Call it once for each new line.
+C||import `file`
+C||make p = path_join(temp_dir(), `lumel_u19_log.txt`)
+C||write_path(p, `start`)
+C||append_line(p, `step one`)
+C||append_line(p, `step two`)
+C||say(join(read_lines(p), ` | `))
+H||Update one value
+P||Lumel lists do not let you replace one item by position. Build a new list with a loop instead. Copy each line, change the line you need, then write the new list back with write_lines. Keep the path in one variable so every step uses the same file.
+C||make rows = read_lines(p)
+C||make next_rows = []
+C||for each row in rows {
+C||    if row == `start` {
+C||        set next_rows = append(next_rows, `started`)
+C||    } else {
+C||        set next_rows = append(next_rows, row)
+C||    }
+C||}
+C||write_lines(p, next_rows)
+C||say(join(read_lines(p), ` | `))
+SLIDE||Add one line at a time||append_line reads the old text, adds a newline and the new line, then saves.
+SLIDE||Change one line with a loop||Copy each line to a new list. Change only the line you need.
+SLIDE||Write the whole list back||After the loop, save the new list with write_lines.
+SLIDE||Read back after saving||Check that the file holds the change you meant to make.
+K||Read, change, write back. Keep the path in one variable so every step uses the same file.
+PR||Append two lines to a temp file and print how many lines it has.||Import file and use append_line.
+PS||import `file`
+PS||make p = path_join(temp_dir(), `lumel_u19_append.txt`)
+PS||write_path(p, `one`)
+PS||append_line(p, `two`)
+PS||say(text(count(read_lines(p))))
+Q||order||Put these lines in order to add one line to a log file.||append_line(p, `second`)~~write_path(p, `first`)~~say(join(read_lines(p), ` | `))||2,1,3||Create the file, add the line, then read and show the log.
+Q||choice||What does the file module append_line do?||Adds a line to the end of an existing text file~~Removes the last line~~Renames the folder||1||append_line keeps the old text and adds a newline and the new line.
+Q||tf||Changing one line in a file is safe if you read the list, change it, and write the list back.||True~~False||1||True. The new list holds every old line plus your one change.
+L||u19l8||19||Planning a tidy folder layout||4
+I||A tidy project is easier to keep and share. Decide where each kind of file goes before you make files.
+H||A simple layout
+P||Keep one folder for code, one for data, one for saved output, and one for notes. Give each folder a short lower case name. A record can list the folders and their jobs.
+C||make layout = { code: `src`, data: `data`, output: `out`, notes: `docs` }
+C||say(`code -> ` + layout.code)
+C||say(`data -> ` + layout.data)
+C||say(`output -> ` + layout.output)
+C||say(`notes -> ` + layout.notes)
+H||Plan where each file goes
+P||Loop over a list of file names. Pick a folder from the extension, then build the destination path with path_join. Print the plan so the user can check it before any file moves.
+C||import `paths`
+C||task plan_files() {
+C||    make files = [`main.lml`, `scores.csv`, `notes.txt`]
+C||    for each name in files {
+C||        make ext = lower(path_extension(name))
+C||        make folder = `docs`
+C||        if ext == `lml` {
+C||            set folder = `src`
+C||        }
+C||        if ext == `csv` {
+C||            set folder = `data`
+C||        }
+C||        say(name + ` -> ` + path_join(folder, name))
+C||    }
+C||}
+C||plan_files()
+K||A tidy layout gives each kind of file one clear home. Print the plan before you move anything.
+PR||Make a record with folders for images and music, then print the images folder.||Use a record and a dot.
+PS||make layout = { images: `pics`, music: `songs` }
+PS||say(layout.images)
+Q||choice||Why plan a folder layout before making files?||It gives each kind of file one clear home~~It makes files load faster~~It removes the need for file names||1||A clear layout makes a project easy to find and share.
+Q||blank||Which call joins a folder name and a file name?||path_join||_||path_join puts the two parts together with the right separator.
+Q||tf||Short lower case folder names make a project easier to read.||True~~False||1||True. Short clear names are easy to type and remember.
+L||u19l9||19||Backups and safe saves||5
+I||A backup is an extra copy of a file. If a save goes wrong or a change is a mistake, the backup lets you go back to the way things were.
+H||Make a backup copy
+P||The built-in copy_file copies one file to a new path. Keep the backup in the same folder with a clear ending like _bak. Build the backup name from file_name and path_without_ext so the folder part is never doubled.
+C||import `paths`
+C||make p = path_join(temp_dir(), `lumel_u19_plan.txt`)
+C||write_path(p, `first plan`)
+C||make base = file_name(p)
+C||make backup_name = path_without_ext(base) + `_bak.txt`
+C||make backup = path_join(temp_dir(), backup_name)
+C||say(`Backup copied: ` + text(copy_file(p, backup)))
+C||say(`Backup file: ` + backup_name)
+C||say(`Backup has: ` + read_path(backup))
+H||Safe save pattern
+P||To change a file safely, check the new text first, copy the old file to its backup, then replace the main file. If the new text is empty, stop and keep the old file.
+C||make draft = path_join(temp_dir(), `lumel_u19_plan_new.txt`)
+C||make new_text = `second plan`
+C||if count(trim(new_text)) > 0 {
+C||    write_path(draft, new_text)
+C||    copy_file(p, backup)
+C||    write_path(p, read_path(draft))
+C||    say(`Saved safely: ` + read_path(p))
+C||} else {
+C||    say(`Nothing to save. Old file kept.`)
+C||}
+SLIDE||A backup is an extra copy||Keep an older copy where you can find it if a change goes wrong.
+SLIDE||Name backups clearly||Add _bak or a date to the name so the copy is easy to spot.
+SLIDE||Check new text first||Stop an empty save before it replaces good text.
+SLIDE||Copy old, then replace||Back up the old file, then write the checked new text.
+K||Use copy_file to make a backup. Check new text before you replace the main file.
+PR||Make a backup of a temp file with copy_file and print the backup text.||Use path_join, copy_file, and read_path.
+PS||make p = path_join(temp_dir(), `lumel_u19_pr.txt`)
+PS||write_path(p, `keep me`)
+PS||make b = path_join(temp_dir(), `lumel_u19_pr_bak.txt`)
+PS||copy_file(p, b)
+PS||say(read_path(b))
+Q||choice||What is a backup?||An extra copy of a file kept in case a change goes wrong~~A faster way to loop~~A kind of folder path||1||A backup is an extra copy of a file.
+Q||tf||A safe save writes new text only after checking that the new text is not empty.||True~~False||1||True. The empty check keeps the old file safe.
+Q||order||Put these lines in order to make a backup of a file before changing it.||write_path(p, new_text)~~copy_file(p, backup)~~make new_text = trim(draft)||2,3,1||Copy the old file, prepare the new text, then replace the file.
+L||u19l10||19||Review: a folder plan tool||5
+I||Now put paths, extensions, and files together. You will read a short list of files, choose a folder for each, and print a tidy plan.
+H||Build the planner
+P||Put the folder choice in its own task so the main task stays easy to read. Use path_extension and lower to choose a folder. Print each destination with a forward slash so the plan looks the same on every system.
+C||import `paths`
+C||task folder_for(name) {
+C||    make ext = lower(path_extension(name))
+C||    if (ext == `jpg` or ext == `jpeg` or ext == `png` or ext == `gif`) {
+C||        return `images`
+C||    }
+C||    if (ext == `mp3` or ext == `wav` or ext == `ogg`) {
+C||        return `music`
+C||    }
+C||    if (ext == `txt` or ext == `pdf` or ext == `md`) {
+C||        return `docs`
+C||    }
+C||    return `other`
+C||}
+C||task show_plan(names) {
+C||    say(`Plan:`)
+C||    for each name in names {
+C||        make folder = folder_for(name)
+C||        say(`  ` + folder + `/` + name)
+C||    }
+C||    say(`Total files: ` + text(count(names)))
+C||}
+C||make names = [`photo.jpg`, `song.mp3`, `notes.txt`, `tool.lml`]
+C||show_plan(names)
+H||Save the plan too
+P||In your own copy, save the plan to a text file in temp_dir with write_lines, then read it back to check the lines. This is the same read back check you learned earlier.
+C||make out = path_join(temp_dir(), `lumel_u19_folder_plan.txt`)
+C||make rows = [`photo.jpg -> images`, `song.mp3 -> music`]
+C||write_lines(out, rows)
+C||say(`Saved lines: ` + text(count(read_lines(out))))
+PR||Write a task called folder_for that returns images for a png name and other for any other name.||Use lower and path_extension.
+PS||import `paths`
+PS||task folder_for(name) {
+PS||    if lower(path_extension(name)) == `png` {
+PS||        return `images`
+PS||    }
+PS||    return `other`
+PS||}
+PS||say(folder_for(`cat.png`))
+Q||choice||Which call helps choose a folder from a file name?||path_extension~~path_is_absolute~~dir_name||1||path_extension gives the ending, which tells you the file kind.
+Q||blank||Which module has path_extension and path_without_ext?||paths||_||Import paths to use those helpers.
+Q||tf||A folder plan can print destination paths before any file is moved.||True~~False||1||True. Printing the plan first lets the user check it.
+PRJ||u19||File Organizer||Read file names and print a tidy plan that groups them into folders by extension.||file_organizer.lml
+H||What you will build
+P||This program reads file names one per line until the user leaves a blank line. Blank input uses a sample list. It picks a folder for each file by its extension and prints the destination paths with a small count for each folder.
+STEP||Start a new file called file_organizer.lml and import paths.
+STEP||Write a folder_for task that maps images, docs, music, and everything else to one folder name.
+STEP||Read file names in a loop until the input is blank, then use a sample list when none were typed.
+STEP||Print each destination path and a count for every folder.
+K||Plan with plain text first. Print every destination so the user can check the plan before any file moves.
+C||import `paths`
+C||
+C||task folder_for(name) {
+C||    make ext = lower(path_extension(name))
+C||    if (ext == `jpg` or ext == `jpeg` or ext == `png` or ext == `gif` or ext == `bmp` or ext == `svg` or ext == `webp`) {
+C||        return `images`
+C||    }
+C||    if (ext == `pdf` or ext == `doc` or ext == `docx` or ext == `txt` or ext == `md` or ext == `odt` or ext == `rtf`) {
+C||        return `docs`
+C||    }
+C||    if (ext == `mp3` or ext == `wav` or ext == `ogg` or ext == `flac` or ext == `m4a`) {
+C||        return `music`
+C||    }
+C||    return `other`
+C||}
+C||
+C||task run_organizer() {
+C||    say(`File Organizer`)
+C||    say(`Type file names one per line. Leave a blank line to finish.`)
+C||    make names = []
+C||    make line = trim(input(`File name (blank to finish): `))
+C||    while line != `` {
+C||        set names = append(names, line)
+C||        set line = trim(input(`File name (blank to finish): `))
+C||    }
+C||    if count(names) == 0 {
+C||        say(`No names given. Using a sample list.`)
+C||        set names = [`photo.jpg`, `notes.pdf`, `song.mp3`, `script.lml`, `cat.png`, `report.docx`]
+C||    }
+C||    make counts = { images: 0, docs: 0, music: 0, other: 0 }
+C||    say(`Plan:`)
+C||    for each name in names {
+C||        make folder = folder_for(name)
+C||        say(`  ` + folder + `/` + name)
+C||        if folder == `images` {
+C||            set counts.images = counts.images + 1
+C||        }
+C||        if folder == `docs` {
+C||            set counts.docs = counts.docs + 1
+C||        }
+C||        if folder == `music` {
+C||            set counts.music = counts.music + 1
+C||        }
+C||        if folder == `other` {
+C||            set counts.other = counts.other + 1
+C||        }
+C||    }
+C||    say(`images: ` + text(counts.images))
+C||    say(`docs: ` + text(counts.docs))
+C||    say(`music: ` + text(counts.music))
+C||    say(`other: ` + text(counts.other))
+C||    say(`Total files: ` + text(count(names)))
+C||    say(`Plan only. No files were moved.`)
+C||}
+C||
+C||run_organizer()
+"
+}

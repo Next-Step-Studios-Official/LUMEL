@@ -153,6 +153,150 @@ PS||}
 PS||say(text(first_item([9, 8, 7])))
 Q||choice||What can you send to a task?||Any value, including a list~~Only numbers~~Only text||1||Tasks accept any kind of value.
 Q||blank||What does count_even([2, 3, 4, 7]) return?||2||_||2 and 4 are even.
+L||u4l6||4||Sorting and searching lists||4
+I||Sorting puts a list in order. Searching finds where a value sits. Both help you work with long lists without reading every item by hand.
+H||Sort a list
+P||sort returns a new list from small to large. The original list stays the same.
+C||import `sorting`
+C||make nums = [7, 2, 9, 4]
+C||make ordered = sort(nums)
+C||say(join(ordered, `, `))
+C||say(join(nums, `, `))
+H||Find a value
+P||find returns the position of the first match, or 0 when the value is missing. On a sorted list, binary_search from the sorting module finds it faster.
+C||make names = [`Ada`, `Lin`, `Sam`]
+C||say(text(find(names, `Lin`)))
+C||say(text(find(names, `Zoe`)))
+C||say(text(binary_search(ordered, 9)))
+K||sort returns a new ordered list. find and binary_search return a position, or 0 when missing.
+PR||Sort the list [5, 1, 3] and print it.||Use sort and join.
+PS||make xs = [5, 1, 3]
+PS||say(join(sort(xs), `, `))
+Q||tf||sort changes the original list in place.||True~~False||2||False. sort returns a new sorted list and leaves the original alone.
+Q||choice||What does find return when a value is missing?||0~~-1~~1||1||Lumel uses 0 to mean not found.
+Q||blank||Which call sorts a list from small to large?||sort||_||sort(nums) returns a new sorted list.
+L||u4l7||4||Lists of lists||4
+I||A list can hold other lists. This is useful for grids, tables, and groups of rows. Use two indexes to reach one value.
+H||Rows and columns
+P||grid[1] is the first row. grid[1][2] is the second value in the first row. The first index picks the row, the second index picks the value inside it.
+C||make grid = [[1, 2, 3], [4, 5, 6]]
+C||say(text(grid[1][2]))
+C||say(text(grid[2][3]))
+H||Visit every row
+P||Put one for each inside another. The outer loop visits each row, and the inner loop visits each value in that row.
+C||make scores = [[10, 12], [8, 9]]
+C||make total = 0
+C||for each row in scores {
+C||    for each value in row {
+C||        set total = total + value
+C||    }
+C||}
+C||say(`Total: ` + text(total))
+K||Use two indexes for a grid: first the row, then the column.
+PR||Make a list with two small lists and print the first item of the second list.||Use [2][1].
+PS||make pairs = [[1, 2], [3, 4]]
+PS||say(text(pairs[2][1]))
+Q||choice||In the sample, what does grid[1][2] print?||2~~1~~5||1||Row 1 is [1, 2, 3], and its second value is 2.
+Q||blank||What does a list of lists often store?||table||_||Rows of values form a table or grid.
+Q||tf||A list can hold other lists.||True~~False||1||True. A list can hold any kinds of values, including lists.
+L||u4l8||4||Tasks that check input||4
+I||A checking task returns true or false. The main program can then choose to do the work or show a friendly message.
+H||A task that returns a bool
+P||Put the check in one task. Use trim to clean the text and is_digits from the text module to test for digits only.
+C||import `text`
+C||task looks_like_number(raw) {
+C||    make s = trim(raw)
+C||    if s == `` {
+C||        return false
+C||    }
+C||    return is_digits(s)
+C||}
+C||say(text(looks_like_number(`42`)))
+C||say(text(looks_like_number(`4x`)))
+H||Use the check
+P||Call the checking task before number. If it returns false, return a clear message instead of doing the math.
+C||task safe_double(raw) {
+C||    if looks_like_number(raw) {
+C||        return text(number(trim(raw)) * 2)
+C||    }
+C||    return `Not a number`
+C||}
+C||say(safe_double(`7`))
+C||say(safe_double(`seven`))
+K||A checking task returns true or false so the main code can choose safely.
+PR||Write a task is_positive(n) that returns n > 0. Print the results for 3 and -1.||Return the comparison itself.
+PS||task is_positive(n) {
+PS||    return n > 0
+PS||}
+PS||say(text(is_positive(3)))
+PS||say(text(is_positive(-1)))
+Q||choice||What does safe_double(`7`) return?||14~~Not a number~~49||1||7 looks like a number, so it returns text(14).
+Q||blank||Which text module task checks for only digits?||is_digits||_||is_digits returns true when a text has digits only.
+Q||tf||A checking task can return a bool.||True~~False||1||True. Tasks can return any kind of value, including true or false.
+L||u4l9||4||Tasks calling tasks||4
+I||Small tasks can call other tasks. Each task does one step, and the steps join together to do a bigger job.
+H||Build a bigger step from small ones
+P||feet_to_inches changes feet to inches. feet_to_cm calls that task, then changes inches to centimeters. Each task stays short and easy to test.
+C||task feet_to_inches(feet) {
+C||    return feet * 12
+C||}
+C||task feet_to_cm(feet) {
+C||    return round(feet_to_inches(feet) * 254 / 100)
+C||}
+C||say(text(feet_to_cm(5)))
+H||Use a task more than once
+P||quadruple calls double two times. If the rule for double changes, you change it in one place.
+C||task double(n) {
+C||    return n * 2
+C||}
+C||task quadruple(n) {
+C||    return double(double(n))
+C||}
+C||say(text(quadruple(3)))
+K||Small tasks that call each other keep each step easy to test.
+PR||Write task inc(n) that returns n + 1, and task inc_twice(n) that returns inc(inc(n)). Print inc_twice(4).||Call inc twice inside inc_twice.
+PS||task inc(n) {
+PS||    return n + 1
+PS||}
+PS||task inc_twice(n) {
+PS||    return inc(inc(n))
+PS||}
+PS||say(text(inc_twice(4)))
+Q||choice||What does quadruple(3) print?||12~~6~~9||1||double(3) is 6, and double(6) is 12.
+Q||blank||Which word sends a result back from a task?||return||_||return gives a value to the caller.
+Q||order||Put these lines in a working order for a task called pair.||say(text(pair(4)))~~task pair(n) {~~    return n * 2~~}||2,3,4,1||Define the task first, then call it.
+L||u4l10||4||Mini review: lists and tasks||4
+I||This review sends lists into tasks and gets new values back. A task can return one value or a new list.
+H||A task with a list and a number result
+P||average adds the items with sum_list from the list module, then divides by the count. Check for an empty list before dividing.
+C||import `list`
+C||task average(xs) {
+C||    if count(xs) == 0 {
+C||        return 0
+C||    }
+C||    return sum_list(xs) / count(xs)
+C||}
+C||say(text(average([4, 6, 8])))
+C||say(text(average([])))
+H||A task that returns a new list
+P||Start with an empty list. Add one changed item per value, then return the new list.
+C||task doubled(xs) {
+C||    make out = []
+C||    for each x in xs {
+C||        set out = append(out, x * 2)
+C||    }
+C||    return out
+C||}
+C||say(join(doubled([1, 3, 5]), `, `))
+K||Lists and tasks work well together. Send a list in, and return a new list.
+PR||Write task last_item(xs) that returns the last item in a list. Print last_item([4, 7, 9]).||Use count(xs) as the position.
+PS||task last_item(xs) {
+PS||    return xs[count(xs)]
+PS||}
+PS||say(text(last_item([4, 7, 9])))
+Q||choice||What does doubled([1, 3, 5]) return?||A list with 2, 6, 10~~A list with 1, 3, 5~~The number 18||1||Each item is multiplied by 2.
+Q||blank||Which call adds an item to the end of a list?||append||_||append(todos, item) returns the list with the item added.
+Q||tf||A task can return a list.||True~~False||1||True. doubled shows a task that returns a list.
 PRJ||u4||To-Do List||Keep a simple list of tasks in your terminal.||todo_list.lml
 H||What you will build
 P||A small menu repeats until you quit. You can add a task or list all tasks.

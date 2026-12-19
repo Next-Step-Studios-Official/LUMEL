@@ -111,6 +111,157 @@ PS||say(package_banner(package_info(`Lumel Notes`, `1.0.0`, `Ada`)))
 Q||choice||What should the setup wizard show before install?||The terms in a clear window~~Only terminal text~~Nothing at all||1||The wizard shows the terms and waits for the user to accept them.
 Q||blank||Which option in the setup wizard lets the user run the compiler from any terminal?||PATH||_||The PATH option adds the compiler folder to the system PATH.
 Q||tf||A finished app should explain its privacy and controls in a help page.||True~~False||1||True. A help page helps users trust and use the app.
+L||u12l6||12||Date and time helpers||4
+I||Calendars follow simple number rules. The datetime module helps you check leap years, month lengths, and the day number in a year.
+H||Leap years and month lengths
+P||A leap year has 366 days. A year is a leap year if it can be divided by 4, except for most century years. February has 29 days in a leap year and 28 days in other years.
+C||import `datetime`
+C||say(`2024 is a leap year: ` + text(leap_year(2024)))
+C||say(`2023 is a leap year: ` + text(leap_year(2023)))
+C||say(`Days in February 2024: ` + text(days_in_month(2024, 2)))
+C||say(`Days in February 2023: ` + text(days_in_month(2023, 2)))
+H||Day of the year
+P||Some tools need to know how many days have passed since January 1. day_of_year adds the full months before the date and then adds the day. You can use it to plan reminders or compare dates in the same year.
+C||say(`March 1, 2024 is day ` + text(day_of_year(2024, 3, 1)))
+C||say(`A whole year has ` + text(days_in_year(2024)) + ` days`)
+SLIDE||Leap year rule||A leap year is divisible by 4, with a special rule for century years.
+SLIDE||Month lengths||Most months have 30 or 31 days. February is the short one.
+SLIDE||Day of the year||Add the days in earlier months, then add the date.
+K||Calendar helpers turn date rules into small, testable tasks.
+PR||Print the number of days in September 2025.||Use days_in_month(2025, 9).
+PS||import `datetime`
+PS||say(text(days_in_month(2025, 9)))
+Q||choice||Which month has 28 or 29 days?||February~~April~~June||1||February has 28 days and 29 days in a leap year.
+Q||blank||Which datetime call tells you if a year is a leap year?||leap_year||_||leap_year returns true or false.
+Q||tf||2024 is a leap year.||True~~False||1||True. 2024 can be divided by 4 and is not a century year.
+Q||order||Put these lines in order to print the days in March 2024.||say(text(days_in_month(2024, 3)))~~import `datetime`||2,1||Import datetime, then call the task.
+L||u12l7||12||Menu-driven tools||4
+I||Many terminal tools show a short menu and wait for a number. A menu makes a tool easy to use without remembering commands.
+H||Show choices and read one
+P||Print the menu, read a line with input, and run the matching action. Repeat until the user picks Quit. Put each action in its own task so the menu stays short and each action is easy to test.
+C||import `datetime`
+C||task show_days() {
+C||    say(`2024 has ` + text(days_in_year(2024)) + ` days.`)
+C||}
+C||task run_menu() {
+C||    make running = true
+C||    while running {
+C||        say(`1. Say hello`)
+C||        say(`2. Show year days`)
+C||        say(`3. Quit`)
+C||        make pick = trim(input(`Choose: `))
+C||        if pick == `1` {
+C||            say(`Hello!`)
+C||        } else {
+C||            if pick == `2` {
+C||                show_days()
+C||            } else {
+C||                if pick == `3` or pick == `` {
+C||                    set running = false
+C||                } else {
+C||                    say(`Pick 1, 2, or 3.`)
+C||                }
+C||            }
+C||        }
+C||    }
+C||    say(`Goodbye.`)
+C||}
+C||run_menu()
+H||Keep actions small
+P||The menu only picks which task to run. Each task does one job and returns. Then you can test one action without stepping through the whole menu.
+C||say(`Menu pattern: show choices, read one, run one task, repeat.`)
+SLIDE||One small menu||Show a few numbered choices and one way to quit.
+SLIDE||One task per action||Small tasks are easy to test on their own.
+SLIDE||Always offer Quit||The user should be able to leave the tool at any time.
+K||A menu loop turns separate tasks into one easy tool.
+PR||Print a two-item menu and read one choice.||Use say twice and input once.
+PS||say(`1. Hello`)
+PS||say(`2. Quit`)
+PS||make pick = input(`Choose: `)
+PS||say(`You picked ` + pick)
+Q||choice||What ends a menu loop?||The quit choice or an empty line~~Opening the menu again~~A color change||1||Quit or an empty line stops the menu loop.
+Q||order||Put menu steps in order.||Read the choice~~Run the matching action~~Show the choices||3,1,2||Show choices first, read the choice, then run the action.
+Q||tf||Putting each menu action in its own task makes it easier to test.||True~~False||1||True. Small tasks can be checked one at a time.
+L||u12l8||12||Testing tools||4
+I||A tool is easy to trust when it has a few small tests. Test the core math, test an empty input, and test one normal case.
+H||Test before you ship
+P||The test module has test_equal, test_true, test_false, and test_contains. Write one test for each important rule. A clear test name tells you what broke when a test fails.
+C||import `test`
+C||task price_with_tax(price) {
+C||    return round(price * 110 / 100)
+C||}
+C||test_equal(`price 100 with 10 percent tax`, price_with_tax(100), 110)
+C||test_equal(`price 50 with 10 percent tax`, price_with_tax(50), 55)
+C||test_equal(`count of an empty list`, count([]), 0)
+C||test_contains(`greeting has hello`, `hello lumel`, `hello`)
+H||Test edge cases
+P||An edge case is a value at the limit: zero, one item, or a very large number. Add a test for each edge that matters to your tool. Then run the tests again after every change.
+C||import `test`
+C||test_equal(`one item list`, count([`one`]), 1)
+C||test_false(`zero is not positive`, 0 > 0)
+C||test_true(`negative one is less than zero`, -1 < 0)
+SLIDE||Test the main rule||One clear test for each important rule.
+SLIDE||Test the edges||Zero, one, and empty inputs catch many bugs.
+SLIDE||Run tests after changes||A quick test run protects a working tool.
+K||Test the main rule and the edge cases before you share a tool.
+PR||Write a test that checks 6 times 7 is 42.||Use test_equal.
+PS||import `test`
+PS||test_equal(`six times seven`, 6 * 7, 42)
+Q||choice||Which of these is an edge case?||Zero items in a list~~A normal price~~A title||1||Zero is a limit value, so it is an edge case.
+Q||blank||Which test call checks that a text contains a piece of text?||test_contains||_||test_contains checks for a piece inside a text.
+Q||tf||Writing a few small tests helps you trust a tool after a change.||True~~False||1||True. Tests catch changes that break a rule.
+L||u12l9||12||What packages do||4
+I||A package keeps a project name, version, and author in one record. A version number helps you and your users know which copy they have.
+H||Version numbers
+P||A version like 1.4.0 has three parts: major, minor, and patch. version_parts splits the text into numbers. A bigger major number means a bigger change.
+C||import `package`
+C||make parts = version_parts(`1.4.0`)
+C||say(`Major ` + text(parts[1]) + `, minor ` + text(parts[2]) + `, patch ` + text(parts[3]))
+H||Compare versions and add notes
+P||version_compare returns 1 if the first version is newer, -1 if it is older, and 0 if they are the same. Use it to check if an update is available. package_changelog_line makes a short note about what changed.
+C||say(`1.4.0 vs 1.3.0: ` + text(version_compare(`1.4.0`, `1.3.0`)))
+C||say(`1.4.0 vs 2.0.0: ` + text(version_compare(`1.4.0`, `2.0.0`)))
+C||make info = package_info(`My Tool`, `1.2.0`, `Ada`)
+C||say(package_banner(info))
+C||say(package_changelog_line(`1.2.0`, `Add menu and tests`))
+SLIDE||Name and version||A package record keeps name, version, and author together.
+SLIDE||Three version parts||Major, minor, and patch numbers show how big a change is.
+SLIDE||Write changelog lines||Short notes tell users what changed.
+K||A package record and version numbers tell users what they have and what changed.
+PR||Make a package record for Lumel Notes version 1.0.0 by Ada and print its banner.||Use package_info and package_banner.
+PS||import `package`
+PS||make info = package_info(`Lumel Notes`, `1.0.0`, `Ada`)
+PS||say(package_banner(info))
+Q||choice||What does version_compare return when two versions are the same?||0~~1~~-1||1||Zero means the versions are equal.
+Q||blank||Which package call splits a version text into numbers?||version_parts||_||version_parts(`1.4.0`) returns [1, 4, 0].
+Q||tf||A changelog line tells users what changed in a version.||True~~False||1||True. Changelog lines describe each change.
+Q||order||Put these lines in order to print a package banner.||say(package_banner(info))~~import `package`~~make info = package_info(`My Tool`, `1.0.0`, `Ada`)||2,3,1||Import package, make the record, then print its banner.
+L||u12l10||12||Final review and next steps||4
+I||You have finished the twelve core units. You can plan, write, test, and share Lumel programs. The next units add new topics, and you can keep building on your own too.
+H||What you can do now
+P||You can use values, lists, records, tasks, files, windows, music, words, data, and tests. You can turn a small idea into a working tool. Keep a short list of the skills you practiced.
+C||import `package`
+C||make skills = [`values`, `lists`, `records`, `tasks`, `files`, `windows`, `music`, `data`, `tests`]
+C||say(`Skills: ` + join(skills, `, `))
+C||make done = package_info(`My Learning Journey`, `1.0.0`, `You`)
+C||say(package_banner(done))
+H||Keep going
+P||Pick one project you liked and make it bigger. Add a menu, write two tests, and share it with a friend. Choose one new topic from the next unit and start today.
+C||import `test`
+C||test_true(`learned and practiced`, true)
+C||say(`Next: pick one project, add one feature, test it, and share it.`)
+SLIDE||Look back||List the skills you used in your favorite project.
+SLIDE||Make it bigger||Add one feature and one test at a time.
+SLIDE||Share and continue||Share your work and choose the next topic to learn.
+K||Small steps, clear code, and a little testing can build anything you can imagine.
+PR||Print a banner for your own learning record with package_info and package_banner.||Use your own name as author.
+PS||import `package`
+PS||make me = package_info(`My Journey`, `1.0.0`, `Learner`)
+PS||say(package_banner(me))
+Q||choice||What helps most when you start a bigger project?||Break it into small steps~~Write everything at once~~Skip testing||1||Small steps keep a big project calm and clear.
+Q||blank||Which module prints ok or FAIL for small checks?||test||_||The test module prints ok or FAIL for each check.
+Q||tf||You can share your own Lumel programs offline.||True~~False||1||True. Lumel programs can run without an internet connection.
+Q||order||Put these steps in order when you grow a project.||Share it with a friend~~Pick one project~~Add one feature and test it||2,3,1||Pick a project, add and test a feature, then share it.
 PRJ||u12||Study Planner||Make a short study plan with time estimates and print it.||study_planner.lml
 H||What you will build
 P||This program reads a comma separated task list or uses a sample list. It adds a short time to each task and prints the full plan with a total.

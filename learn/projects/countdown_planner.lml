@@ -1,0 +1,57 @@
+import "text"
+
+task label(gap) {
+    if gap == 0 {
+        return "Today"
+    }
+    if gap == 1 {
+        return "Tomorrow"
+    }
+    if gap > 1 {
+        return "In " + text(gap) + " days"
+    }
+    return text(-gap) + " days ago"
+}
+
+task sort_events(events) {
+    make out = []
+    for each ev in events {
+        make placed = false
+        make next = []
+        for each cur in out {
+            if not placed and ev.days < cur.days {
+                set next = append(next, ev)
+                set placed = true
+            }
+            set next = append(next, cur)
+        }
+        if not placed {
+            set next = append(next, ev)
+        }
+        set out = next
+    }
+    return out
+}
+
+task run_planner() {
+    say("Countdown Planner")
+    make events = [{ name: "Submit form", days: 5 }, { name: "Call family", days: 1 }, { name: "Read lesson", days: 0 }, { name: "Music night", days: 3 }]
+    make extra = trim(input("Your event name (press Enter for none): "))
+    if extra != "" {
+        make raw = trim(input("Days from now for your event (press Enter for 2): "))
+        make days = 2
+        if raw != "" and is_digits(raw) {
+            set days = number(raw)
+        }
+        set events = append(events, { name: extra, days: days })
+    }
+    make sorted = sort_events(events)
+    say("Plan from now:")
+    for each ev in sorted {
+        say(label(ev.days) + ": " + ev.name)
+    }
+    make soon = sorted[1]
+    say("Soonest: " + soon.name + " (" + label(soon.days) + ")")
+}
+
+run_planner()

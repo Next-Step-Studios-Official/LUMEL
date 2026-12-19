@@ -1,6 +1,6 @@
 # Lumel for VS Code and VS Code-compatible editors
 
-This extension adds Lumel 1.3.0 support to VS Code, RS Code and other editors that use VS Code extensions.
+This extension adds Lumel 1.4.0 support to VS Code, RS Code and other editors that use VS Code extensions.
 
 - Colors for `.lml` files: keywords, built-ins, tasks, strings, numbers and comments.
 - The Lumel file icon for `.lml` files.
@@ -11,26 +11,26 @@ This extension adds Lumel 1.3.0 support to VS Code, RS Code and other editors th
 
 ## Install from a VSIX file
 
-Use the `lumel-1.3.0.vsix` file in this folder.
+Use the `lumel-1.4.0.vsix` file in this folder.
 
 In VS Code or RS Code:
 
 1. Open the Extensions view with `Ctrl+Shift+X`.
 2. Select the `...` menu at the top of the Extensions view.
 3. Select **Install from VSIX...**.
-4. Choose `lumel-1.3.0.vsix`.
+4. Choose `lumel-1.4.0.vsix`.
 5. Reload the window if the editor asks. In a running VS Code window, press `Ctrl+Shift+P` and run **Developer: Reload Window** after the install.
 
 From a terminal:
 
 ```bat
-code --install-extension lumel-1.3.0.vsix
+code --install-extension lumel-1.4.0.vsix
 ```
 
 For RS Code, use its own CLI:
 
 ```bat
-"%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension lumel-1.3.0.vsix
+"%LOCALAPPDATA%\Programs\RSCode\bin\rscode.cmd" --install-extension lumel-1.4.0.vsix
 ```
 
 You can also drag the VSIX file onto the Extensions view in some editors.

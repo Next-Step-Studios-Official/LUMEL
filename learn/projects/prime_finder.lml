@@ -1,0 +1,32 @@
+import "math"
+import "text"
+
+task run_finder() {
+    say("Prime Finder")
+    make raw = trim(input("Find primes up to (press Enter for 30): "))
+    if raw == "" or not is_digits(raw) {
+        set raw = "30"
+    }
+    make limit = number(raw)
+    if limit > 500 {
+        set limit = 500
+        say("Using 500 as the largest limit for this quick run.")
+    }
+    make found = []
+    make n = 2
+    while n <= limit {
+        if is_prime(n) {
+            set found = append(found, text(n))
+        }
+        set n = n + 1
+    }
+    say("Primes up to " + text(limit) + ":")
+    if count(found) == 0 {
+        say("none")
+    } else {
+        say(join(found, " "))
+    }
+    say("Count: " + text(count(found)))
+}
+
+run_finder()

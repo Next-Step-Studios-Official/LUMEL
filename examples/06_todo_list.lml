@@ -1,0 +1,35 @@
+# 06_todo_list.lml - Type tasks one per line and see a numbered list.
+# Leave a line blank to finish. Press Enter twice for the sample list.
+
+task main() {
+    say("Simple To-Do List")
+    say("Type one task per line. Leave a line blank to finish.")
+    make tasks = []
+    make i = 1
+    make raw = ""
+    make t = ""
+    while i <= 8 {
+        set raw = input("Task " + text(i) + " (blank to finish): ")
+        set t = trim(raw)
+        if t == "" {
+            set i = 99
+        } else {
+            set tasks = append(tasks, t)
+            set i = i + 1
+        }
+    }
+    if count(tasks) == 0 {
+        say("No tasks typed. Using a sample list.")
+        set tasks = append(tasks, "Read one lesson")
+        set tasks = append(tasks, "Try one example")
+    }
+    say("Your list:")
+    make n = 1
+    for each item in tasks {
+        say(text(n) + ". " + item)
+        set n = n + 1
+    }
+    say("Total tasks: " + text(count(tasks)))
+}
+
+main()

@@ -1,4 +1,4 @@
-// Lumel 1.3.0 extension for VS Code and VS Code-compatible editors.
+// Lumel 1.4.0 extension for VS Code and VS Code-compatible editors.
 // Adds syntax support, snippets, error checks, and a Build and Run command.
 
 const vscode = require('vscode');
