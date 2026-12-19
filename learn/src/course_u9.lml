@@ -1,0 +1,151 @@
+# course_u9.lml - Unit 9: Desktop apps and windows.
+
+task u9_data() {
+    return "
+U||9||Desktop apps and windows||Build real desktop windows with pages, forms, and saved data.
+L||u9l1||9||A real app window||4
+I||Lumel Learn does not open a web browser. It opens a real desktop window. The window uses the web view that is built into your system.
+H||Engine and window
+P||The app has two parts. The host opens the window. The engine is the Lumel program. The engine sends a page straight to the window. No local web server is needed.
+C||window_title(`My First Window`)
+C||window_show(`<h1>Hello from my app</h1>`)
+H||Why this is good
+P||Your app starts from one icon. It works offline. It keeps its own data on your computer. Your code stays in Lumel.
+K||window_show sends a page to the app window. window_next waits for the next click or form.
+SLIDE||A window, not a browser||Lumel Learn opens a real desktop window with the system web view. There is no address bar.
+SLIDE||Two parts work together||The host opens the window. The Lumel engine makes each page.
+SLIDE||Pages go straight to the window||The engine sends HTML to the host. The host draws it in the window. No port is opened.
+PR||Show a page with a heading and one sentence.||Call window_show with an HTML string.
+PS||window_show(`<h1>Welcome</h1><p>This is my window.</p>`)
+Q||choice||How does Lumel Learn show its screen?||In a real desktop window~~In a web browser tab~~In a text file||1||The app opens a native desktop window.
+Q||blank||Which call sends a page to the app window?||window_show||_||window_show takes an HTML text and sends it to the window.
+Q||tf||Lumel Learn needs a local web server to show pages.||True~~False||2||False. The page goes straight from the engine to the window.
+L||u9l2||9||Screens and pages||4
+I||A screen is made from small pieces. A task can build a page and return it as text. Then the app sends that text to the window.
+H||Build a page with a task
+P||Keep page code in tasks. A task can take values, join HTML text, and return the result. This keeps your main loop small and easy to read.
+C||task page(title) {
+C||    return `<h1>` + title + `</h1>`
+C||}
+C||say(page(`Home`))
+H||Reuse a layout
+P||Most apps share one layout. Write a shell task that adds the top bar and side list. Then pass the main content into the shell.
+K||A page task returns HTML text. One shell task keeps every page looking the same.
+PR||Write a task that returns a list item with a name.||Join the HTML tags and the name.
+PS||task item(name) {
+PS||    return `<li>` + name + `</li>`
+PS||}
+PS||say(item(`Notes`))
+Q||choice||What does a page task return?||HTML text~~A number~~A sound file||1||A page task returns HTML text for the window.
+Q||blank||What kind of task can hold shared page layout code?||shell||_||A shell task wraps content with the shared layout.
+Q||order||Put these lines in order to print a heading.||say(page(`Home`))~~make a page task~~task page(t) { return `<h1>` + t + `</h1>` }||2,1,3||Define the task first, then call it inside say.
+L||u9l3||9||Forms and events||5
+I||A form lets the user type text and press a button. Clicks and form sends become events. The engine reads each event and sends back a new page.
+H||The event bridge
+P||Small screen code catches a link click or a form submit. It sends a short message to the engine, such as NAV for a link or POST for a form. The engine reads the message with window_next.
+C||make ev = `POST|/save|name=Ada`
+C||make parts = split(ev, `|`)
+C||say(parts[1] + ` uses path ` + parts[2])
+H||Read form values
+P||A form body looks like name=Ada&score=10. Split it on the ampersand and the equals sign. Decode each value so spaces and symbols come back correctly.
+C||make body = `name=Ada+Lovelace&score=42`
+C||make first = split(body, `&`)
+C||say(first[1] + ` and ` + first[2])
+K||A click or form send gives the engine one event. The engine answers with a new page.
+SLIDE||Links send NAV||A link sends its path to the engine. The engine opens that page in the same window.
+SLIDE||Forms send POST||A form sends its fields to the engine. The engine saves or checks them.
+SLIDE||One loop handles events||The engine shows a page, waits for an event, and shows the next page.
+PR||Split a form body into two fields.||Split on the ampersand first.
+PS||make fields = split(`a=1&b=2`, `&`)
+PS||say(fields[1] + `, ` + fields[2])
+Q||choice||What event does a link send?||NAV~~POST~~EXIT||1||A link sends NAV with the path to open.
+Q||blank||Which built-in call waits for the next window event?||window_next||_||window_next returns the next click or form message.
+Q||tf||A form is a way for the user to send values to the engine.||True~~False||1||True. The form fields become text values.
+L||u9l4||9||Saving app data||5
+I||A useful app remembers your work. It saves small text files in a data folder on your computer. Then it loads them the next time the app starts.
+H||Choose a data folder
+P||On Windows, the app data folder is under APPDATA. On Linux, it is under XDG_DATA_HOME or .local/share. On macOS, it is under Library/Application Support. Keep your files in that folder.
+H||Write and read
+P||write_path saves text. read_path loads it. file_exists checks if the file is there. Join paths with path_join so your app works on every system.
+C||make p = path_join(temp_dir(), `lumel-note.txt`)
+C||write_path(p, `hello`)
+C||say(read_path(p))
+K||Save small text files in your app data folder. Use path_join to build paths.
+SLIDE||Pick one data folder||Use APPDATA on Windows, XDG data on Linux, and Application Support on macOS.
+SLIDE||Write and read safely||Check file_exists before you read. Use path_join to build a path for the system.
+SLIDE||Keep files small||Notes, progress, and songs are small text files. They load fast and work offline.
+PR||Save a line to a temp file and read it back.||Use path_join, write_path, and read_path.
+PS||make p = path_join(temp_dir(), `demo.txt`)
+PS||write_path(p, `saved`)
+PS||say(read_path(p))
+Q||choice||What is a good place for app data?||The app data folder on this computer~~A public web page~~A random system folder||1||The app data folder belongs to the user and works offline.
+Q||blank||Which built-in call reads a text file?||read_path||_||read_path loads a text file as a text value.
+Q||tf||path_join helps the same app run on Windows, Linux, and macOS.||True~~False||1||True. It joins paths with the right separator for the system.
+L||u9l5||9||Sharing a desktop app||5
+I||You can share a desktop app as a setup file. A setup file gives the user the app, the compiler, and the editor tools in one step.
+H||What goes in the package
+P||A complete package has the window host, the Lumel engine, the audio folder, the Lumel compiler, and the editor extension. A setup wizard shows the terms, lets the user pick a folder, and adds the app to the system.
+C||make files = [`LumelLearn.exe`, `LumelLearnEngine.exe`, `audio`]
+C||say(join(files, `, `))
+H||Missing web view
+P||The window uses the system web view. On Windows this is WebView2. On Linux it is WebKitGTK. On macOS it is WebKit. If the web view is missing, show clear steps and a download link.
+SLIDE||One setup file||The setup file holds the app, the compiler, and the editor extension.
+SLIDE||A clear wizard||The wizard explains the terms in the window. It offers a folder, shortcuts, and a PATH option.
+SLIDE||Help when a part is missing||If the system web view is missing, the app shows steps and a link to get it.
+K||A good setup shows choices in a window, not in a terminal.
+PR||List the three files or folders a package needs.||Use a list and join.
+PS||say(join([`host`, `engine`, `audio`], `, `))
+Q||choice||What does the combined setup file install?||Learn, the Lumel compiler, and the editor extension~~Only a picture~~A web browser||1||One setup installs the app, compiler, and extension.
+Q||blank||Which system web view does Windows use?||WebView2||_||Windows apps use the Microsoft Edge WebView2 runtime.
+Q||tf||A setup wizard should show terms in a clear window where the user can accept or decline.||True~~False||1||True. The terms belong in the setup window.
+PRJ||u9||Desktop Notes App||Add, list, and save short notes to a text file.||desktop_notes_app.lml
+H||What you will build
+P||This program is the engine of a small notes app. It reads simple commands: add, list, and quit. It saves notes in a text file in your temp folder, so they are still there next time.
+STEP||Start a new file called desktop_notes_app.lml.
+STEP||Make a store path with path_join and temp_dir.
+STEP||Loop on input and handle add, list, and quit.
+K||A real desktop version of this app can call the same save code from a window form.
+C||task run_notes() {
+C||    say(`Desktop Notes App`)
+C||    make store = path_join(temp_dir(), `lumel_notes_app.txt`)
+C||    if file_exists(store) {
+C||        remove_file(store)
+C||    }
+C||    make notes = []
+C||    make running = true
+C||    say(`Type add, list, or quit.`)
+C||    while running {
+C||        make cmd = lower(trim(input(`> `)))
+C||        if cmd == `add` {
+C||            make note = trim(input(`Note: `))
+C||            if note != `` {
+C||                set notes = append(notes, note)
+C||                write_lines(store, notes)
+C||                say(`Saved note.`)
+C||            }
+C||        } else {
+C||            if cmd == `list` {
+C||                say(`Notes: ` + text(count(notes)))
+C||                make i = 1
+C||                while i <= count(notes) {
+C||                    say(text(i) + `. ` + notes[i])
+C||                    set i = i + 1
+C||                }
+C||            } else {
+C||                if cmd == `quit` or cmd == `` {
+C||                    set running = false
+C||                } else {
+C||                    say(`Unknown command. Use add, list, or quit.`)
+C||                }
+C||            }
+C||        }
+C||    }
+C||    say(`Goodbye. Your notes are in ` + store)
+C||}
+C||
+C||run_notes()
+C||
+STEP||Build it. Type add, then Buy milk, then list, then quit.
+K||The notes engine is ready to connect to a window page with a text box and buttons.
+"
+}

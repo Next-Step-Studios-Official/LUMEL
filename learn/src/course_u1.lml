@@ -1,0 +1,119 @@
+# course_u1.lml - Unit 1: First words.
+# Data format: fields are split by ||. Backticks stand for double quotes in code.
+# Quiz kinds: choice, blank, order.
+
+task u1_data() {
+    return "
+U||1||First words||Start with small programs you can run today.
+L||u1l1||1||What is Lumel?||4
+I||Lumel is a small programming language by Next Step Studios. You write words in a file, and the computer turns them into a real program.
+H||How a Lumel program works
+P||You write code in a file. The file name ends with .lml. Lumel checks the file, builds it, and makes a program you can run.
+K||A Lumel file uses the ending .lml.
+C||say(`Hello, Lumel!`)
+H||What happens when it runs
+P||The computer starts at the first line and goes down. The say call prints text on the screen. Then the program ends.
+C||say(`Hello!`)
+C||say(`This is Lumel.`)
+PR||Write one line that prints your name.||Use say with text inside double quotes.
+PS||say(`Ada`)
+Q||choice||Which ending does a Lumel file use?||.lml~~.txt~~.exe||1||Lumel source files end in .lml.
+Q||blank||Which call prints text on the screen?||say||_||say prints a value and starts a new line.
+Q||tf||Lumel skips comments when the program runs.||True~~False||1||True. A comment starts with # and Lumel does not run it.
+L||u1l2||1||Your first program||5
+I||A program is a list of steps. The computer reads the steps from top to bottom.
+H||Three lines, three steps
+P||Each say call prints one line. The order of the lines in your file is the order on the screen.
+C||say(`Hello!`)
+C||say(`This is my first Lumel program.`)
+C||say(`Goodbye.`)
+H||Check before you build
+P||In VS Code or RS Code, save the file. The editor checks it and shows red squiggles if something is wrong. You can also run Lumel: Check File.
+H||Comments
+P||A line that starts with # is a comment. Lumel skips it. Comments help you remember why the code is there.
+C||# This line is a note for me.
+C||say(`Comments are skipped.`)
+PR||Add a fourth say line to the program.||Copy one say line and change the text.
+PS||say(`One more line`)
+Q||order||Put these lines in the order that prints One, then Two, then Three.||say(`Two`)~~say(`Three`)~~say(`One`)||3,1,2||Programs run from top to bottom.
+Q||blank||Which symbol starts a comment?||#||_||A hash starts a comment.
+L||u1l3||1||Text and say||5
+I||Text is words, letters, numbers, and symbols inside double quotes. Programmers call text a string.
+H||Text values
+P||Put text between double quotes. Text can hold spaces, punctuation, and even numbers as words.
+C||make name = `Ada`
+C||say(`Hello, ` + name + `!`)
+H||Joining text
+P||The + sign joins two text values. It does not add a space for you. Put the space inside one of the text parts.
+C||say(`Lumel` + ` ` + `Learn`)
+H||Text and numbers together
+P||Use text to turn a number into text before you join it. Without it, Lumel stops with an error.
+C||make year = 2026
+C||say(`The year is ` + text(year) + `.`)
+PR||Make a variable for a city. Join it into a sentence with say.||Use + to join text and text(city) is not needed for text.
+PS||make city = `Paris`
+PS||say(`I want to visit ` + city + `.`)
+Q||choice||What does say print?||The value, then a new line~~Nothing~~Only numbers||1||say prints the value and moves to the next line.
+Q||blank||What text does this print? say(`Hi` + ` there`)||Hi there||_||The + sign joins the two text parts.
+L||u1l4||1||Numbers and math||5
+I||Numbers do not need quotes. Lumel can add, subtract, multiply, and divide them.
+H||Math operators
+P||Use + for add, - for subtract, * for multiply, and / for divide. Parentheses control the order.
+C||make price = 12
+C||make count_items = 4
+C||make total = price * count_items
+C||say(`Total: ` + text(total))
+H||More math calls
+P||round rounds to the nearest whole number. floor rounds down. abs gives the distance from zero. The % sign gives the remainder.
+C||say(text(round(2.6)))
+C||say(text(floor(7.9)))
+C||say(text(abs(-8)))
+C||say(text(10 % 3))
+H||Text to number
+P||number turns text into a number. It needs real number text. Later you will learn how to check text before you convert it.
+C||make n = number(`42`)
+C||say(text(n + 8))
+PR||Make two number variables and print their product.||Use * and text.
+PS||make a = 6
+PS||make b = 7
+PS||say(text(a * b))
+Q||choice||What is 2 + 3 * 4?||14~~20~~24||1||Multiply first, then add.
+Q||blank||Which call changes text into a number?||number||_||number(`42`) gives the number 42.
+L||u1l5||1||Ask for input||5
+I||A program can ask the user to type something. The input call waits for a line and gives back the text.
+H||Read a line
+P||Put the question inside input. trim removes extra spaces at the ends.
+C||make name = trim(input(`What is your name? `))
+C||say(`Hello, ` + name + `!`)
+H||Turn the answer into a number
+P||input always gives back text. Use number to convert it when you need math.
+C||make age = number(trim(input(`How old are you? `)))
+C||say(`Next year you will be ` + text(age + 1) + `.`)
+H||Run it in the editor
+P||Click the Lumel play button, or right-click the file and choose Lumel: Build and Run File. Type your answer in the terminal.
+PR||Ask for a favorite color and print a sentence.||Use input and +.
+PS||make color = trim(input(`Favorite color? `))
+PS||say(`I like ` + color + ` too.`)
+Q||order||Put these lines in a working order.||say(`Hi ` + name)~~make name = trim(input(`Name? `))||2,1||You need the answer before you can use it.
+Q||choice||What kind of value does input give back?||Text~~A number~~A list||1||input gives text. Use number to convert it.
+PRJ||u1||Tip Splitter||Split a bill between friends.||tip_splitter.lml
+H||What you will build
+P||This program asks for the bill, the number of people, and the tip percent. It prints the tip, the total, and what each person pays.
+STEP||Start a new file called tip_splitter.lml.
+STEP||Read three numbers with input, trim, and number.
+STEP||Do the math and print the results with say.
+K||Use round so money amounts are whole numbers.
+C||say(`Tip Splitter`)
+C||make bill = number(trim(input(`Bill amount: `)))
+C||make people = number(trim(input(`How many people? `)))
+C||make tip_percent = number(trim(input(`Tip percent: `)))
+C||make tip = round(bill * tip_percent / 100)
+C||make total = bill + tip
+C||make each = round(total / people)
+C||say(`Tip: ` + text(tip))
+C||say(`Total: ` + text(total))
+C||say(`Each person pays: ` + text(each))
+STEP||Build it. Try a bill of 80, 4 people, and a 15 percent tip.
+K||Never divide by zero. Later you can check if people is zero before the division.
+"
+}

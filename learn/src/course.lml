@@ -1,0 +1,19 @@
+# course.lml - Joins the six unit data modules and the reference data.
+
+import "course_u1"
+import "course_u2"
+import "course_u3"
+import "course_u4"
+import "course_u5"
+import "course_u6"
+import "course_u7"
+import "course_u8"
+import "course_u9"
+import "course_u10"
+import "course_u11"
+import "course_u12"
+import "reference"
+
+task course_text() {
+    return u1_data() + "\n" + u2_data() + "\n" + u3_data() + "\n" + u4_data() + "\n" + u5_data() + "\n" + u6_data() + "\n" + u7_data() + "\n" + u8_data() + "\n" + u9_data() + "\n" + u10_data() + "\n" + u11_data() + "\n" + u12_data()
+}

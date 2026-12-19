@@ -66,6 +66,12 @@ static void lm_set_args(int argc, char** argv) { lm_argc = argc; lm_argv = argv;
 
 static void lm_die(const char* msg) {
     fprintf(stderr, "%s\n", msg);
+#ifdef LM_PAUSE_ON_EXIT
+    fflush(stderr);
+    printf("\nPress Enter to close.\n");
+    fflush(stdout);
+    { int c; while ((c = getchar()) != '\n' && c != EOF) {} }
+#endif
     exit(1);
 }
 
@@ -1044,6 +1050,204 @@ static LmValue lm_bi_input(LmValue prompt) {
     if (!fgets(buf, sizeof(buf), stdin)) return lm_text("");
     { size_t n = strlen(buf); while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r')) buf[--n] = '\0'; return lm_text(buf); }
 }
+
+// ---------- encoding and web helpers ----------
+static const char* lm_b64_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+static char* lm_b64_encode_buf(const unsigned char* data, size_t len, size_t* out_len) {
+    size_t i = 0, o = 0;
+    char* out = (char*)malloc(((len + 2) / 3) * 4 + 1);
+    if (!out) lm_die("lumel ran out of memory.");
+    while (i + 2 < len) {
+        unsigned int n = ((unsigned int)data[i] << 16) | ((unsigned int)data[i + 1] << 8) | (unsigned int)data[i + 2];
+        out[o++] = lm_b64_chars[(n >> 18) & 63];
+        out[o++] = lm_b64_chars[(n >> 12) & 63];
+        out[o++] = lm_b64_chars[(n >> 6) & 63];
+        out[o++] = lm_b64_chars[n & 63];
+        i += 3;
+    }
+    if (i < len) {
+        unsigned int n = (unsigned int)data[i] << 16;
+        if (i + 1 < len) n |= (unsigned int)data[i + 1] << 8;
+        out[o++] = lm_b64_chars[(n >> 18) & 63];
+        out[o++] = lm_b64_chars[(n >> 12) & 63];
+        out[o++] = (i + 1 < len) ? lm_b64_chars[(n >> 6) & 63] : '=';
+        out[o++] = '=';
+    }
+    out[o] = '\0';
+    if (out_len) *out_len = o;
+    return out;
+}
+static int lm_b64_val(char c) {
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+static LmBuf lm_b64_decode_buf(const char* s) {
+    LmBuf b;
+    int val = 0, bits = -8;
+    lm_buf_init(&b);
+    lm_buf_adds(&b, "");
+    while (s && *s) {
+        int d = lm_b64_val(*s++);
+        if (d < 0) continue;
+        val = (val << 6) + d;
+        bits += 6;
+        if (bits >= 0) {
+            char c = (char)((val >> bits) & 0xFF);
+            lm_buf_add(&b, &c, 1);
+            bits -= 8;
+        }
+    }
+    return b;
+}
+static LmValue lm_bi_base64_encode(LmValue v) {
+    char* s = lm_to_text_buf(v);
+    size_t n = 0;
+    char* enc = lm_b64_encode_buf((const unsigned char*)s, strlen(s), &n);
+    LmValue r = lm_text(enc);
+    free(enc);
+    free(s);
+    return r;
+}
+static LmValue lm_bi_base64_decode(LmValue v) {
+    LmBuf b;
+    LmValue r;
+    if (v.kind != 4) lm_die("base64_decode needs text.");
+    b = lm_b64_decode_buf(v.s);
+    r = lm_text(b.d ? b.d : "");
+    lm_buf_free(&b);
+    return r;
+}
+static LmValue lm_bi_url_encode(LmValue v) {
+    LmBuf b;
+    const unsigned char* p;
+    char* s = lm_to_text_buf(v);
+    static const char* hex = "0123456789ABCDEF";
+    lm_buf_init(&b);
+    lm_buf_adds(&b, "");
+    p = (const unsigned char*)s;
+    while (*p) {
+        unsigned char c = *p++;
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') {
+            lm_buf_add(&b, (const char*)&c, 1);
+        } else {
+            char esc[3];
+            esc[0] = '%'; esc[1] = hex[c >> 4]; esc[2] = hex[c & 15];
+            lm_buf_add(&b, esc, 3);
+        }
+    }
+    { LmValue r = lm_text(b.d ? b.d : ""); free(s); lm_buf_free(&b); return r; }
+}
+static LmValue lm_bi_http_get(LmValue url) {
+    LmValue av, r;
+    if (url.kind != 4) lm_die("http_get needs a URL text.");
+    if (strncmp(url.s, "https://", 8) != 0 && strncmp(url.s, "http://", 7) != 0) return lm_text("");
+    av = lm_list_new();
+    lm_append(av, lm_text("-fsSL"));
+    lm_append(av, lm_text("--max-time"));
+    lm_append(av, lm_text("20"));
+    lm_append(av, url);
+    r = lm_bi_run_tool(lm_text("curl"), av, lm_text(""));
+    if (r.kind == 5 && r.list->len >= 3 && r.list->items[1].num == 0) {
+        return r.list->items[2];
+    }
+    return lm_text("");
+}
+
+// ---------- window tools (used with the Lumel window host) ----------
+static void lm_window_clean(char* s) {
+    char* p = s;
+    while (*p) {
+        if (*p == '\n' || *p == '\r') *p = ' ';
+        p++;
+    }
+}
+static LmValue lm_bi_window_show(LmValue html) {
+    char* s = lm_to_text_buf(html);
+    size_t n = 0;
+    char* enc = lm_b64_encode_buf((const unsigned char*)s, strlen(s), &n);
+    printf("PAGE %s\n", enc);
+    fflush(stdout);
+    free(enc);
+    free(s);
+    return lm_null();
+}
+static LmValue lm_bi_window_title(LmValue t) {
+    char* s = lm_to_text_buf(t);
+    lm_window_clean(s);
+    printf("TITLE %s\n", s);
+    fflush(stdout);
+    free(s);
+    return lm_null();
+}
+static LmValue lm_bi_window_audio(LmValue mime, LmValue path) {
+    char* m = lm_to_text_buf(mime);
+    char* p = lm_to_text_buf(path);
+    lm_window_clean(m);
+    lm_window_clean(p);
+    if (!m[0]) { free(m); m = lm_copy_str("audio/wav"); }
+    printf("AUDIO %s %s\n", m, p);
+    fflush(stdout);
+    free(m);
+    free(p);
+    return lm_null();
+}
+static LmValue lm_bi_window_stop_audio(void) {
+    printf("STOPAUDIO\n");
+    fflush(stdout);
+    return lm_null();
+}
+static LmValue lm_bi_window_save(LmValue name, LmValue b64) {
+    char* n = lm_to_text_buf(name);
+    char* d = lm_to_text_buf(b64);
+    char* p;
+    lm_window_clean(n);
+    lm_window_clean(d);
+    for (p = n; *p; p++) if (*p == ' ') *p = '_';
+    printf("SAVE %s %s\n", n, d);
+    fflush(stdout);
+    free(n);
+    free(d);
+    return lm_null();
+}
+static LmValue lm_bi_window_toast(LmValue msg) {
+    char* s = lm_to_text_buf(msg);
+    lm_window_clean(s);
+    printf("TOAST %s\n", s);
+    fflush(stdout);
+    free(s);
+    return lm_null();
+}
+static LmValue lm_bi_window_exit(void) {
+    printf("EXIT\n");
+    fflush(stdout);
+    exit(0);
+    return lm_null();
+}
+static LmValue lm_bi_window_next(void) {
+    LmBuf b;
+    int c;
+    LmValue r;
+    lm_buf_init(&b);
+    lm_buf_adds(&b, "");
+    while ((c = fgetc(stdin)) != EOF) {
+        if (c == '\n') break;
+        if (c != '\r') { char ch = (char)c; lm_buf_add(&b, &ch, 1); }
+    }
+    if (b.len == 0) { lm_buf_free(&b); return lm_text(""); }
+    if (strncmp(b.d, "EVT ", 4) == 0) {
+        LmBuf dec = lm_b64_decode_buf(b.d + 4);
+        r = lm_text(dec.d ? dec.d : "");
+        lm_buf_free(&dec);
+    } else {
+        r = lm_text(b.d);
+    }
+    lm_buf_free(&b);
+    return r;
+}
 static LmValue lm_bi_clock_ms(void) {
 #ifdef _WIN32
     return lm_num((double)GetTickCount64());
@@ -1067,6 +1271,14 @@ static LmValue lm_bi_sleep_ms(LmValue msv) {
     return lm_null();
 }
 static LmValue lm_bi_random(void) { return lm_num((double)rand() / (double)RAND_MAX); }
+static LmValue lm_bi_seed_random(LmValue v) { srand((unsigned int)lm_as_num(v)); return lm_null(); }
+static LmValue lm_bi_chmod_exec(LmValue p) {
+    if (p.kind != 4) lm_die("chmod_exec needs a path.");
+#ifndef _WIN32
+    chmod(p.s, 0755);
+#endif
+    return lm_bool(1);
+}
 static LmValue lm_bi_copy_file(LmValue a, LmValue b) {
     if (a.kind != 4 || b.kind != 4) lm_die("copy_file needs two paths.");
 #ifdef _WIN32

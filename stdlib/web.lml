@@ -1,0 +1,42 @@
+# stdlib/web.lml - web API helpers. Use: import "web"
+# web_get uses the curl tool on your computer. It is never called by the
+# Lumel Learn app, which stays fully offline.
+
+task web_get(url) {
+    return http_get(url)
+}
+
+task web_encode(s) {
+    return url_encode(s)
+}
+
+task web_query_part(key, value) {
+    return url_encode(key) + "=" + url_encode(value)
+}
+
+task web_strip_tags(html) {
+    make out = ""
+    make in_tag = false
+    for each c in split(html, "") {
+        if c == "<" {
+            set in_tag = true
+        } else {
+            if c == ">" {
+                set in_tag = false
+            } else {
+                if not in_tag {
+                    set out = out + c
+                }
+            }
+        }
+    }
+    set out = replace(out, "&amp;", "&")
+    set out = replace(out, "&lt;", "<")
+    set out = replace(out, "&gt;", ">")
+    set out = replace(out, "&quot;", "\"")
+    return out
+}
+
+task web_is_url(s) {
+    return starts_with(s, "http://") or starts_with(s, "https://")
+}

@@ -272,7 +272,7 @@ async function runFile() {
   output.appendLine('');
   output.appendLine('> lumel build ' + filePath);
 
-  const build = await spawnCompiler(compiler, ['build', filePath, '-o', tempExe], dir);
+  const build = await spawnCompiler(compiler, ['build', filePath, '-o', tempExe, '--wait'], dir);
   if (build.spawnError) {
     cleanupExe(tempExe);
     await handleSpawnError(build.spawnError, compiler, false);
@@ -286,6 +286,17 @@ async function runFile() {
       messageFromOutput(combined) || 'Lumel could not build this file. See the Lumel output panel.'
     );
     cleanupExe(tempExe);
+    const script = createPauseScript('Lumel build failed:\n' + (combined || 'See the Lumel output panel.'));
+    if (script) {
+      const failTerminal = vscode.window.createTerminal({
+        name: 'Lumel: ' + path.basename(filePath),
+        shellPath: process.platform === 'win32' ? 'cmd.exe' : '/bin/sh',
+        shellArgs: process.platform === 'win32' ? ['/d', '/c', script] : [script],
+        cwd: dir
+      });
+      terminalExes.set(failTerminal, script);
+      failTerminal.show(false);
+    }
     return;
   }
   publishErrors(doc, []);
@@ -321,6 +332,26 @@ async function chooseCompiler() {
   }
   const version = (test.stdout || '').trim();
   vscode.window.showInformationMessage('Lumel: Using ' + target + (version ? ' (' + version + ')' : ''));
+}
+
+function createPauseScript(lines) {
+  try {
+    const id = 'lumel-pause-' + process.pid + '-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+    if (process.platform === 'win32') {
+      const p = path.join(os.tmpdir(), id + '.cmd');
+      const body = ['@echo off', 'echo ' + String(lines).replace(/\r?\n/g, '\r\necho '), 'echo.', 'echo Press Enter to close.', 'pause >nul', ''].join('\r\n');
+      fs.writeFileSync(p, body, 'utf8');
+      return p;
+    }
+    const p = path.join(os.tmpdir(), id + '.sh');
+    const safe = String(lines).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\n');
+    const body = 'printf "' + safe + '\\n\\n"\nprintf "Press Enter to close.\\n"\nread _\n';
+    fs.writeFileSync(p, body, 'utf8');
+    try { fs.chmodSync(p, 0o755); } catch (e) {}
+    return p;
+  } catch (e) {
+    return null;
+  }
 }
 
 function cleanupExe(p) {

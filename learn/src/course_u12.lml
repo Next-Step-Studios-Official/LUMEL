@@ -1,0 +1,154 @@
+# course_u12.lml - Unit 12: Everyday tools and bigger projects.
+
+task u12_data() {
+    return "
+U||12||Everyday tools and bigger projects||Build useful tools, test them, and ship your own app.
+L||u12l1||12||Planners and checklists||4
+I||A planner turns a big job into small steps. A checklist keeps track of what is done. Both are simple lists in a program.
+H||Plan with a list
+P||Keep each task as one short line. Add a time or a day if it helps. Loop over the list to show the plan in order.
+C||make tasks = [`Read lesson`, `Practice code`, `Make a project`]
+C||say(`Plan:`)
+C||say(`1. ` + tasks[1])
+C||say(`2. ` + tasks[2])
+C||say(`3. ` + tasks[3])
+H||Check things off
+P||A checklist can keep a done list next to the task list. Find the task in the done list. If it is there, show a check mark. If not, show an open box.
+SLIDE||Break jobs into steps||A big job becomes easier when it is a list of small tasks.
+SLIDE||Add time to tasks||A short time estimate helps you start and stop with calm.
+SLIDE||Mark steps done||A done list shows progress and keeps you going.
+K||A planner is a list of tasks with a clear next step.
+PR||Make a list of two tasks and print the first one.||Use a list and index 1.
+PS||make tasks = [`Start`, `Finish`]
+PS||say(tasks[1])
+Q||choice||What is a planner in Lumel?||A list of tasks~~A music drum~~A kind of window||1||A planner stores tasks as a list.
+Q||blank||Which call adds an item to a list?||append||_||append adds an item at the end of a list.
+Q||tf||A checklist can track which tasks are done.||True~~False||1||True. A done list records finished tasks.
+L||u12l2||12||Money math with care||4
+I||Money needs care. Round to the smallest unit you use. Keep the math steps clear. Then show the amount with a label.
+H||Split a bill
+P||To split a bill, add the tip, then divide by the number of people. Use round if you work with whole currency units. Check that the number of people is not zero.
+C||make bill = 80
+C||make tip = round(bill * 15 / 100)
+C||make people = 4
+C||make each = round((bill + tip) / people)
+C||say(`Tip: ` + text(tip))
+C||say(`Each pays: ` + text(each))
+H||Guard against zero
+P||Never divide by zero. Check the value first. If it is zero, show a clear message instead of doing the math.
+C||make count_people = 0
+C||make safe = `OK`
+C||if count_people == 0 {
+C||    set safe = `Need at least one person`
+C||}
+C||say(safe)
+K||Check for zero before you divide. Round money values in one clear step.
+PR||Find a 10 percent tip on a bill of 50.||Multiply and divide by 100.
+PS||make tip = round(50 * 10 / 100)
+PS||say(text(tip))
+Q||choice||What should you check before dividing a bill?||That the number of people is not zero~~That the window is dark~~That the text is long||1||Dividing by zero stops the program with an error.
+Q||blank||Which call rounds a number to the nearest whole number?||round||_||round(2.6) returns 3.
+Q||tf||Money amounts should be rounded in one clear step.||True~~False||1||True. Clear rounding keeps the total easy to check.
+L||u12l3||12||Text tools||4
+I||Text tools help you clean and check words. You can count words, change letter case, replace parts, and find a piece of text.
+H||Clean and check
+P||The text module counts words and joins them. The replace call swaps one piece of text with another. lower and upper change letter case.
+C||import `text`
+C||import `words`
+C||make messy = `  Lumel   Learn  `
+C||say(join(words(messy), `-`))
+C||say(text(words_count(messy)) + ` words`)
+H||Find and replace
+P||Use contains to check for a piece of text. Use starts_with and ends_with to check the edges. Use replace to clean extra spaces or words.
+C||make note = `lumel is fun`
+C||say(replace(note, `fun`, `calm`))
+SLIDE||Count words||Split on spaces and skip empty parts. Now you have a clean word count.
+SLIDE||Change letters||lower and upper help compare text without caring about case.
+SLIDE||Find and replace||Check for a part, then replace it with a cleaner part.
+PR||Replace the word old with new in a short line.||Use replace.
+PS||say(replace(`old plan`, `old`, `new`))
+Q||choice||What does replace do?||Swaps a piece of text with another piece~~Counts words~~Opens a window||1||replace returns a new text with the old part swapped.
+Q||blank||Which call joins a list of words with a separator?||join||_||join(words, ` `) joins words with spaces.
+Q||tf||lower changes letters to small letters.||True~~False||1||True. lower returns the text in small letters.
+L||u12l4||12||Testing and packages||4
+I||Tests check that your code still works after a change. A package record keeps the name and version of your project in one place. Together they help you ship with confidence.
+H||Write useful tests
+P||Test the smallest important rule first. For example, test that a total adds up, that a score goes up, or that an empty input is handled. Run the tests before you share the app.
+C||import `test`
+C||test_equal(`empty list count`, count([]), 0)
+C||test_equal(`title`, `lumel`, `lumel`)
+H||Keep project details
+P||The package module builds a simple project record and a banner. Use it in your help page or print it at the start of your app.
+C||import `package`
+C||make info = package_info(`My Tool`, `1.0.0`, `Ada`)
+C||say(package_banner(info))
+SLIDE||Test small rules||One clear test for each important rule catches mistakes early.
+SLIDE||Keep one project record||Name, version, and author belong in one place.
+SLIDE||Run checks before sharing||Build, test, and run the app before you package it.
+K||Run small tests before you share a project. Keep version details in one place.
+PR||Write one test that checks 2 plus 2.||Use test_equal.
+PS||import `test`
+PS||test_equal(`two plus two`, 2 + 2, 4)
+Q||choice||What does a test do?||Checks that a rule gives the right result~~Adds color to a page~~Deletes your code||1||A test checks that code gives the result you expect.
+Q||blank||Which module gives package_info and package_banner?||package||_||Import package to build a project record and banner.
+Q||tf||You should run tests before you share an app.||True~~False||1||True. Tests catch mistakes before users see them.
+L||u12l5||12||Ship your own app||5
+I||A finished app is easy to start, works offline, and explains itself. You now have all the pieces to build and share a small desktop tool.
+H||Your shipping list
+P||Check four things. First, the app starts from one icon. Second, the window shows clear pages. Third, the data saves in the app data folder. Fourth, the help page explains the controls and privacy.
+C||import `package`
+C||make app = package_info(`Study Planner`, `1.0.0`, `You`)
+C||say(`Ready to share: ` + package_banner(app))
+H||Package with the setup wizard
+P||The setup file holds the app, the compiler, and the editor tools. The wizard shows the terms in a window. It offers a folder, shortcuts, a PATH option, and a Finish button that opens the app.
+SLIDE||Build the app||Compile the engine and bundle the audio and data files.
+SLIDE||Make one setup file||Combine the app, compiler, and editor extension for each system.
+SLIDE||Test the installed app||Install it, open the window, finish a lesson, and close it again.
+K||A finished app starts, works offline, saves data, and helps the user.
+PR||Print a banner for an app called Lumel Notes version 1.0.0.||Use package_info and package_banner.
+PS||import `package`
+PS||say(package_banner(package_info(`Lumel Notes`, `1.0.0`, `Ada`)))
+Q||choice||What should the setup wizard show before install?||The terms in a clear window~~Only terminal text~~Nothing at all||1||The wizard shows the terms and waits for the user to accept them.
+Q||blank||Which option in the setup wizard lets the user run the compiler from any terminal?||PATH||_||The PATH option adds the compiler folder to the system PATH.
+Q||tf||A finished app should explain its privacy and controls in a help page.||True~~False||1||True. A help page helps users trust and use the app.
+PRJ||u12||Study Planner||Make a short study plan with time estimates and print it.||study_planner.lml
+H||What you will build
+P||This program reads a comma separated task list or uses a sample list. It adds a short time to each task and prints the full plan with a total.
+STEP||Start a new file called study_planner.lml.
+STEP||Read tasks separated by commas, or use the sample tasks.
+STEP||Add minutes to each task and print a clean plan.
+K||Keep tasks short. Give each one a time so the plan is easy to start.
+C||task run_planner() {
+C||    say(`Study Planner`)
+C||    make names = split(trim(input(`Tasks separated by commas (press Enter for sample): `)), `,`)
+C||    if count(names) == 0 or trim(names[1]) == `` {
+C||        set names = [`Read lesson`, `Practice code`, `Make a project`]
+C||    }
+C||    make minutes = [15, 25, 30]
+C||    make tasks = []
+C||    make total = 0
+C||    make i = 1
+C||    while i <= count(names) and i <= 3 {
+C||        make t = trim(names[i])
+C||        if t != `` {
+C||            set tasks = append(tasks, t + ` (` + text(minutes[i]) + ` min)`)
+C||            set total = total + minutes[i]
+C||        }
+C||        set i = i + 1
+C||    }
+C||    say(`Your study plan:`)
+C||    make j = 1
+C||    while j <= count(tasks) {
+C||        say(text(j) + `. ` + tasks[j])
+C||        set j = j + 1
+C||    }
+C||    say(`Total time: ` + text(total) + ` minutes`)
+C||    say(`Take a short break after each task.`)
+C||}
+C||
+C||run_planner()
+C||
+STEP||Build it. Press Enter at the prompt to use the sample plan.
+K||Change the minutes list to match your own study time.
+"
+}

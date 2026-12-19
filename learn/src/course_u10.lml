@@ -1,0 +1,148 @@
+# course_u10.lml - Unit 10: Files, data, and web APIs.
+
+task u10_data() {
+    return "
+U||10||Files, data, and web APIs||Store records, read CSV tables, use files, and call web APIs with care.
+L||u10l1||10||JSON records and lists||5
+I||JSON is a common text format for lists and records. It uses braces for records, square brackets for lists, and quotes around text.
+H||Encode a record
+P||The json module turns a Lumel record or list into JSON text. Use it when you save data or send it to another program.
+C||import `json`
+C||make player = { name: `Ada`, score: 42 }
+C||say(json_encode(player))
+H||Lists of records
+P||A list of records is like a small table. Each record has the same fields. Loop over the list to show or count values.
+C||import `json`
+C||make scores = [{ name: `Ada`, score: 42 }, { name: `Jon`, score: 37 }]
+C||say(json_encode(scores))
+SLIDE||Records hold named fields||A record has keys like name and score. Each value has a name.
+SLIDE||Lists hold many items||A list keeps values in order. A list of records is a small table.
+SLIDE||JSON is text you can save||json_encode turns values into text. Save that text with write_path.
+PR||Make a record for a book with a title and a page count. Encode it as JSON.||Use json_encode.
+PS||import `json`
+PS||say(json_encode({ title: `Lumel`, pages: 60 }))
+Q||choice||What does JSON use for records?||Braces~~Angle brackets~~Round brackets||1||Records use braces {} and lists use square brackets [].
+Q||blank||Which module has json_encode?||json||_||Import json to turn values into JSON text.
+Q||tf||A list of records can hold many rows with the same fields.||True~~False||1||True. Each record has the same named fields.
+L||u10l2||10||CSV tables||5
+I||CSV means comma separated values. Each line is a row. Commas separate the cells. A spreadsheet can read CSV, and so can your Lumel programs.
+H||Read and write CSV
+P||The csv module has csv_parse_line for one line and csv_text for a list of rows. If a cell contains a comma, wrap it in quotes.
+C||import `csv`
+C||make row = csv_parse_line(`tea,4,drink`)
+C||say(row[1] + ` costs ` + row[2])
+C||make rows = []
+C||set rows = append(rows, [`tea`, `4`])
+C||say(csv_text(rows))
+H||Add up a column
+P||Cells are text. Use number to turn a cell into a number before you add it. Check that the cell looks like a number first.
+C||import `csv`
+C||make row2 = csv_parse_line(`pen,3`)
+C||say(text(number(row2[2]) * 2))
+SLIDE||Rows and cells||A CSV file is a list of rows. Each row is a list of text cells.
+SLIDE||Quotes protect commas||A cell with a comma goes inside quotes. The csv module handles the quotes for you.
+SLIDE||Turn cells into numbers||CSV cells are text. Use number before you add or compare them as numbers.
+PR||Read the line book,12,paper and print the name and amount.||Split it with csv_parse_line.
+PS||import `csv`
+PS||make r = csv_parse_line(`book,12,paper`)
+PS||say(r[1] + `: ` + r[2])
+Q||choice||What does CSV stand for?||Comma separated values~~Code saved values~~Computer sound voice||1||CSV means comma separated values.
+Q||blank||Which csv call splits one line into cells?||csv_parse_line||_||csv_parse_line returns a list of cell texts.
+Q||tf||CSV cells are numbers you can add without turning them into numbers.||True~~False||2||False. CSV cells are text. Use number first.
+L||u10l3||10||Reading and writing files||4
+I||Files keep your data after the program stops. Lumel can read text files, write text files, check if a file exists, and list a folder.
+H||File basics
+P||read_path loads a whole text file. write_path saves text and replaces the old file. file_exists tells you if the file is there. Use path_join to make paths.
+C||make report = path_join(temp_dir(), `lumel-report.txt`)
+C||write_path(report, `score=42`)
+C||say(read_path(report))
+C||say(text(file_exists(report)))
+H||List a folder
+P||list_dir gives the names in a folder. Filter the names by ending to find the files you need. For example, keep names that end with .song.
+C||make names = [`one.song`, `two.txt`, `three.song`]
+C||say(text(count(names)) + ` files listed`)
+K||Check file_exists before you read. Keep paths in one place so they are easy to change.
+PR||Write two lines to a file and read them back.||Use write_lines and read_lines.
+PS||make p = path_join(temp_dir(), `lines.txt`)
+PS||write_lines(p, [`one`, `two`])
+PS||say(join(read_lines(p), ` | `))
+Q||choice||What does write_path do?||Saves text to a file~~Deletes a folder~~Starts a server||1||write_path saves text to the file path you give.
+Q||blank||Which call tells you if a file exists?||file_exists||_||file_exists returns true or false.
+Q||tf||Path text works best when built with path_join.||True~~False||1||True. path_join uses the right separator on each system.
+L||u10l4||10||Web APIs with care||5
+I||A web API lets a program ask a server for data. The answer is often JSON text. Web APIs are useful, but they need care with privacy, errors, and the network.
+H||Get and check text
+P||The web module wraps a get request and text helpers. web_get returns the answer text or an empty text if the request fails. Check for an empty answer before you use it.
+C||import `web`
+C||say(web_encode(`lumel learn`))
+C||say(web_strip_tags(`<p>Hello</p>`))
+H||Stay safe
+P||Never put passwords or private keys in code you share. Do not send personal data to a server without a clear reason. Check the status and shape of the answer before you trust it.
+C||import `web`
+C||say(`is a URL: ` + text(web_is_url(`https://example.com`)))
+SLIDE||Ask, then check||A web API returns text. Check that the answer is not empty before you use it.
+SLIDE||Protect private data||Never put passwords in shared code. Send only the data you really need.
+SLIDE||The course app stays offline||Lumel Learn never calls the internet. Web lessons teach the idea for your own tools.
+K||Web APIs are optional tools. The Learn app itself always stays offline.
+PR||Encode the text two words for a URL.||Use web_encode.
+PS||import `web`
+PS||say(web_encode(`two words`))
+Q||choice||What does a web API often return?||JSON text~~A printer queue~~A desktop icon||1||Many web APIs return JSON text.
+Q||blank||Which web module call encodes text for a URL?||web_encode||_||web_encode turns spaces and symbols into URL-safe text.
+Q||tf||It is safe to put your password in code you share with others.||True~~False||2||False. Never put private passwords or keys in shared code.
+L||u10l5||10||Small data tools||4
+I||A small data tool reads rows, checks values, adds totals, and prints a short report. You can build one with lists, loops, and the csv module.
+H||Plan before you code
+P||First list the columns. Next list the checks you need. Then loop over the rows once and collect totals or counts. Print a clear result at the end.
+C||import `csv`
+C||task show_total() {
+C||    make data = [`tea,4`, `book,12`, `pen,3`]
+C||    make total = 0
+C||    for each line in data {
+C||        make parts = csv_parse_line(line)
+C||        set total = total + number(parts[2])
+C||    }
+C||    say(`Total: ` + text(total))
+C||}
+C||show_total()
+H||Check your work
+P||Test with one row, then three rows, then a row with zero. Check that empty lines do not break your totals.
+K||A data tool is a clear list of steps: read, check, add, report.
+PR||Read a two-column line and print the second cell doubled.||Use csv_parse_line and number.
+PS||import `csv`
+PS||make r = csv_parse_line(`cup,5`)
+PS||say(text(number(r[2]) * 2))
+Q||choice||What should a small data tool do first?||Plan its columns and checks~~Print a random number~~Open a window||1||A short plan makes the code easier to write and test.
+Q||blank||Which built-in call turns text into a number?||number||_||Use number before adding a CSV cell.
+Q||order||Put these lines in order to add a CSV amount.||say(text(total))~~import `csv`~~make r = csv_parse_line(`tea,4`)~~make total = number(r[2])||2,3,4,1||Import, parse, convert, then print the total.
+PRJ||u10||Data Tracker||Read CSV rows, add an amount column, and print a clean total.||data_tracker.lml
+H||What you will build
+P||This program reads a small table of items and amounts. It prints each item with its amount, then prints the total and the row count.
+STEP||Start a new file called data_tracker.lml.
+STEP||Import csv and build a list of rows with csv_parse_line.
+STEP||Loop from row 2 and add the amount column.
+K||Skip the header row by starting your loop at row 2.
+C||import `csv`
+C||
+C||task run_tracker() {
+C||    say(`Data Tracker`)
+C||    make rows = [csv_parse_line(`item,amount`), csv_parse_line(`tea,4`), csv_parse_line(`book,12`), csv_parse_line(`pen,3`)]
+C||    make total = 0
+C||    make i = 2
+C||    while i <= count(rows) {
+C||        make row = rows[i]
+C||        make amt = number(row[2])
+C||        set total = total + amt
+C||        say(row[1] + `: ` + text(amt))
+C||        set i = i + 1
+C||    }
+C||    say(`Total: ` + text(total))
+C||    say(`Rows: ` + text(count(rows) - 1))
+C||}
+C||
+C||run_tracker()
+C||
+STEP||Build it. The total should be 19 with three rows.
+K||Try adding one more row to the list and check the new total.
+"
+}

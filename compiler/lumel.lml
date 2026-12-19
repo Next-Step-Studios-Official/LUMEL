@@ -20,6 +20,7 @@ make g_ai = 3
 make g_okb = false
 make g_mods = []
 make g_gui = false
+make g_wait = false
 
 task tk(p) {
     if p > count(g_toks) {
@@ -76,7 +77,7 @@ task add_uniq(lst, s) {
 }
 
 task is_builtin(name) {
-    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "sha256" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" or name == "text_at" or name == "text_find" or name == "text_part" or name == "http_listen" or name == "http_accept" or name == "http_respond" or name == "http_redirect" or name == "open_url" or name == "url_decode" {
+    if name == "say" or name == "err" or name == "exit" or name == "text" or name == "sha256" or name == "number" or name == "count" or name == "append" or name == "remove" or name == "find" or name == "split" or name == "join" or name == "trim" or name == "lower" or name == "upper" or name == "read_path" or name == "write_path" or name == "file_exists" or name == "remove_file" or name == "make_dir" or name == "list_dir" or name == "path_join" or name == "file_name" or name == "dir_name" or name == "temp_dir" or name == "temp_path" or name == "args" or name == "exe_path" or name == "c_compile" or name == "env" or name == "run_tool" or name == "type" or name == "put" or name == "get" or name == "has" or name == "drop" or name == "keys" or name == "sort" or name == "abs" or name == "sqrt" or name == "power" or name == "ceil" or name == "sin" or name == "cos" or name == "tan" or name == "log" or name == "exp" or name == "starts_with" or name == "ends_with" or name == "contains" or name == "replace" or name == "reverse" or name == "slice" or name == "input" or name == "clock_ms" or name == "sleep_ms" or name == "random" or name == "copy_file" or name == "file_size" or name == "read_lines" or name == "write_lines" or name == "min" or name == "max" or name == "floor" or name == "round" or name == "index" or name == "text_at" or name == "text_find" or name == "text_part" or name == "http_listen" or name == "http_accept" or name == "http_respond" or name == "http_redirect" or name == "open_url" or name == "url_decode" or name == "url_encode" or name == "base64_encode" or name == "base64_decode" or name == "http_get" or name == "seed_random" or name == "window_show" or name == "window_title" or name == "window_audio" or name == "window_stop_audio" or name == "window_save" or name == "window_toast" or name == "window_exit" or name == "window_next" or name == "chmod_exec" {
         return true
     }
     return false
@@ -746,6 +747,9 @@ task load_source(src_path) {
 task build_file(src_path, out_path, do_build, gui) {
     set g_mods = []
     make source = load_source(src_path)
+    if g_wait {
+        set source = source + "\nsay(\"\")\nsay(\"Press Enter to close.\")\ninput(\"\")\n"
+    }
     lx_lex(source)
     make code = parse_program()
     if not do_build {
@@ -756,6 +760,9 @@ task build_file(src_path, out_path, do_build, gui) {
     make prefix = ""
     if gui {
         set prefix = "#ifdef _WIN32\n#pragma comment(linker, \"/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup\")\n#endif\n"
+    }
+    if g_wait {
+        set prefix = prefix + "#define LM_PAUSE_ON_EXIT 1\n"
     }
     write_path(cpath, prefix + rt + "\n" + code)
     make cr = c_compile(cpath, out_path)
@@ -773,17 +780,14 @@ task build_file(src_path, out_path, do_build, gui) {
 
 task mn_help() {
     say("lumel 1.3.0")
-    say("Use: lumel                        start the setup wizard")
-    say("     lumel build file.lml -o out.exe [--gui]")
+    say("Use: lumel                        show setup help")
+    say("     lumel build file.lml -o out.exe [--gui] [--wait]")
     say("     lumel check file.lml")
-    say("     lumel install [--dry-run] [--yes] [--no-path] [--no-link] [--dir path]")
     say("     lumel uninstall [--yes] [--dir path]")
     say("     lumel terms")
     say("     lumel settings")
     say("     lumel contents")
     say("     lumel verify")
-    say("     lumel unicode info U+0041")
-    say("     lumel unicode search letter")
     say("     lumel modules")
     say("     lumel version")
 }
@@ -836,6 +840,14 @@ task mn_check_root(root, home) {
 }
 
 task mn_wizard() {
+    say("Lumel 1.3.0 setup")
+    say("")
+    say("Lumel now uses a graphical setup app.")
+    say("Run the LUMEL Setup file for your system, or the combined LUMEL Learn Setup file.")
+    say("The setup shows the terms of service, lets you pick a folder and options, then installs lumel, Lumel Learn and the editor extension.")
+    say("")
+    say("You can also copy lumel.exe to a folder you like and add that folder to PATH yourself.")
+    exit(0)
     make self = exe_path()
     make home = env("USERPROFILE")
     if home == "" {
@@ -1184,9 +1196,6 @@ task mn_emb_text(kind, key) {
     if kind == "terms" {
         return join(g_terms_lines, "\n")
     }
-    if kind == "unicode" {
-        return join(g_udb, "")
-    }
     if kind == "module" {
         make idx = find(g_lib_names, key)
         return join(g_lib_lines[idx], "\n")
@@ -1198,8 +1207,6 @@ task mn_contents(verify_only) {
     make exe = exe_path()
     make exe_bytes = file_size(exe)
     make total = 0
-    make uni_bytes = 0
-    make uni_records = 0
     make bad = 0
     if not verify_only {
         say("Embedded contents of lumel.exe 1.3.0")
@@ -1220,10 +1227,6 @@ task mn_contents(verify_only) {
         make actual_hash = sha256(txt)
         make actual_bytes = count(txt)
         set total = total + actual_bytes
-        if kind == "unicode" {
-            set uni_bytes = actual_bytes
-            set uni_records = units
-        }
         if verify_only {
             if actual_hash != exp_hash or text(actual_bytes) != exp_bytes {
                 say("FAIL " + name + ": expected " + exp_bytes + " bytes and sha256 " + exp_hash)
@@ -1233,11 +1236,7 @@ task mn_contents(verify_only) {
                 say("ok   " + name + " (" + exp_bytes + " bytes, sha256 " + actual_hash + ")")
             }
         } else {
-            make ulabel = units + " lines"
-            if kind == "unicode" {
-                set ulabel = units + " records"
-            }
-            say(mn_pad(name, 27) + mn_pad(kind, 9) + mn_pad(ulabel, 16) + mn_pad(text(actual_bytes), 11) + actual_hash)
+            say(mn_pad(name, 27) + mn_pad(kind, 9) + mn_pad(units + " lines", 16) + mn_pad(text(actual_bytes), 11) + actual_hash)
         }
     }
     if verify_only {
@@ -1252,56 +1251,7 @@ task mn_contents(verify_only) {
     say("")
     say("Parts: " + text(count(g_manifest)))
     say("Total embedded text bytes: " + text(total))
-    say("Unicode database: " + text(uni_records) + " records, " + text(uni_bytes) + " bytes")
     say("Other bytes in the exe (compiled code, tables and Windows resources): " + text(exe_bytes - total))
-}
-
-task mn_unicode() {
-    if count(g_args) < 3 {
-        say("Use: lumel unicode info U+0041")
-        say("     lumel unicode search letter")
-        exit(1)
-    }
-    make sub = lower(g_args[2])
-    make lines = split(join(g_udb, ""), "\n")
-    if sub == "info" {
-        make want = upper(trim(g_args[3]))
-        if starts_with(want, "U+") {
-            set want = slice(want, 3, count(want) - 2)
-        }
-        while count(want) < 4 {
-            set want = "0" + want
-        }
-        make key = "U+" + want + ";"
-        for each ln in lines {
-            if starts_with(ln, key) {
-                say(ln)
-                say("Fields: codepoint;name;category;combining;bidi;east_asian;mirrored;decimal;digit;numeric;decomposition;uppercase;lowercase;titlecase;utf8")
-                exit(0)
-            }
-        }
-        say("No Unicode record for " + key)
-        exit(1)
-    }
-    if sub == "search" {
-        make needle = lower(g_args[3])
-        make hits = 0
-        for each ln in lines {
-            if starts_with(ln, "U+") and contains(lower(ln), needle) {
-                say(ln)
-                set hits = hits + 1
-                if hits >= 50 {
-                    say("... first 50 matches shown.")
-                    exit(0)
-                }
-            }
-        }
-        say(text(hits) + " matches.")
-        exit(0)
-    }
-    say("Use: lumel unicode info U+0041")
-    say("     lumel unicode search letter")
-    exit(1)
 }
 
 make g_args = args()
@@ -1343,10 +1293,6 @@ if g_cmd == "verify" {
     mn_contents(true)
     exit(0)
 }
-if g_cmd == "unicode" {
-    mn_unicode()
-    exit(0)
-}
 if g_cmd == "modules" {
     mn_modules()
     exit(0)
@@ -1371,6 +1317,7 @@ if g_cmd == "build" {
     set g_out_file = "a.exe"
     set g_ai = 3
     set g_gui = false
+    set g_wait = false
     while g_ai <= count(g_args) {
         if g_args[g_ai] == "-o" and g_ai + 1 <= count(g_args) {
             set g_out_file = g_args[g_ai + 1]
@@ -1378,6 +1325,9 @@ if g_cmd == "build" {
         }
         if g_args[g_ai] == "--gui" {
             set g_gui = true
+        }
+        if g_args[g_ai] == "--wait" {
+            set g_wait = true
         }
         set g_ai = g_ai + 1
     }

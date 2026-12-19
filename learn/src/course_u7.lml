@@ -1,0 +1,139 @@
+# course_u7.lml - Unit 7: Music patterns.
+
+task u7_data() {
+    return "
+U||7||Music patterns||Make beats, notes, and words with mini notation.
+L||u7l1||7||Music as code||4
+I||Music is a pattern of steps. In Lumel, you write a short line and the Music Studio turns it into sound.
+H||Tracks and steps
+P||A song has tracks. Each track has a name and a pattern. The pattern is a list of steps. Some steps make a drum sound. Some steps are rests.
+C||import `music`
+C||say(music_steps(`bd hh sd hh`))
+C||say(text(music_hits(`bd hh sd hh`)))
+H||Open the Music Studio
+P||Click Music Studio in the side list. The editor opens with a First Beat song. Press Play to loop it. Press Stop to stop it.
+K||A pattern is a short line of steps, like bd hh sd hh.
+SLIDE||A beat is a pattern||A pattern is a line of steps. bd hh sd hh has four steps.
+SLIDE||Tracks play together||Each track has a name. Drums, bass, and lead can all play at the same time.
+SLIDE||Try it in Music Studio||Open Music Studio. Press Play. Then change one step and press Play again.
+PR||Write a four-step drum pattern with bd and hh. Count its hits with music_hits.||Put spaces between steps.
+PS||import `music`
+PS||say(text(music_hits(`bd hh bd hh`)))
+Q||choice||What is a music pattern in Lumel Learn?||A short line of steps~~A long story~~A picture file||1||A pattern is a short line of steps that Music Studio plays.
+Q||blank||Which built-in call counts the sound hits in a pattern?||music_hits||_||music_hits(`bd hh sd hh`) returns 3.
+Q||tf||A rest is a step that makes no sound.||True~~False||1||True. The tilde ~ is a rest in mini notation.
+L||u7l2||7||Drums and rests||4
+I||Drums give a beat its shape. A rest leaves a quiet space. Quiet space can make a beat feel stronger.
+H||Drum names
+P||The Music Studio has built-in drum sounds: bd for kick, sd for snare, hh for closed hat, oh for open hat, cp for clap, tom, rim, shaker, and cowbell.
+C||import `music`
+C||make beat = `bd ~ sd [hh hh]`
+C||say(join(music_steps(beat), ` | `))
+C||say(text(music_hits(beat)) + ` hits`)
+H||Substeps and repeats
+P||Square brackets put more than one sound in one step. The pattern [hh hh] plays two hats inside one step. A star and a number repeats a step. hh*2 plays two hats in that step.
+K||Use ~ for a rest, brackets for substeps, and *2 for a quick repeat.
+PR||Make a pattern with one rest and one bracket group.||Try bd rest hh or [hh hh].
+PS||import `music`
+PS||say(text(music_hits(`bd ~ [hh hh]`)))
+Q||choice||Which symbol marks a rest?||~~~-~~*~~+||1||The tilde ~ is a rest.
+Q||blank||What does [hh hh] do in one step?||two hats||_||The brackets split one step into two short hits.
+Q||order||Put these lines in a working order to print a pattern with 3 hits.||say(text(music_hits(p)))~~import `music`~~make p = `bd sd hh ~`||2,3,1||Import first, make the pattern, then count its hits.
+L||u7l3||7||Notes, pitch, and frequency||5
+I||A note is a sound with a pitch. Pitch is how high or low a sound is. Small letters name notes, and a number names the octave.
+H||Note names
+P||The notes are c, c#, d, d#, e, f, f#, g, g#, a, a#, and b. Add an octave number, like a4. The note a4 is the tuning note at 440 hertz.
+C||import `music`
+C||say(text(round(music_frequency(`a4`))) + ` Hz`)
+C||say(text(round(music_frequency(`c4`))) + ` Hz`)
+H||Octaves
+P||When you go up one octave, the frequency doubles. a5 is twice a4. Use this rule to check your pitch math.
+C||say(text(round(music_frequency(`a5`))) + ` Hz`)
+SLIDE||Notes have a pitch||Each note has a letter and an octave. a4 is 440 hertz.
+SLIDE||Octaves double the wave||Go up one octave and the frequency doubles. a5 is 880 hertz.
+SLIDE||Write a melody||Try note(c4 e4 g4) in a track. Each note is one step in the melody.
+PR||Print the frequency of a4 and a5 with round.||Use music_frequency and text.
+PS||import `music`
+PS||say(text(round(music_frequency(`a4`))))
+Q||choice||Which note is 440 hertz?||a4~~c4~~a5||1||a4 is the tuning note at 440 hertz.
+Q||blank||Which music call returns the frequency of a note name?||music_frequency||_||music_frequency(`a4`) returns 440.
+Q||tf||a5 has the same frequency as a4.||True~~False||2||False. Going up one octave doubles the frequency to 880.
+L||u7l4||7||Chords and scales||5
+I||A chord is a group of notes that sound good together. A scale is a set of notes that fit together. You can build both from note numbers.
+H||Scales
+P||The music_scale call lists the notes of a scale. Use major, minor, or pentatonic. The root note tells the scale where to start.
+C||import `music`
+C||say(join(music_scale(`c`, `major`), ` `))
+C||say(join(music_scale(`a`, `minor`), ` `))
+H||Chords in a song
+P||In the Music Studio, write chord(c4 e4 g4) to play three notes at the same time. Put chords on a slow track and drums on a faster track.
+C||say(join(music_scale(`c`, `pentatonic`), ` `))
+K||A scale is a set of notes. A chord plays notes together.
+PR||Print the C major scale.||Pass c and major to music_scale.
+PS||import `music`
+PS||say(join(music_scale(`c`, `major`), ` `))
+Q||choice||What does chord(c4 e4 g4) do?||Plays three notes together~~Plays one long drum~~Draws a circle||1||A chord plays its notes at the same time.
+Q||blank||Which scale kind has five notes in music_scale?||pentatonic||_||pentatonic has five notes.
+Q||order||Put these lines in order to print a C major scale.||say(join(music_scale(`c`, `major`), ` `))~~import `music`||2,1||Import the music module, then print the scale.
+L||u7l5||7||Words over a beat||5
+I||Words can be part of a music pattern. In the Music Studio, a words track speaks each word over the beat and highlights it.
+H||Words as a track
+P||Add a line like words: make a beat and move your feet. The studio speaks one word on each short beat. The words panel lights up the current word so you can follow along.
+C||import `words`
+C||make line = `make a beat and move your feet`
+C||say(text(words_count(line)) + ` words`)
+H||Karaoke and read aloud
+P||Use the Play and Stop buttons to control the loop. The words are spoken by your computer voice. This works offline if your system has a voice.
+SLIDE||Words are a pattern||A words track gives one word to each beat. The computer speaks the words over the music.
+SLIDE||Follow the highlight||The current word is highlighted in the karaoke panel. Press Stop to end the loop.
+SLIDE||Make it yours||Change the words to a line from your own poem or story. Then press Play.
+K||A words track turns a line of text into a spoken rhythm.
+PR||Count the words in a short line with words_count.||Import words first.
+PS||import `words`
+PS||say(text(words_count(`lumel makes music`)))
+Q||choice||What does a words track do?||Speaks words over the beat~~Adds a drum sound~~Changes the window size||1||A words track speaks words in time with the pattern.
+Q||blank||Which words call counts the words in a text line?||words_count||_||words_count returns the number of words.
+Q||tf||The karaoke panel highlights the current word.||True~~False||1||True. The active word is highlighted as it is spoken.
+PRJ||u7||Music Pattern Player||Read a pattern and show its steps, hits, and note pitch.||music_pattern_player.lml
+H||What you will build
+P||This program asks for a pattern. It prints the number of steps and sound hits. For each step, it shows the drum name, a rest, or the note frequency.
+STEP||Start a new file called music_pattern_player.lml.
+STEP||Import the music module and read a pattern with input.
+STEP||Loop over the steps and print what each step does.
+K||Use math for note names. Keep drum names as text.
+C||import `music`
+C||
+C||task run_player() {
+C||    say(`Music Pattern Player`)
+C||    say(`A pattern is a line of steps.`)
+C||    make pattern = trim(input(`Pattern (press Enter for bd hh sd hh): `))
+C||    if pattern == `` {
+C||        set pattern = `bd hh sd hh`
+C||    }
+C||    make steps = music_steps(pattern)
+C||    make hits = music_hits(pattern)
+C||    say(`Step count: ` + text(count(steps)))
+C||    say(`Sound hits: ` + text(hits))
+C||    make i = 1
+C||    while i <= count(steps) {
+C||        make s = steps[i]
+C||        if music_is_rest(s) {
+C||            say(`  rest`)
+C||        } else {
+C||            if music_is_note(s) {
+C||                say(`  ` + s + ` -> ` + text(round(music_frequency(s))) + ` Hz`)
+C||            } else {
+C||                say(`  ` + s)
+C||            }
+C||        }
+C||        set i = i + 1
+C||    }
+C||    say(`Pattern ready.`)
+C||}
+C||
+C||run_player()
+C||
+STEP||Build it. Try the pattern bd hh c4 ~.
+K||Press Enter with no pattern to use the built-in bd hh sd hh beat.
+"
+}

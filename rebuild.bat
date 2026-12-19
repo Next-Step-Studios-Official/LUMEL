@@ -6,7 +6,7 @@ call "%ROOT%build_seed.bat"
 if errorlevel 1 exit /b 1
 "%TMP%\seed.exe" "%ROOT%tools\embed.lml" -o "%TMP%\embed.exe"
 if errorlevel 1 exit /b 1
-"%TMP%\embed.exe" "%ROOT%runtime\runtime_core.h" "%ROOT%stdlib" "%ROOT%TERMS_OF_SERVICE.md" "%ROOT%data\unicode_db.txt" "%ROOT%compiler\embedded.lml"
+"%TMP%\embed.exe" "%ROOT%runtime\runtime_core.h" "%ROOT%stdlib" "%ROOT%TERMS_OF_SERVICE.md" "%ROOT%compiler\embedded.lml"
 if errorlevel 1 exit /b 1
 copy /b "%ROOT%compiler\embedded.lml" + "%ROOT%compiler\lumel.lml" "%TMP%\lumel_full.lml" >nul
 if errorlevel 1 exit /b 1

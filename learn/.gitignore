@@ -1,0 +1,6 @@
+build/
+build_test/
+dist/
+*.obj
+*.res
+*.log

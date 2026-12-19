@@ -1,0 +1,107 @@
+# stdlib/words.lml - word and rhyme helpers. Use: import "words"
+
+task words_split(s) {
+    make raw = split(trim(s), " ")
+    make out = []
+    for each w in raw {
+        if trim(w) != "" {
+            set out = append(out, lower(trim(w)))
+        }
+    }
+    return out
+}
+
+task words_clean(w) {
+    make out = ""
+    for each c in split(lower(w), "") {
+        if (c >= "a" and c <= "z") {
+            set out = out + c
+        }
+    }
+    return out
+}
+
+task words_syllables(w) {
+    make s = words_clean(w)
+    make count_v = 0
+    make in_vowel = false
+    make prev = ""
+    for each c in split(s, "") {
+        make is_v = contains("aeiouy", c)
+        if is_v and not in_vowel {
+            if not (c == "y" and prev != "") {
+                set count_v = count_v + 1
+            }
+        }
+        if is_v {
+            set in_vowel = true
+        } else {
+            set in_vowel = false
+        }
+        set prev = c
+    }
+    if count_v == 0 {
+        return 1
+    }
+    return count_v
+}
+
+# A simple rhyme score from 0 to 3. It looks at the letters at the end.
+task words_rhyme_score(a, b) {
+    make x = words_clean(a)
+    make y = words_clean(b)
+    make score = 0
+    make i = 1
+    while i <= count(x) and i <= count(y) and i <= 3 {
+        if slice(x, count(x) - i + 1, 1) == slice(y, count(y) - i + 1, 1) {
+            set score = score + 1
+        } else {
+            return score
+        }
+        set i = i + 1
+    }
+    return score
+}
+
+task words_find_rhymes(word, word_list) {
+    make clean = words_clean(word)
+    make out = []
+    for each w in word_list {
+        make cw = words_clean(w)
+        if cw != clean and count(cw) > 1 {
+            if words_rhyme_score(clean, cw) >= 2 {
+                set out = append(out, w)
+            }
+        }
+    }
+    return out
+}
+
+task words_anagram(a, b) {
+    make x = split(words_clean(a), "")
+    make y = split(words_clean(b), "")
+    if count(x) != count(y) {
+        return false
+    }
+    set x = sort(x)
+    set y = sort(y)
+    return join(x, "") == join(y, "")
+}
+
+task words_acrostic(line) {
+    make out = ""
+    for each w in words_split(line) {
+        if w != "" {
+            set out = out + upper(slice(w, 1, 1))
+        }
+    }
+    return out
+}
+
+task words_count(text) {
+    return count(words_split(text))
+}
+
+task words_tail_rhyme(a, b) {
+    return words_rhyme_score(a, b) >= 2
+}

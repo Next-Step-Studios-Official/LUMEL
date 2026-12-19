@@ -1,0 +1,167 @@
+# course_u6.lml - Unit 6: Real projects.
+
+task u6_data() {
+    return "
+U||6||Real projects||Plan, build, test, and share your own programs.
+L||u6l1||6||Plan before you code||4
+I||A few minutes of planning can save an hour of fixing. Write the steps in plain words before you write code.
+H||Input, process, output
+P||Ask three questions. What goes in? What work happens? What comes out? For a tip splitter: input is the bill, the people, and the tip percent. Process is the math. Output is the total and the share.
+C||# Plan for a tip splitter
+C||# Input: bill, people, tip percent
+C||# Process: tip = round(bill * tip_percent / 100)
+C||# Output: tip, total, each share
+H||Write the steps in order
+P||List the steps as comments first. Then replace each comment with code. This keeps your place and lowers the load on your memory.
+C||# 1. Ask for the bill
+C||make bill = 100
+C||# 2. Show the bill
+C||say(text(bill))
+H||Start small
+P||Make the smallest version that works. Run it. Only then add one more feature. Small wins keep you moving.
+PR||Write three comment lines that plan a program to convert minutes to hours.||Input, process, output.
+PS||# Input: minutes
+PS||# Process: hours = minutes / 60
+PS||# Output: hours
+Q||choice||What are the three planning questions?||Input, process, output~~Open, save, close~~Task, loop, list||1||They describe what goes in, what happens, and what comes out.
+Q||order||Put the planning steps in a good order.||Write the steps in comments~~Make the smallest working version~~Add one feature at a time||1,2,3||Plan first, then build small and grow.
+L||u6l2||6||Break big jobs into tasks||5
+I||A big program is easier when you split it into small tasks. Each task should do one clear job.
+H||One task, one job
+P||A quiz needs to ask a question and check an answer. Put that work in one task that returns 1 for correct and 0 for wrong.
+C||task ask_question(question, correct_answer) {
+C||    make reply = lower(trim(input(question)))
+C||    if reply == correct_answer {
+C||        say(`Correct!`)
+C||        return 1
+C||    }
+C||    say(`The answer is ` + correct_answer + `.`)
+C||    return 0
+C||}
+H||Use the task
+P||Now the main code is short. You can add more questions without copying the checking code.
+C||make score = 0
+C||set score = score + ask_question(`What call prints text? `, `say`)
+C||set score = score + ask_question(`What ending do Lumel files use? `, `.lml`)
+C||say(`Score: ` + text(score))
+H||Name tasks by what they do
+P||ask_question and count_words tell you the job. Names like thing or do_it make code harder to follow.
+PR||Write a task half(n) that returns n / 2. Print half(10).||Use return n / 2.
+PS||task half(n) {
+PS||    return n / 2
+PS||}
+PS||say(text(half(10)))
+Q||choice||What does a good task name do?||Says what the task does~~Is as short as possible~~Uses only one letter||1||Clear names make code easy to read.
+Q||blank||Which word sends a result back from a task?||return||_||return gives the value to the caller.
+L||u6l3||6||Check and test your code||5
+I||Testing means running your program on purpose to see if it works. Test normal input and strange input.
+H||Run the checker
+P||In the editor, save the file. The Lumel checker shows mistakes near the line where they are. You can also run lumel check file.lml in a terminal.
+H||Test edge cases
+P||Edge cases are unusual inputs: empty text, zero, a very large number, or letters where a number is expected. number stops with an error on text that is not a number, so check first.
+C||import `text`
+C||make raw = trim(input(`How many? `))
+C||if raw != `` and is_digits(raw) {
+C||    say(`Double: ` + text(number(raw) * 2))
+C||} else {
+C||    say(`Please type a whole number.`)
+C||}
+H||Fix one thing at a time
+P||Read the first error first. Fix it. Run again. Errors often hide each other, so the list can get shorter fast.
+PR||Test a program with the input 0. What should it do? Write one edge case for a password program.||Think of empty input.
+PS||# Edge case: the user types nothing and presses Enter.
+Q||choice||What is an edge case?||An unusual input near the limits~~A normal input~~A kind of loop||1||Edge cases test the ends and surprises.
+Q||blank||Which built-in call stops with an error if text is not a number?||number||_||Use is_digits before number to avoid the error.
+L||u6l4||6||Friendly and accessible programs||5
+I||Good programs are easy to use. Clear words, kind error messages, and room to try again help every user.
+H||Say what you need
+P||Write prompts that tell the user what to type. Say the answer is wrong without blame, and show the right form.
+C||import `text`
+C||make age_text = trim(input(`Your age in years: `))
+C||if age_text != `` and is_digits(age_text) {
+C||    say(`Thanks. Next year you will be ` + text(number(age_text) + 1) + `.`)
+C||} else {
+C||    say(`Please type a whole number, like 12.`)
+C||}
+H||Let people pause and retry
+P||Avoid timers that rush the user. Do not flash the screen. Let the user type quit to leave a loop.
+C||make line = ``
+C||while lower(line) != `quit` {
+C||    set line = trim(input(`Type a word, or quit: `))
+C||    if line != `quit` and line != `` {
+C||        say(`You typed: ` + line)
+C||    }
+C||}
+C||say(`Goodbye.`)
+H||Design for calm focus
+P||Use short lines, one idea at a time, and strong contrast. Give clear feedback after every action. These habits help users with attention, memory, or sensory needs, and they help everyone.
+PR||Write a friendly message for a user who typed letters instead of a number.||Be kind and give an example.
+PS||say(`Please type a number, like 25.`)
+Q||choice||Which prompt is clearest?||Type a whole number from 1 to 10:~~Enter a value:~~Input:||1||It says the kind of value and the range.
+Q||blank||Which word can a loop check so the user can leave?||quit||_||The example leaves when the user types quit.
+L||u6l5||6||Share and keep learning||4
+I||You have learned the core of Lumel. Now you can build small tools, test them, and share them.
+H||Share a program
+P||Build your file with the play button or lumel build. The built program can run on its own. Send the .lml source too so people can read and change it. Add a short note that explains how to run it.
+C||# Study Timer plan
+C||# Ask for minutes, then show a friendly message.
+C||say(`Study Timer`)
+C||make minutes = number(trim(input(`Minutes: `)))
+C||say(`Plan ` + text(minutes) + ` minutes of focus.`)
+H||Keep getting better
+P||Pick one small project each week. Use the reference page when you forget a call. Read error messages slowly. Ask for help with one clear question.
+C||make ideas = [`budget tracker`, `study timer`, `word game`, `habit list`]
+C||for each idea in ideas {
+C||    say(`Next project: ` + idea)
+C||}
+H||What to learn next
+P||Learn modules, lists of records, and file storage well. Then build a program that helps you in your own day. Small useful programs teach more than big plans.
+PR||Write a list of two programs you want to build next. Print them with for each.||Use a list of text values.
+PS||make plans = [`practice typing`, `make a quiz`]
+PS||for each plan in plans {
+PS||    say(plan)
+PS||}
+Q||choice||What should you share with a program?||The source file and a short note~~Only a screenshot~~Nothing||1||Source lets people learn and change the program.
+Q||blank||Which command checks a Lumel file without building it?||check||_||lumel check file.lml checks the file.
+PRJ||u6||Final Project: Quiz Game||Build a three-question quiz that keeps score.||quiz_game.lml
+H||What you will build
+P||This final project uses input, text, numbers, if, tasks, and score keeping. The player answers three questions and sees the score at the end.
+STEP||Start quiz_game.lml.
+STEP||Greet the player and make a score variable set to 0.
+STEP||Ask three questions. Lower and trim each answer before comparing.
+STEP||Add 1 to the score for each correct answer. Show the right answer when the player misses.
+STEP||Print the final score with the player name.
+K||This project has no timer. The player can take all the time they need.
+C||say(`Lumel Quiz`)
+C||make name = trim(input(`Your name: `))
+C||make score = 0
+C||make answer = ``
+C||say(`Question 1: Which call prints text on the screen?`)
+C||set answer = lower(trim(input(`Your answer: `)))
+C||if answer == `say` {
+C||    say(`Correct!`)
+C||    set score = score + 1
+C||} else {
+C||    say(`The answer is say.`)
+C||}
+C||say(`Question 2: Which loop visits every item in a list?`)
+C||set answer = lower(trim(input(`Your answer: `)))
+C||if answer == `for each` {
+C||    say(`Correct!`)
+C||    set score = score + 1
+C||} else {
+C||    say(`The answer is for each.`)
+C||}
+C||say(`Question 3: What ending do Lumel files use?`)
+C||set answer = lower(trim(input(`Your answer: `)))
+C||if answer == `.lml` {
+C||    say(`Correct!`)
+C||    set score = score + 1
+C||} else {
+C||    say(`The answer is .lml.`)
+C||}
+C||say(`Thanks, ` + name + `. You scored ` + text(score) + ` of 3.`)
+STEP||Build and run the quiz. Then add a fourth question of your own.
+K||After you finish all lessons and projects, open the Certificate page.
+"
+}

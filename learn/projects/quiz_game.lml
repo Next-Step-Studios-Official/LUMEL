@@ -1,0 +1,29 @@
+say("Lumel Quiz")
+make name = trim(input("Your name: "))
+make score = 0
+make answer = ""
+say("Question 1: Which call prints text on the screen?")
+set answer = lower(trim(input("Your answer: ")))
+if answer == "say" {
+    say("Correct!")
+    set score = score + 1
+} else {
+    say("The answer is say.")
+}
+say("Question 2: Which loop visits every item in a list?")
+set answer = lower(trim(input("Your answer: ")))
+if answer == "for each" {
+    say("Correct!")
+    set score = score + 1
+} else {
+    say("The answer is for each.")
+}
+say("Question 3: What ending do Lumel files use?")
+set answer = lower(trim(input("Your answer: ")))
+if answer == ".lml" {
+    say("Correct!")
+    set score = score + 1
+} else {
+    say("The answer is .lml.")
+}
+say("Thanks, " + name + ". You scored " + text(score) + " of 3.")

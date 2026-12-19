@@ -1,0 +1,109 @@
+# stdlib/csv.lml - CSV table helpers. Use: import "csv"
+# Tables are lists of rows. A row is a list of text cells.
+
+task csv_cell(s) {
+    make t = text(s)
+    if contains(t, ",") or contains(t, "\"") or contains(t, "\n") {
+        return "\"" + replace(t, "\"", "\"\"") + "\""
+    }
+    return t
+}
+
+task csv_line(cells) {
+    make out = []
+    for each c in cells {
+        set out = append(out, csv_cell(c))
+    }
+    return join(out, ",")
+}
+
+task csv_text(rows) {
+    make out = []
+    for each r in rows {
+        make cells = []
+        if type(r) == "list" {
+            for each c in r {
+                set cells = append(cells, c)
+            }
+        } else {
+            set cells = append(cells, r)
+        }
+        set out = append(out, csv_line(cells))
+    }
+    return join(out, "\n")
+}
+
+# Split one CSV line. It handles quoted cells with commas inside them.
+task csv_parse_line(line) {
+    make out = []
+    make cur = ""
+    make in_q = false
+    make i = 1
+    make n = count(line)
+    while i <= n {
+        make c = slice(line, i, 1)
+        if in_q {
+            if c == "\"" {
+                if i + 1 <= n and slice(line, i + 1, 1) == "\"" {
+                    set cur = cur + "\""
+                    set i = i + 1
+                } else {
+                    set in_q = false
+                }
+            } else {
+                set cur = cur + c
+            }
+        } else {
+            if c == "\"" {
+                set in_q = true
+            } else {
+                if c == "," {
+                    set out = append(out, cur)
+                    set cur = ""
+                } else {
+                    set cur = cur + c
+                }
+            }
+        }
+        set i = i + 1
+    }
+    set out = append(out, cur)
+    return out
+}
+
+task csv_parse(text_value) {
+    make out = []
+    make lines = split(text_value, "\n")
+    for each ln in lines {
+        make clean = replace(ln, "\r", "")
+        if trim(clean) != "" {
+            set out = append(out, csv_parse_line(clean))
+        }
+    }
+    return out
+}
+
+task csv_column(rows, index) {
+    make out = []
+    for each r in rows {
+        if count(r) >= index {
+            set out = append(out, r[index])
+        }
+    }
+    return out
+}
+
+task csv_sum_column(rows, index) {
+    make total = 0
+    for each r in rows {
+        if count(r) >= index {
+            make v = trim(r[index])
+            if v != "" {
+                if contains("0123456789", slice(v, 1, 1)) {
+                    set total = total + number(v)
+                }
+            }
+        }
+    }
+    return total
+}

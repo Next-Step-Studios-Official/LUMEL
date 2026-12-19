@@ -1,4 +1,3 @@
-
 !bin/lumel.exe
 *.exe
 *.obj
@@ -6,3 +5,9 @@ build_tmp/
 compiler/embedded.lml
 rebuild.log
 target/
+learn/build/
+learn/build_test/
+learn/dist/
+*.log
+tests/tmp/
+__pycache__/

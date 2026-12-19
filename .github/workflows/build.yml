@@ -1,0 +1,280 @@
+name: Build LUMEL Learn and Lumel
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Check compiler
+        shell: pwsh
+        run: |
+          .\bin\lumel.exe version
+          .\bin\lumel.exe contents | Select-Object -First 8
+      - name: Check course content (60 lessons, 12 projects)
+        shell: pwsh
+        working-directory: learn
+        run: |
+          $env:LUMEL_BIN = (Resolve-Path ..\bin\lumel.exe).Path
+          python tools/check_content.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows host, engine, portable zip, combined setup, and compiler setup
+        shell: pwsh
+        run: |
+          $app = (Get-Location).Path
+          $nsis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $nsis)) {
+            choco install nsis -y --no-progress
+            $nsis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          }
+          & .\learn\tools\build_windows.ps1 -Root "$app\learn" -LumelRoot $app -Nsis $nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test portable zip, setup, installed app, compiler, extension, and uninstaller
+        shell: pwsh
+        run: |
+          $app = (Get-Location).Path
+          $learn = Join-Path $app 'learn'
+          $pt = Join-Path $app 'build\portable-test'
+          if (Test-Path $pt) { Remove-Item -Recurse -Force $pt }
+          Expand-Archive -Path (Join-Path $app 'dist\LumelLearn-1.0.0-windows-x64-portable.zip') -DestinationPath $pt -Force
+          if (-not (Test-Path "$pt\LumelLearn.exe")) { throw 'portable host missing' }
+          if (-not (Test-Path "$pt\LumelLearnEngine.exe")) { throw 'portable engine missing' }
+          if ((Get-ChildItem "$pt\audio\*.wav").Count -ne 60) { throw 'portable audio count wrong' }
+          & "$pt\bin\lumel.exe" version
+          if ($LASTEXITCODE -ne 0) { throw 'portable compiler failed' }
+          $mb = ((Get-ChildItem $pt -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB
+          Write-Host ("portable content size MB: " + [math]::Round($mb, 1))
+          if ($mb -lt 100) { throw 'portable content is under 100 MB' }
+          python "$learn\tools\smoke_engine.py" --engine "$pt\LumelLearnEngine.exe" --assets-dir $pt --data-dir "$app\build\smoke-data"
+          if ($LASTEXITCODE -ne 0) { throw 'portable engine smoke failed' }
+
+          $setup = Join-Path $app 'dist\LumelLearn-1.0.0-windows-x64-Setup.exe'
+          Start-Process -FilePath $setup -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\LumelLearn'
+          $exe = Join-Path $dir 'LumelLearn.exe'
+          if (-not (Test-Path $exe)) { throw 'combined setup did not install the host' }
+          if (-not (Test-Path (Join-Path $dir 'LumelLearnEngine.exe'))) { throw 'combined setup did not install the engine' }
+          if ((Get-ChildItem (Join-Path $dir 'audio\*.wav')).Count -ne 60) { throw 'installed audio count wrong' }
+          $smb = ((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB
+          Write-Host ("installed size MB: " + [math]::Round($smb, 1))
+          if ($smb -lt 100) { throw 'installed app is under 100 MB' }
+          $lnk = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Lumel Learn\LUMEL Learn.lnk'
+          if (-not (Test-Path $lnk)) { throw 'Start menu shortcut missing' }
+          $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'LUMEL Learn.lnk'
+          if (-not (Test-Path $desk)) { throw 'desktop shortcut missing' }
+          if (-not (Test-Path (Join-Path $dir 'bin\lumel.exe'))) { throw 'compiler missing from combined setup' }
+          & (Join-Path $dir 'bin\lumel.exe') version
+          if ($LASTEXITCODE -ne 0) { throw 'installed compiler failed' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath -notlike "*$dir\bin*") { throw 'PATH entry missing after setup' }
+          if (-not (Test-Path (Join-Path $dir 'editors\lumel-1.3.0.vsix'))) { throw 'VSIX missing from combined setup' }
+          if (-not (Test-Path (Join-Path $dir 'docs\TERMS_OF_SERVICE.md'))) { throw 'terms missing from install' }
+          python "$learn\tools\smoke_engine.py" --engine (Join-Path $dir 'LumelLearnEngine.exe') --assets-dir $dir --data-dir "$app\build\smoke-data2"
+          if ($LASTEXITCODE -ne 0) { throw 'installed engine smoke failed' }
+
+          Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 40 -and (Test-Path $exe); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $exe) { throw 'Learn uninstaller did not remove the app' }
+          $userPath2 = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath2 -like "*$dir\bin*") { throw 'Learn uninstaller did not remove PATH entry' }
+
+          $csetup = Join-Path $app 'dist\lumel-1.3.0-windows-x64-Setup.exe'
+          if (-not (Test-Path $csetup)) { throw 'compiler setup missing' }
+          Start-Process -FilePath $csetup -ArgumentList '/S' -Wait
+          $cdir = Join-Path $env:LOCALAPPDATA 'Programs\Lumel'
+          $cexe = Join-Path $cdir 'bin\lumel.exe'
+          if (-not (Test-Path $cexe)) { throw 'compiler setup did not install lumel.exe' }
+          & $cexe version
+          if ($LASTEXITCODE -ne 0) { throw 'compiler setup binary failed' }
+          if (-not (Test-Path (Join-Path $cdir 'editors\lumel-1.3.0.vsix'))) { throw 'compiler setup VSIX missing' }
+          $userPath3 = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if ($userPath3 -notlike "*$cdir\bin*") { throw 'compiler PATH entry missing' }
+          Start-Process -FilePath (Join-Path $cdir 'uninstall.exe') -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 40 -and (Test-Path $cexe); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path $cexe) { throw 'compiler uninstaller did not remove lumel.exe' }
+          Write-Host 'Windows checks passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools and web view libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev desktop-file-utils squashfs-tools pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xvfb
+      - name: Build Lumel compiler
+        run: |
+          sh tools/build_unix.sh
+          ./bin/lumel version
+          ./bin/lumel contents | head -5
+      - name: Check course content (60 lessons, 12 projects)
+        run: LUMEL_BIN="$PWD/bin/lumel" python3 learn/tools/check_content.py
+      - name: Build app, host, and Linux packages
+        run: |
+          cd learn
+          LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/bin/lumel" sh tools/build_linux.sh
+      - name: Test tar.gz, host window start, AppImage setup wizard, deb, and engine
+        run: |
+          set -eu
+          cd learn
+          ls -lh dist
+          rm -rf build/ci && mkdir -p build/ci/tar
+          tar -C build/ci/tar -xzf dist/LumelLearn-1.0.0-linux-x64.tar.gz
+          P="$PWD/build/ci/tar/LumelLearn-Linux-x64"
+          test -x "$P/LumelLearn" && test -x "$P/LumelLearnEngine" && test -x "$P/bin/lumel"
+          test "$(ls "$P/audio"/*.wav | wc -l)" = "60"
+          "$P/bin/lumel" version
+          SIZE=$(du -sm "$P" | cut -f1)
+          echo "tar.gz content size MB: $SIZE"
+          test "$SIZE" -ge 100
+          python3 tools/smoke_engine.py --engine "$P/LumelLearnEngine" --assets-dir "$P" --data-dir "$PWD/build/ci/data"
+
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          timeout 15 xvfb-run -a "$P/LumelLearn" > build/ci/host.log 2>&1 &
+          HP=$!
+          sleep 6
+          if ! kill -0 $HP 2>/dev/null; then echo 'host exited early'; cat build/ci/host.log; exit 1; fi
+          pkill -f "$P/LumelLearn" || true
+          pkill -f "$P/LumelLearnEngine" || true
+          wait $HP || true
+          echo 'portable host started under Xvfb'
+
+          chmod +x dist/LumelLearn-1.0.0-linux-x64.AppImage
+          (cd build/ci && "$OLDPWD/dist/LumelLearn-1.0.0-linux-x64.AppImage" --appimage-extract >/dev/null)
+          SQ="$PWD/build/ci/squashfs-root"
+          test -x "$SQ/AppRun" && test -x "$SQ/usr/bin/LumelLearn" && test -x "$SQ/usr/bin/LumelLearnEngine"
+          test "$(ls "$SQ/usr/share/lumel-setup/app/audio"/*.wav | wc -l)" = "60"
+          python3 tools/test_setup.py --engine "$SQ/usr/bin/LumelLearnEngine" --payload "$SQ/usr/share/lumel-setup" --install-dir "$PWD/build/ci/setup-install" --platform linux
+
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          timeout 20 xvfb-run -a dist/LumelLearn-1.0.0-linux-x64.AppImage > build/ci/appimage.log 2>&1 &
+          AP=$!
+          sleep 8
+          if ! kill -0 $AP 2>/dev/null; then echo 'AppImage setup exited early'; cat build/ci/appimage.log; exit 1; fi
+          pkill -f 'LumelLearn --setup' || true
+          pkill -f 'LumelLearnEngine --setup' || true
+          wait $AP || true
+          echo 'AppImage setup window started under Xvfb'
+
+          sudo dpkg -i dist/lumel-learn_1.0.0_amd64.deb
+          test -f /usr/share/applications/lumel-learn.desktop
+          test -x /usr/bin/lumel-learn && test -x /usr/bin/lumel
+          /usr/bin/lumel version
+          test "$(ls /usr/lib/lumel-learn/audio/*.wav | wc -l)" = "60"
+          python3 tools/smoke_engine.py --engine /usr/lib/lumel-learn/LumelLearnEngine --assets-dir /usr/lib/lumel-learn --data-dir "$PWD/build/ci/data2"
+          sudo dpkg -r lumel-learn
+          echo 'Linux checks passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Lumel compiler
+        run: |
+          sh tools/build_unix.sh
+          ./bin/lumel version
+      - name: Check course content (60 lessons, 12 projects)
+        run: LUMEL_BIN="$PWD/bin/lumel" python3 learn/tools/check_content.py
+      - name: Build macOS app and combined setup DMG (arm64)
+        run: |
+          cd learn
+          LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/bin/lumel" ARCH_LABEL=arm64 sh tools/build_macos.sh
+      - name: Test portable app, setup wizard payload, DMG, and host start (arm64)
+        run: |
+          set -eu
+          cd learn
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
+          rm -rf build/ci && mkdir -p build/ci/zip build/ci/dmg
+          ditto -x -k dist/LumelLearn-1.0.0-macOS-arm64.zip build/ci/zip
+          A="$PWD/build/ci/zip/LUMEL Learn.app"
+          test -x "$A/Contents/MacOS/LumelLearn" && test -x "$A/Contents/MacOS/LumelLearnEngine"
+          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l)" = "60"
+          SIZE=$(du -sm "$A" | cut -f1)
+          echo "app size MB: $SIZE"
+          test "$SIZE" -ge 100
+          python3 tools/smoke_engine.py --engine "$A/Contents/MacOS/LumelLearnEngine" --assets-dir "$A/Contents/MacOS" --data-dir "$PWD/build/ci/data"
+          "$A/Contents/MacOS/LumelLearn" > build/ci/host.log 2>&1 &
+          HP=$!
+          sleep 6
+          if ! kill -0 $HP 2>/dev/null; then echo 'mac host exited early'; cat build/ci/host.log; exit 1; fi
+          pkill -f 'LumelLearnEngine' || true
+          kill $HP 2>/dev/null || true
+          wait $HP 2>/dev/null || true
+          echo 'portable host started on macOS'
+          hdiutil attach dist/LumelLearn-1.0.0-macOS-arm64.dmg -nobrowse -mountpoint "$PWD/build/ci/dmg"
+          S="$PWD/build/ci/dmg/LUMEL Learn Setup.app"
+          test -x "$S/Contents/MacOS/LUMEL Learn Setup"
+          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l)" = "60"
+          python3 tools/test_setup.py --engine "$S/Contents/MacOS/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
+          hdiutil detach "$PWD/build/ci/dmg"
+          echo 'macOS arm64 checks passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: dist/*
+
+  macos-x64:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Lumel compiler
+        run: |
+          sh tools/build_unix.sh
+          ./bin/lumel version
+      - name: Check course content (60 lessons, 12 projects)
+        run: LUMEL_BIN="$PWD/bin/lumel" python3 learn/tools/check_content.py
+      - name: Build macOS app and combined setup DMG (x64)
+        run: |
+          cd learn
+          LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/bin/lumel" ARCH_LABEL=x64 sh tools/build_macos.sh
+      - name: Test portable app, setup wizard payload, DMG, and host start (x64)
+        run: |
+          set -eu
+          cd learn
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
+          rm -rf build/ci && mkdir -p build/ci/zip build/ci/dmg
+          ditto -x -k dist/LumelLearn-1.0.0-macOS-x64.zip build/ci/zip
+          A="$PWD/build/ci/zip/LUMEL Learn.app"
+          test -x "$A/Contents/MacOS/LumelLearn" && test -x "$A/Contents/MacOS/LumelLearnEngine"
+          test "$(ls "$A/Contents/MacOS/audio"/*.wav | wc -l)" = "60"
+          SIZE=$(du -sm "$A" | cut -f1)
+          echo "app size MB: $SIZE"
+          test "$SIZE" -ge 100
+          python3 tools/smoke_engine.py --engine "$A/Contents/MacOS/LumelLearnEngine" --assets-dir "$A/Contents/MacOS" --data-dir "$PWD/build/ci/data"
+          "$A/Contents/MacOS/LumelLearn" > build/ci/host.log 2>&1 &
+          HP=$!
+          sleep 6
+          if ! kill -0 $HP 2>/dev/null; then echo 'mac host exited early'; cat build/ci/host.log; exit 1; fi
+          pkill -f 'LumelLearnEngine' || true
+          kill $HP 2>/dev/null || true
+          wait $HP 2>/dev/null || true
+          echo 'portable host started on macOS'
+          hdiutil attach dist/LumelLearn-1.0.0-macOS-x64.dmg -nobrowse -mountpoint "$PWD/build/ci/dmg"
+          S="$PWD/build/ci/dmg/LUMEL Learn Setup.app"
+          test -x "$S/Contents/MacOS/LUMEL Learn Setup"
+          test "$(ls "$S/Contents/Resources/payload/app/audio"/*.wav | wc -l)" = "60"
+          python3 tools/test_setup.py --engine "$S/Contents/MacOS/LumelLearnEngine" --payload "$S/Contents/Resources/payload" --install-dir "$PWD/build/ci/setup-install" --platform macos
+          hdiutil detach "$PWD/build/ci/dmg"
+          echo 'macOS x64 checks passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-x64
+          path: dist/*

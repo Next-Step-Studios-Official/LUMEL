@@ -1,0 +1,39 @@
+task run_notes() {
+    say("Desktop Notes App")
+    make store = path_join(temp_dir(), "lumel_notes_app.txt")
+    if file_exists(store) {
+        remove_file(store)
+    }
+    make notes = []
+    make running = true
+    say("Type add, list, or quit.")
+    while running {
+        make cmd = lower(trim(input("> ")))
+        if cmd == "add" {
+            make note = trim(input("Note: "))
+            if note != "" {
+                set notes = append(notes, note)
+                write_lines(store, notes)
+                say("Saved note.")
+            }
+        } else {
+            if cmd == "list" {
+                say("Notes: " + text(count(notes)))
+                make i = 1
+                while i <= count(notes) {
+                    say(text(i) + ". " + notes[i])
+                    set i = i + 1
+                }
+            } else {
+                if cmd == "quit" or cmd == "" {
+                    set running = false
+                } else {
+                    say("Unknown command. Use add, list, or quit.")
+                }
+            }
+        }
+    }
+    say("Goodbye. Your notes are in " + store)
+}
+
+run_notes()

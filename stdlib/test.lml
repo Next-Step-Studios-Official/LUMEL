@@ -1,0 +1,37 @@
+# stdlib/test.lml - small test helpers. Use: import "test"
+
+task test_equal(name, got, want) {
+    if got == want {
+        say("ok   " + name)
+        return true
+    }
+    err("FAIL " + name + ": got " + text(got) + ", wanted " + text(want))
+    return false
+}
+
+task test_true(name, value) {
+    return test_equal(name, value, true)
+}
+
+task test_false(name, value) {
+    return test_equal(name, value, false)
+}
+
+task test_close(name, got, want, tolerance) {
+    make d = abs(got - want)
+    if d <= tolerance {
+        say("ok   " + name)
+        return true
+    }
+    err("FAIL " + name + ": got " + text(got) + ", wanted " + text(want))
+    return false
+}
+
+task test_contains(name, text_value, part) {
+    if contains(text_value, part) {
+        say("ok   " + name)
+        return true
+    }
+    err("FAIL " + name + ": text does not contain " + part)
+    return false
+}

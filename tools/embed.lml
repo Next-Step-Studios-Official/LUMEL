@@ -1,29 +1,25 @@
-# tools/embed.lml - build tool. It turns the runtime, standard library,
-# terms of service and Unicode database into .lml data that is compiled
-# into lumel.exe. It also writes g_manifest with sizes, record counts and
-# SHA-256 hashes for `lumel contents` and `lumel verify`.
-# Use: embed runtime_core.h stdlib_dir terms.md unicode_db.txt output.lml
+# tools/embed.lml - build tool. It turns the runtime, standard library and
+# terms of service into .lml data that is compiled into lumel.exe. It also
+# writes g_manifest with sizes, line counts and SHA-256 hashes for
+# `lumel contents` and `lumel verify`.
+# Use: embed runtime_core.h stdlib_dir terms.md output.lml
 
 make e_args = args()
-if count(e_args) < 5 {
-    err("use: embed runtime_core.h stdlib_dir terms.md unicode_db.txt output.lml")
+if count(e_args) < 4 {
+    err("use: embed runtime_core.h stdlib_dir terms.md output.lml")
     exit(1)
 }
 make e_rt = e_args[1]
 make e_lib_dir = e_args[2]
 make e_terms = e_args[3]
-make e_data = e_args[4]
-make e_out_path = e_args[5]
-make e_mods = ["math", "list", "text", "record", "file", "time", "random", "json", "stats", "sorting", "set", "matrix", "datetime", "geometry", "paths"]
+make e_out_path = e_args[4]
+make e_mods = ["math", "list", "text", "record", "file", "time", "random", "json", "stats", "sorting", "set", "matrix", "datetime", "geometry", "paths", "music", "words", "csv", "web", "test", "package"]
 make e_out = []
 make e_mp = ""
 make e_first = true
 make e_mfirst = true
 make e_mans = []
-make e_chunk = ""
-make e_chunk_count = 0
 make e_mlines = []
-make e_ln = ""
 
 task esc(s) {
     make a = replace(s, "\\", "\\\\")
@@ -35,14 +31,6 @@ task esc(s) {
 
 task q(s) {
     return "\"" + esc(s) + "\""
-}
-
-# Keep real newlines inside large data strings so the compiler can read them fast.
-task q_raw(s) {
-    make a = replace(s, "\\", "\\\\")
-    set a = replace(a, "\"", "\\\"")
-    set a = replace(a, "\t", "\\t")
-    return "\"" + a + "\""
 }
 
 task read_clean(path) {
@@ -142,37 +130,6 @@ make e_terms_lines = read_clean(e_terms)
 add_lines_list("g_terms_lines", e_terms_lines)
 set e_mans = append(e_mans, q(man_record("terms", "terms", "TERMS_OF_SERVICE.md", line_count(e_terms_lines), join(e_terms_lines, "\n"))))
 
-# Unicode database. It is stored in chunks so that each C string stays small.
-make e_udb_lines = read_clean(e_data)
-make e_udb_records = 0
-for each ln in e_udb_lines {
-    if starts_with(ln, "U+") {
-        set e_udb_records = e_udb_records + 1
-    }
-}
-set e_out = append(e_out, "make g_udb = [")
-set e_first = true
-make e_ui = 1
-make e_un = count(e_udb_lines)
-while e_ui <= e_un {
-    set e_ln = e_udb_lines[e_ui]
-    if not (e_ui == e_un and e_ln == "") {
-        set e_chunk = e_chunk + e_ln + "\n"
-        set e_chunk_count = e_chunk_count + 1
-        if e_chunk_count == 40 {
-            add_item(q_raw(e_chunk))
-            set e_chunk = ""
-            set e_chunk_count = 0
-        }
-    }
-    set e_ui = e_ui + 1
-}
-if e_chunk_count > 0 {
-    add_item(q_raw(e_chunk))
-}
-set e_out = append(e_out, "]")
-set e_mans = append(e_mans, q(man_record("unicode", "unicode", "data/unicode_db.txt", e_udb_records, join(e_udb_lines, "\n"))))
-
 # Manifest used by `lumel contents` and `lumel verify`.
 set e_out = append(e_out, "make g_manifest = [")
 set e_mfirst = true
@@ -182,5 +139,5 @@ for each ml in e_mans {
 set e_out = append(e_out, "]")
 
 write_path(e_out_path, join(e_out, "\n") + "\n")
-say("embedded the runtime, " + text(count(e_mods)) + " modules, terms, Unicode data and manifest")
+say("embedded the runtime, " + text(count(e_mods)) + " modules, terms and manifest")
 exit(0)

@@ -1,0 +1,141 @@
+# course_u8.lml - Unit 8: Words, lyrics, and voices.
+
+task u8_data() {
+    return "
+U||8||Words, lyrics, and voices||Use words, rhymes, and computer voices to make songs and stories.
+L||u8l1||8||Words as patterns||4
+I||A line of words can be a pattern. When you put words on a beat, the rhythm helps each word stand out.
+H||Count words and beats
+P||A good rap line often has one strong word on each beat. Start with a short line. Count its words. Then say it out loud while you clap.
+C||import `words`
+C||make line = `take a step and make it clear`
+C||say(text(words_count(line)) + ` words`)
+C||say(join(words_split(line), ` / `))
+H||Words with feeling
+P||Words carry feeling. Short words can feel quick and strong. Long words can feel calm and full. Mix them to change the mood.
+K||Words are steps too. Count them, speak them, and keep a steady beat.
+PR||Write a line with four words and print each word on its own line.||Use words_split and a loop inside a task.
+PS||import `words`
+PS||task show() {
+PS||    for each w in words_split(`learn one new thing`) {
+PS||        say(w)
+PS||    }
+PS||}
+PS||show()
+Q||choice||What is a good first step for a rap line?||Write a short line and count its words~~Write a long essay~~Draw a picture||1||A short line with a steady word count is easy to put on a beat.
+Q||blank||Which call gives you a list of words?||words_split||_||words_split returns a list of words from a line.
+Q||tf||Long words can change the mood of a line.||True~~False||1||True. Word length changes the feel of a line.
+L||u8l2||8||Lyrics and karaoke||4
+I||Karaoke shows the word being sung or spoken. In the Music Studio, the karaoke panel highlights one word at a time.
+H||A karaoke player
+P||A karaoke player needs a list of words and a timer. At each beat, it prints or highlights the next word. The other words stay in place so you can read the whole line.
+C||import `words`
+C||make line = `keep the beat and take a seat`
+C||make ws = words_split(line)
+C||say(text(count(ws)) + ` words ready for karaoke`)
+H||Timing tips
+P||Choose a slow tempo when you start. A tempo near 90 beats per minute is easy to follow. Speak each word clearly. Pause between lines.
+K||Karaoke and spoken words help you hear the rhythm of a sentence.
+PR||Print a line with the first word in square brackets.||Put brackets around the first word.
+PS||import `words`
+PS||make ws = words_split(`move your feet`)
+PS||say(`[` + ws[1] + `] ` + ws[2] + ` ` + ws[3])
+Q||choice||What does a karaoke highlight show?||The current word~~The song file name~~The window color||1||The highlight shows the word being spoken now.
+Q||blank||Which words call turns a line into a list of words?||words_split||_||Use words_split to get a list of words.
+Q||order||Put these lines in order to print the first word in brackets.||say(`[` + ws[1] + `]`)~~import `words`~~make ws = words_split(`hello lumel world`)||2,3,1||Import first, split the line, then print the highlighted word.
+L||u8l3||8||Computer voices||4
+I||Your computer has voices that can read text out loud. The Read aloud button uses them. The Music Studio uses a computer voice to speak words over a beat.
+H||Voice quality and speed
+P||A voice reads best when the text is clear. Use short sentences. Avoid symbols in spoken lines. If the voice sounds too fast, use a slower tempo or add a pause.
+C||import `words`
+C||say(`Words: ` + text(words_count(`slow down and read it clear`)))
+C||say(`First letter: ` + words_acrostic(`slow down and read it clear`))
+H||Using your own words
+P||You can type any words into a words track. The Music Studio does not need the internet. It uses the voices that are already on this computer.
+K||Computer voices read the words on the page and the words in a song.
+PR||Make an acrostic code from your name.||Use words_acrostic on a short line of words.
+PS||import `words`
+PS||say(words_acrostic(`make every line easy`))
+Q||choice||What does the Read aloud button use?||A speech voice already on this computer~~A video website~~A printer||1||Read aloud uses the computer voice offline.
+Q||blank||Which words call takes the first letter of each word?||words_acrostic||_||words_acrostic builds a word from the first letters.
+Q||tf||The Music Studio needs an internet connection to speak words.||True~~False||2||False. It uses voices on this computer.
+L||u8l4||8||Poems and stories from lists||4
+I||A poem or story can grow from a small list of words. Word Lab uses lists of nouns, action words, describing words, places, and rhymes. It joins them with templates to make a first draft.
+H||Templates and choices
+P||A template is a sentence with open spots. For example: In the ____, a ____ ____ waits. Fill each spot from a word list. Then read it aloud and change the parts you do not like.
+C||import `words`
+C||make word = `night`
+C||say(text(words_syllables(word)) + ` syllable in ` + word)
+C||say(text(words_rhyme_score(`night`, `light`)) + ` rhyme score`)
+H||Rhymes
+P||Two words rhyme when their endings sound alike. Words that end with the same sounds, like night and light, make a line feel complete.
+SLIDE||Start with a list||Word Lab picks nouns, action words, places, and feelings from offline lists.
+SLIDE||Fill a template||A template has open spots. Each spot gets one word from a list.
+SLIDE||Edit the draft||A generated poem is a first draft. Change words until it sounds like you.
+K||A generator gives a first draft. You make it yours.
+PR||Find the rhyme score of day and way.||Use words_rhyme_score.
+PS||import `words`
+PS||say(text(words_rhyme_score(`day`, `way`)))
+Q||choice||What is a template in Word Lab?||A sentence with open spots for words~~A saved password~~A music drum||1||A template has open spots filled from word lists.
+Q||blank||Which words call returns a score for two rhyming words?||words_rhyme_score||_||words_rhyme_score gives a score from 0 to 3.
+Q||tf||A generated poem is a final draft that you should never change.||True~~False||2||False. It is a first draft that you can edit.
+L||u8l5||8||Building a rap performance||5
+I||A performance joins words, a beat, and a clear voice. You can build a small rap in the Music Studio in a few minutes.
+H||Make a rap from a line
+P||Open Word Lab and choose Rap. Pick a topic and a mood. Press Make words. Edit the result. Then press Send to Music Studio.
+H||Add a beat
+P||In the Music Studio, set a tempo that fits your words. Add drums and a bass line. Press Play. The words are spoken over the beat and highlighted one word at a time.
+C||import `words`
+C||say(`Rap line words: ` + text(words_count(`keep the calm flow and let it grow`)))
+SLIDE||Pick a topic||Choose one small topic. A clear topic makes the rap feel strong.
+SLIDE||Set the tempo||Start near 92 BPM. Slow enough for clear words and fast enough for energy.
+SLIDE||Practice and edit||Press Play several times. Change a word if it is hard to say on the beat.
+K||A rap performance needs clear words, a steady beat, and a little practice.
+PR||Write one rap line about learning. Count its words.||Use words_count.
+PS||import `words`
+PS||say(text(words_count(`learn a lot and take your shot`)))
+Q||choice||Which page helps you make a rap draft from word lists?||Word Lab~~Certificate~~Glossary||1||Word Lab makes poems, raps, stories, and rhyme lists offline.
+Q||blank||Which button sends Word Lab words to the Music Studio?||Send to Music Studio||_||The Send to Music Studio button moves your words into a song.
+Q||tf||You should read and edit a generated rap before you perform it.||True~~False||1||True. Editing helps the words fit your voice.
+PRJ||u8||Lyrics Karaoke Player||Show a lyric line one highlighted word at a time.||lyrics_karaoke_player.lml
+H||What you will build
+P||This program reads a lyric line. Then it prints the whole line again and again. Each time, one more word is in square brackets, so you can follow the rhythm like karaoke.
+STEP||Start a new file called lyrics_karaoke_player.lml.
+STEP||Import the words module and read a lyric line.
+STEP||Use a loop to print the line with one highlighted word each time.
+K||Nested loops let you move the highlight from word to word.
+C||import `words`
+C||
+C||task run_karaoke() {
+C||    say(`Lyrics Karaoke Player`)
+C||    make raw = trim(input(`Lyrics (words separated by spaces): `))
+C||    if raw == `` {
+C||        set raw = `make a beat and move your feet`
+C||    }
+C||    make w = words_split(raw)
+C||    make bpm = 100
+C||    say(`Tempo: ` + text(bpm) + ` BPM`)
+C||    make i = 1
+C||    while i <= count(w) {
+C||        make line = ``
+C||        make j = 1
+C||        while j <= count(w) {
+C||            if j == i {
+C||                set line = line + `[` + w[j] + `] `
+C||            } else {
+C||                set line = line + w[j] + ` `
+C||            }
+C||            set j = j + 1
+C||        }
+C||        say(line)
+C||        set i = i + 1
+C||    }
+C||    say(`Karaoke finished.`)
+C||}
+C||
+C||run_karaoke()
+C||
+STEP||Build it. Try the line hello lumel world.
+K||The display shows the current word in brackets. In the Music Studio, the panel highlights the word instead.
+"
+}

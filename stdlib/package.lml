@@ -1,0 +1,46 @@
+# stdlib/package.lml - project and version helpers. Use: import "package"
+
+task package_info(name, version, author) {
+    return { name: name, version: version, author: author, language: "Lumel 1.3" }
+}
+
+task package_banner(info) {
+    return info.name + " " + info.version + " by " + info.author
+}
+
+task version_parts(v) {
+    make raw = split(v, ".")
+    make out = []
+    for each p in raw {
+        set out = append(out, number(p))
+    }
+    return out
+}
+
+task version_compare(a, b) {
+    make x = version_parts(a)
+    make y = version_parts(b)
+    make i = 1
+    while i <= 3 {
+        make xv = 0
+        make yv = 0
+        if count(x) >= i {
+            set xv = x[i]
+        }
+        if count(y) >= i {
+            set yv = y[i]
+        }
+        if xv > yv {
+            return 1
+        }
+        if xv < yv {
+            return -1
+        }
+        set i = i + 1
+    }
+    return 0
+}
+
+task package_changelog_line(version, note) {
+    return "- " + version + ": " + note
+}

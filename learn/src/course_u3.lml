@@ -1,0 +1,187 @@
+# course_u3.lml - Unit 3: Choices and loops.
+
+task u3_data() {
+    return "
+U||3||Choices and loops||Make programs decide and repeat.
+L||u3l1||3||True, false, and comparisons||5
+I||A program can compare values. A comparison gives back true or false. Programmers call these values bools.
+H||Compare numbers and text
+P||Use == for equals, != for not equals, < for less than, and > for greater than. Use <= and >= for or equal.
+C||say(text(5 == 5))
+C||say(text(3 < 2))
+C||say(text(`lumel` == `lumel`))
+C||say(text(4 >= 9))
+H||Store the answer
+P||A comparison is a value. You can keep it in a variable.
+C||make age = 18
+C||make can_vote = age >= 18
+C||say(text(can_vote))
+H||Use clear comparisons
+P||Write the question the way you would say it out loud. if score >= 10 is easier to read than if not score < 10.
+PR||Compare two numbers and print the result.||Use == and text.
+PS||say(text(7 == 7))
+Q||choice||What does 3 != 3 give back?||false~~true~~0||1||The two sides are equal, so not equal is false.
+Q||blank||Which operator checks if two values are equal?||==||_||A double equals sign compares values.
+L||u3l2||3||if and else||5
+I||Use if to run some lines only when a test is true. Use else to run other lines when it is false.
+H||A simple if
+P||Put a test after if. The test must give true or false. The lines inside the braces run only when the test is true.
+C||make hour = 9
+C||if hour < 12 {
+C||    say(`Good morning`)
+C||}
+H||Add an else
+P||The else block runs when the test is false. Only one of the two blocks runs.
+C||make age = 20
+C||if age >= 18 {
+C||    say(`You are an adult.`)
+C||} else {
+C||    say(`You are a young person.`)
+C||}
+H||Nested checks
+P||Put an if inside another block when you need more than two choices. Keep it short so it is easy to read.
+C||make score = 75
+C||if score >= 50 {
+C||    if score >= 90 {
+C||        say(`Great work!`)
+C||    } else {
+C||        say(`Good work. Keep going.`)
+C||    }
+C||} else {
+C||    say(`Try once more.`)
+C||}
+PR||Check if a number is even using 10 % 2 == 0. Print yes or no.||Use if and else.
+PS||make n = 10
+PS||if n % 2 == 0 {
+PS||    say(`yes`)
+PS||} else {
+PS||    say(`no`)
+PS||}
+Q||choice||Which lines run when the if test is false?||The else block~~The if block~~Both blocks||1||Exactly one block runs.
+Q||order||Put these lines in a working order.||say(`Pass`)~~if score >= 50 {~~}||2,1,3||Start the if, put its step inside, then close it.
+L||u3l3||3||and, or, not||5
+I||You can join tests with and, or, and not. The result is still true or false.
+H||and needs both sides
+P||A and B is true only when A and B are both true.
+C||make age = 22
+C||make has_ticket = true
+C||if age >= 18 and has_ticket {
+C||    say(`Enjoy the show.`)
+C||}
+H||or needs one side
+P||A or B is true when at least one side is true.
+C||make is_rainy = false
+C||make has_umbrella = true
+C||if is_rainy or has_umbrella {
+C||    say(`Take your umbrella.`)
+C||}
+H||not flips the answer
+P||not true is false. not false is true. Use not for empty checks and easy questions.
+C||make done = false
+C||if not done {
+C||    say(`Keep going.`)
+C||}
+PR||Write a test that is true when age is 13 or more and age is 19 or less.||Use and with two comparisons.
+PS||make age = 15
+PS||if age >= 13 and age <= 19 {
+PS||    say(`Teen`)
+PS||}
+Q||choice||What does true and false give?||false~~true~~nothing||1||Both sides must be true for and.
+Q||blank||Which word flips true to false?||not||_||not changes true to false and false to true.
+Q||tf||true and false gives false.||True~~False||1||True. and needs both sides to be true.
+L||u3l4||3||while loops||5
+I||A loop repeats lines. A while loop keeps going as long as its test is true.
+H||Repeat while a test is true
+P||At the start of each round, Lumel checks the test. If it is true, the block runs again. When it becomes false, the loop stops.
+C||make count_down = 3
+C||while count_down > 0 {
+C||    say(text(count_down))
+C||    set count_down = count_down - 1
+C||}
+C||say(`Go!`)
+H||Avoid forever loops
+P||Something inside the loop must change the test. Here count_down goes down each round, so the loop ends.
+K||If nothing changes the test, the loop runs forever.
+H||Sum numbers
+P||You can use a loop to add up a series of numbers.
+C||make n = 1
+C||make total = 0
+C||while n <= 5 {
+C||    set total = total + n
+C||    set n = n + 1
+C||}
+C||say(`Total: ` + text(total))
+PR||Print the numbers 1 to 4 with a while loop.||Start a number at 1 and add 1 inside the loop.
+PS||make i = 1
+PS||while i <= 4 {
+PS||    say(text(i))
+PS||    set i = i + 1
+PS||}
+Q||choice||When does a while loop stop?||When its test becomes false~~After one round~~When it sees else||1||It checks the test before every round.
+Q||order||Put these lines in a working order to count 1 to 3.||say(text(i))~~make i = 1~~while i <= 3 {~~set i = i + 1~~}||2,3,1,4,5||Make the counter, start the loop, print, add one, close the loop.
+L||u3l5||3||for each loops||5
+I||When you have a list of items, for each visits every item in order. You do not need to count positions.
+H||Visit every item
+P||After for each, give a name for one item, then in, then the list. The block runs once for each item.
+C||make fruits = [`apple`, `pear`, `plum`]
+C||for each fruit in fruits {
+C||    say(`I like ` + fruit)
+C||}
+H||Use each item
+P||The item name is a new value each round. Something from an earlier round is replaced.
+C||make prices = [3, 5, 8]
+C||make total = 0
+C||for each price in prices {
+C||    set total = total + price
+C||}
+C||say(`Total: ` + text(total))
+H||Build new text
+P||You can join pieces into one sentence with a list and join.
+C||make names = [`Ada`, `Lin`, `Sam`]
+C||make parts = []
+C||for each name in names {
+C||    set parts = append(parts, `Hi ` + name)
+C||}
+C||say(join(parts, ` | `))
+PR||Make a list of three colors and print each one with for each.||Use a list and for each.
+PS||make colors = [`red`, `blue`, `green`]
+PS||for each color in colors {
+PS||    say(color)
+PS||}
+Q||choice||How many times does for each run on a list of 4 items?||4~~1~~5||1||Once for each item.
+Q||blank||Which word joins the item name and the list in for each?||in||_||for each item in items.
+PRJ||u3||Guess Game||Guess a secret number between 1 and 20.||guess_game.lml
+H||What you will build
+P||The program picks a secret number. You type guesses until you find it. It tells you if a guess is too low or too high.
+STEP||Start guess_game.lml and import the random module.
+STEP||Make the secret with random_int(1, 20).
+STEP||Use while not done to keep asking.
+STEP||Compare the guess with the secret and print a hint.
+STEP||Count each guess and show the number of tries when the player wins.
+K||random_int comes from the built-in random module.
+C||import `random`
+C||say(`Guess a number from 1 to 20.`)
+C||make secret = random_int(1, 20)
+C||make tries = 0
+C||make done = false
+C||make guess = 0
+C||make answer = ``
+C||while not done {
+C||    set answer = trim(input(`Your guess: `))
+C||    set guess = number(answer)
+C||    set tries = tries + 1
+C||    if guess == secret {
+C||        say(`Correct! You took ` + text(tries) + ` tries.`)
+C||        set done = true
+C||    } else {
+C||        if guess < secret {
+C||            say(`Too low.`)
+C||        } else {
+C||            say(`Too high.`)
+C||        }
+C||    }
+C||}
+STEP||Build and play. Can you make it stop after 5 tries?
+K||Remember to set done to true inside the loop, or it will never end.
+"
+}

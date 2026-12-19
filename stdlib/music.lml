@@ -1,0 +1,149 @@
+# stdlib/music.lml - music pattern helpers. Use: import "music"
+# Mini notation: bd sd [hh hh] note(c e g) ~ *2
+
+task music_notes() {
+    return ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"]
+}
+
+task music_is_note(name) {
+    make n = lower(name)
+    make i = 1
+    if count(n) > 1 and slice(n, count(n), 1) >= "0" and slice(n, count(n), 1) <= "9" {
+        make names = music_notes()
+        for each base in names {
+            if starts_with(n, base) {
+                return true
+            }
+        }
+        return false
+    }
+    for each base in music_notes() {
+        if n == base {
+            return true
+        }
+    }
+    return false
+}
+
+task music_semitones(name) {
+    make n = lower(trim(name))
+    make names = music_notes()
+    make i = 1
+    while i <= count(names) {
+        if starts_with(n, names[i]) {
+            return i - 1
+        }
+        set i = i + 1
+    }
+    return 0
+}
+
+task music_frequency(name) {
+    make n = lower(trim(name))
+    make semi = music_semitones(n)
+    make octave = 4
+    make last = slice(n, count(n), 1)
+    if last >= "0" and last <= "9" {
+        set octave = number(last)
+    }
+    make steps = semi + (octave - 4) * 12 - 9
+    return 440 * power(2, steps / 12)
+}
+
+task music_scale(root, kind) {
+    make names = music_notes()
+    make start = music_semitones(root)
+    make steps = [0, 2, 4, 5, 7, 9, 11]
+    if kind == "minor" {
+        set steps = [0, 2, 3, 5, 7, 8, 10]
+    }
+    if kind == "pentatonic" {
+        set steps = [0, 2, 4, 7, 9]
+    }
+    make out = []
+    for each st in steps {
+        make pos = (start + st) % 12 + 1
+        set out = append(out, names[pos])
+    }
+    return out
+}
+
+task music_is_rest(tok) {
+    return tok == "~" or tok == "-" or tok == ""
+}
+
+# Turn mini notation text into a flat list of steps. Brackets become groups,
+# and *n repeats the step or group that comes before it.
+task music_steps(pattern) {
+    make ready = replace(pattern, "[", "[ ")
+    set ready = replace(ready, "]", " ] ")
+    make raw = split(trim(ready), " ")
+    make tok = []
+    for each t in raw {
+        if trim(t) != "" {
+            set tok = append(tok, trim(t))
+        }
+    }
+    make out = []
+    make i = 1
+    while i <= count(tok) {
+        make cur = tok[i]
+        if cur == "[" {
+            make group = []
+            set i = i + 1
+            while i <= count(tok) and tok[i] != "]" {
+                set group = append(group, tok[i])
+                set i = i + 1
+            }
+            make reps = 1
+            if i + 1 <= count(tok) and starts_with(tok[i + 1], "*") {
+                set reps = number(slice(tok[i + 1], 2, count(tok[i + 1]) - 1))
+                set i = i + 1
+            }
+            make r = 1
+            while r <= reps {
+                for each g in group {
+                    set out = append(out, g)
+                }
+                set r = r + 1
+            }
+        } else {
+            if cur == "]" {
+                set i = i + 1
+            } else {
+                make reps2 = 1
+                if contains(cur, "*") {
+                    make pos = text_find(cur, "*", 1)
+                    if pos > 1 {
+                        make n = number(slice(cur, pos + 1, count(cur) - pos))
+                        if n >= 1 {
+                            set reps2 = n
+                        }
+                        set cur = slice(cur, 1, pos - 1)
+                    }
+                }
+                make r2 = 1
+                while r2 <= reps2 {
+                    set out = append(out, cur)
+                    set r2 = r2 + 1
+                }
+                set i = i + 1
+            }
+        }
+    }
+    return out
+}
+
+task music_hits(pattern) {
+    make n = 0
+    for each s in music_steps(pattern) {
+        if not music_is_rest(s) {
+            set n = n + 1
+        }
+    }
+    return n
+}
+
+task music_say_steps(pattern) {
+    return join(music_steps(pattern), " ")
+}

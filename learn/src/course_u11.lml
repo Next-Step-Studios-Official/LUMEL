@@ -1,0 +1,163 @@
+# course_u11.lml - Unit 11: Games and graphics.
+
+task u11_data() {
+    return "
+U||11||Games and graphics||Use loops, choices, and simple drawing to make small games.
+L||u11l1||11||The game loop||4
+I||A game keeps going while the game is not over. Each pass through the loop shows the state, takes one action, and checks for a win or a loss.
+H||A loop with a stop rule
+P||Always give a game loop a clear stop rule. A counter, a health value, or a win flag can stop the loop. Without a stop rule, the game runs forever.
+C||task countdown() {
+C||    make n = 3
+C||    while n > 0 {
+C||        say(text(n))
+C||        set n = n - 1
+C||    }
+C||    say(`Go!`)
+C||}
+C||countdown()
+H||Update state each turn
+P||A game has state: score, lives, position, or the secret number. Each turn changes the state in a small, clear step. Then the screen shows the new state.
+SLIDE||A game loop repeats||Each turn shows the state, takes one action, and checks the stop rule.
+SLIDE||State changes in small steps||Update one value each turn. Small steps are easier to test.
+SLIDE||Always have a stop rule||A win flag, a counter, or a limit keeps the loop safe.
+K||Every game loop needs a clear stop rule.
+PR||Write a loop that counts from 1 to 3 and prints each number.||Wrap it in a task and call the task.
+PS||task go() {
+PS||    make i = 1
+PS||    while i <= 3 {
+PS||        say(text(i))
+PS||        set i = i + 1
+PS||    }
+PS||}
+PS||go()
+Q||choice||Why does a game loop need a stop rule?||So it does not run forever~~To make the window bigger~~To add color||1||A stop rule ends the loop at the right time.
+Q||blank||Which keyword starts a loop that repeats while a condition is true?||while||_||while repeats its block while the condition is true.
+Q||tf||Game state can be a score, lives, or a secret number.||True~~False||1||True. State is any value the game needs to remember.
+L||u11l2||11||Random choices and fairness||4
+I||Many games use random numbers. A random number is useful for dice, cards, and surprise events. A seed lets you repeat the same random sequence for testing.
+H||Random numbers in Lumel
+P||random returns a number from 0 up to 1. Multiply it and take floor to get a whole number in a range. seed_random sets the starting point so tests are repeatable.
+C||seed_random(7)
+C||make roll = floor(random() * 6) + 1
+C||say(`You rolled ` + text(roll))
+H||Fair dice
+P||For fair choices, make each option equally likely. Check the range: floor(random() * 6) gives 0 to 5, so add 1 for dice rolls from 1 to 6.
+K||seed_random makes random tests repeatable. Check your range so every choice is fair.
+PR||Make a random coin flip: 1 or 2.||Use floor(random() * 2) + 1.
+PS||seed_random(4)
+PS||say(text(floor(random() * 2) + 1))
+Q||choice||What does random return?||A number from 0 up to 1~~A word~~A color||1||random returns a decimal number from 0 up to but not including 1.
+Q||blank||Which call sets the seed for repeatable random tests?||seed_random||_||seed_random makes the random sequence repeat.
+Q||tf||floor(random() * 6) + 1 gives numbers from 1 to 6.||True~~False||1||True. The six whole numbers are equally likely.
+L||u11l3||11||A guessing game||5
+I||A guessing game gives hints after each guess. Hints help the player move closer to the answer. Good hints are short and clear.
+H||Compare the guess
+P||Compare the guess with the secret. If the guess is lower, say Too low. If it is higher, say Too high. If it matches, mark a win and stop.
+C||make secret = 7
+C||make guess = 5
+C||make hint = `Too high`
+C||if guess < secret {
+C||    set hint = `Too low`
+C||}
+C||if guess == secret {
+C||    set hint = `You win`
+C||}
+C||say(hint)
+H||Limit the turns
+P||A turn limit keeps the game fair. Count each guess. When the limit is reached, show the secret and end the game.
+SLIDE||Keep a secret||Pick a secret number and keep it in one variable.
+SLIDE||Give clear hints||Say Too low, Too high, or You win. Short hints are easy to read.
+SLIDE||Limit the turns||Use a counter so the game always ends.
+K||A guess game needs a secret, a hint, and a turn limit.
+PR||Compare a guess of 9 with a secret of 7. Print a hint.||Use an if check and say.
+PS||make secret = 7
+PS||make guess = 9
+PS||if guess > secret {
+PS||    say(`Too high`)
+PS||}
+Q||choice||What hint should you give when the guess is lower than the secret?||Too low~~Too high~~You win||1||A low guess gets the hint Too low.
+Q||blank||What value can stop a guessing game loop?||win||_||A win flag stops the loop when the player guesses right.
+Q||order||Put these lines in order to give a hint.||if guess > secret { say(`Too high`) }~~make secret = 7~~make guess = 9||2,3,1||Set the values first, then check them.
+L||u11l4||11||Drawing with SVG||4
+I||SVG is a way to draw pictures with text. Shapes like circles, lines, and rectangles are tags. You can put SVG inside an HTML page and show it in the app window.
+H||Simple shapes
+P||A circle has a center and a radius. A rectangle has a width and a height. A line joins two points. Colors are set with fill and stroke.
+C||make art = `<svg width='200' height='100'><circle cx='50' cy='50' r='30' fill='#0e8fb3'/><rect x='100' y='30' width='60' height='40' fill='#0a2440'/></svg>`
+C||say(text(count(art)) + ` characters of drawing text`)
+H||Show it in a window
+P||In a desktop app, put the SVG inside the page that window_show sends. Use variables for positions so you can move shapes each turn.
+C||make dot = `<svg width='40' height='40'><circle cx='20' cy='20' r='12' fill='#146c43'/></svg>`
+C||say(dot)
+K||SVG drawings are just text. You can build them with variables and loops.
+PR||Write an SVG circle with a blue fill.||Use a circle tag with cx, cy, r, and fill.
+PS||say(`<svg><circle cx='20' cy='20' r='10' fill='#0e8fb3'/></svg>`)
+Q||choice||What is SVG?||A way to draw with text tags~~A sound file~~A kind of file folder||1||SVG is a text format for shapes and drawings.
+Q||blank||Which SVG shape has cx, cy, and r?||circle||_||A circle is placed with its center and radius.
+Q||tf||You can store SVG drawing text in a Lumel variable.||True~~False||1||True. SVG is plain text, so it fits in a text value.
+L||u11l5||11||Testing and polish||5
+I||A finished game should be easy to start, clear to play, and quick to test. Small tests help you check the rules without playing every time.
+H||Write small tests
+P||The test module has helpers like test_equal and test_true. Each test prints ok or FAIL. Keep tests short and give each one a clear name.
+C||import `test`
+C||test_equal(`score adds`, 2 + 3, 5)
+C||test_true(`seven is bigger than five`, 7 > 5)
+H||Polish the feel
+P||Show the goal at the start. Keep hints short. Give the player a way to play again. In the window, use calm colors and big buttons so the game is easy to use.
+SLIDE||Test the rules||Write small checks for scores, turns, and win conditions.
+SLIDE||Make the goal clear||Tell the player what to do before the first turn.
+SLIDE||Add a play again path||Let the player start a new round without closing the app.
+K||Small tests and clear messages make a game feel finished.
+PR||Write two tests: one for adding points and one for a true rule.||Use test_equal and test_true.
+PS||import `test`
+PS||test_equal(`points`, 10 + 5, 15)
+PS||test_true(`win flag`, 3 == 3)
+Q||choice||What does test_equal print when values match?||ok~~FAIL~~A window||1||Passing tests print ok with the test name.
+Q||blank||Which test call checks that a value is true?||test_true||_||test_true prints ok when the value is true.
+Q||tf||A test should have a clear name so you know what failed.||True~~False||1||True. Clear names make failures easy to find.
+PRJ||u11||Mini Game||Play a number guessing game with hints and a turn limit.||mini_game.lml
+H||What you will build
+P||This program plays a guessing game from 1 to 10. It gives Too low or Too high hints for up to five guesses. Then it tells you if you won.
+STEP||Start a new file called mini_game.lml.
+STEP||Pick a secret number and set up a turn counter.
+STEP||Use a loop with input to read guesses and compare them.
+K||Use a win flag and a turn limit so the loop always ends.
+C||task run_game() {
+C||    say(`Mini Game: Guess the Number`)
+C||    make secret = 7
+C||    make tries = 0
+C||    make win = false
+C||    make i = 1
+C||    while i <= 5 and not win {
+C||        say(`Guess ` + text(i) + ` of 5 (1 to 10):`)
+C||        make raw = trim(input(``))
+C||        if raw == `` {
+C||            set i = 6
+C||            say(`No more guesses.`)
+C||        } else {
+C||            make g = number(raw)
+C||            set tries = tries + 1
+C||            if g == secret {
+C||                set win = true
+C||                say(`You win! It took ` + text(tries) + ` tries.`)
+C||            } else {
+C||                if g < secret {
+C||                    say(`Too low.`)
+C||                } else {
+C||                    say(`Too high.`)
+C||                }
+C||            }
+C||        }
+C||        set i = i + 1
+C||    }
+C||    if not win {
+C||        say(`The number was ` + text(secret) + `.`)
+C||    }
+C||}
+C||
+C||run_game()
+C||
+STEP||Build it. Try the guesses 3, 9, and then 7.
+K||The secret is 7 for testing. Change it to make a new round.
+"
+}

@@ -1,0 +1,152 @@
+# course_u5.lml - Unit 5: Records, files, and modules.
+
+task u5_data() {
+    return "
+U||5||Records, files, and modules||Group named data, save it, and reuse code.
+L||u5l1||5||Records||5
+I||A record groups named values. Lists use positions. Records use names, so they are easier to read.
+H||Make a record
+P||Put fields between curly braces. Each field has a name, a colon, and a value. Use a dot to read a field.
+C||make player = { name: `Ada`, score: 12 }
+C||say(player.name)
+C||say(text(player.score))
+H||Check fields
+P||has tells you if a field exists. get reads a field and uses a default when the field is missing. keys gives a list of field names.
+C||say(text(has(player, `score`)))
+C||say(text(get(player, `level`, 1)))
+C||say(join(keys(player), `, `))
+H||Lists inside records
+P||A field can hold a list, text, a number, or another record.
+C||make team = { title: `Falcons`, points: [10, 20, 30] }
+C||say(team.title)
+C||say(text(team.points[2]))
+PR||Make a record for a book with title and pages. Print the title.||Use a dot to read the field.
+PS||make book = { title: `Lumel Notes`, pages: 120 }
+PS||say(book.title)
+Q||choice||How do you read the name field from a record called user?||user.name~~user[name]~~name.user||1||A dot reads a record field.
+Q||blank||Which call checks if a record has a field?||has||_||has(player, `score`) gives true or false.
+Q||tf||A record keeps its values in order like a list.||True~~False||2||False. A record uses field names, not positions.
+L||u5l2||5||Changing records||5
+I||You can change a field with set, add a field with put, and remove a field with drop.
+H||Change a field
+P||Write the record name, a dot, the field, and = to give it a new value.
+C||make player = { name: `Ada`, score: 12 }
+C||set player.score = 15
+C||say(text(player.score))
+H||Add and remove fields
+P||put adds or changes one field. drop removes a field. Both return the record, so store the result.
+C||set player = put(player, `level`, 2)
+C||say(text(player.level))
+C||set player = drop(player, `level`)
+C||say(text(has(player, `level`)))
+H||Use a key variable
+P||Use put when the field name is stored in a variable. Square brackets also read a field with a key name, like player[key].
+C||make key = `coins`
+C||set player = put(player, key, 50)
+C||say(text(player[key]))
+PR||Make a record for a score with name and points. Change points to 20 and print it.||Use set record.field = value.
+PS||make s = { name: `Sam`, points: 10 }
+PS||set s.points = 20
+PS||say(text(s.points))
+K||put adds or changes a field. drop removes a field. Both return the record.
+Q||choice||Which call adds or changes a field with a key stored in a variable?||put~~append~~keys||1||put takes the record, the key, and the value.
+Q||blank||Which call removes a field from a record?||drop||_||drop takes a record and a key, and removes that field.
+L||u5l3||5||Reading and writing files||5
+I||A program can save text in a file and read it later. The path can be a file name in the current folder.
+H||Write and read
+P||write_path saves text in a file. read_path returns all of the file as text.
+C||make path = `hello.txt`
+C||write_path(path, `Hello from Lumel!`)
+C||say(read_path(path))
+H||One line at a time
+P||read_lines gives a list of lines. write_lines saves a list with new lines between items.
+C||make lines = [`first`, `second`, `third`]
+C||write_lines(`lines.txt`, lines)
+C||make back = read_lines(`lines.txt`)
+C||say(back[2])
+H||Check first
+P||file_exists tells you if a path is there. Calling read_path on a missing file stops the program, so check first.
+C||if file_exists(`lines.txt`) {
+C||    say(`The file is here.`)
+C||} else {
+C||    say(`No file yet.`)
+C||}
+PR||Write your name to name.txt and read it back.||Use write_path and read_path.
+PS||write_path(`name.txt`, `Ada`)
+PS||say(read_path(`name.txt`))
+Q||choice||Which call saves text to a file?||write_path~~read_path~~file_exists||1||write_path takes a path and text.
+Q||blank||Which call gives a list of lines from a file?||read_lines||_||read_lines splits a file into lines.
+L||u5l4||5||Built-in modules||5
+I||Lumel comes with a standard library. Each module is a group of ready-made tasks. Use import to load one.
+H||Import a module
+P||Put import with the module name at the top of your file. Then call its tasks like your own.
+C||import `math`
+C||say(text(is_prime(29)))
+C||say(text(factorial(5)))
+H||More ready tasks
+P||The sorting module sorts lists. The json module turns values into JSON text. The text module counts words and changes case.
+C||import `sorting`
+C||import `json`
+C||make nums = [5, 1, 4, 2]
+C||say(join(merge_sort(nums), `, `))
+C||say(json_encode({ name: `Ada`, nums: [1, 2] }))
+H||Find the list
+P||The Lumel command lumel modules prints all 15 module names. They are math, list, text, record, file, time, random, json, stats, sorting, set, matrix, datetime, geometry, and paths.
+PR||Use the math module to print the square of 9.||Import math and call square(9).
+PS||import `math`
+PS||say(text(square(9)))
+Q||choice||Which word loads a module?||import~~load~~use||1||import `math` loads the math module.
+Q||blank||Which module has merge_sort?||sorting||_||sorting has merge_sort and binary_search.
+L||u5l5||5||Your own modules||5
+I||You can make your own module. Put tasks in a .lml file beside your main file, then import it by name.
+H||Make helpers.lml
+P||Create a file called helpers.lml. Write one or more tasks. Do not put top-level code that asks for input.
+C||# helpers.lml
+C||task double(n) {
+C||    return n * 2
+C||}
+C||task welcome(name) {
+C||    return `Welcome, ` + name + `!`
+C||}
+H||Use it in main.lml
+P||Put import `helpers` in your main file. Lumel loads helpers.lml from the same folder.
+C||# main.lml
+C||import `helpers`
+C||say(text(double(21)))
+C||say(welcome(`Ada`))
+H||Module rules
+P||Lumel looks for a built-in module first, then a file with that name beside your source. Each module loads once, even if two files import it. Modules can import other modules.
+K||Keep helper files in the same folder as your main file.
+PR||Write a module called words.lml with a task shout(text) that returns upper(text). Use it.||Create two files: words.lml and main.lml.
+PS||# words.lml
+PS||task shout(s) {
+PS||    return upper(s)
+PS||}
+PS||# main.lml
+PS||import `words`
+PS||say(shout(`hello`))
+Q||choice||Where does Lumel look for a module named helpers?||Built in first, then helpers.lml beside your source~~Only on the internet~~Only in the Windows folder||1||Built-in names win, then local files.
+Q||blank||Which file name must a module called tools have?||tools.lml||_||The module name plus .lml.
+PRJ||u5||Score Keeper||Save game scores to a text file.||score_keeper.lml
+H||What you will build
+P||Ask for a player name and score. Add the score to scores.txt and show all saved scores.
+STEP||Start score_keeper.lml and import the file module.
+STEP||Read a name and a score with input.
+STEP||Build a line of text and save it with append_line.
+STEP||Print the saved file so you can see the history.
+K||The file module append_line creates the file if it is not there yet.
+C||import `file`
+C||say(`Score Keeper`)
+C||make player = trim(input(`Player name: `))
+C||make score = number(trim(input(`Score: `)))
+C||make line = player + ` scored ` + text(score)
+C||append_line(`scores.txt`, line)
+C||say(`Saved.`)
+C||if file_exists(`scores.txt`) {
+C||    say(`--- Scores ---`)
+C||    say(read_path(`scores.txt`))
+C||}
+STEP||Add a loop so you can save more than one score without restarting.
+K||scores.txt is saved in the folder where you run the program. In the editor, that is your project folder.
+"
+}

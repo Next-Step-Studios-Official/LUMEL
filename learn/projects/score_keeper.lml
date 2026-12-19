@@ -1,0 +1,11 @@
+import "file"
+say("Score Keeper")
+make player = trim(input("Player name: "))
+make score = number(trim(input("Score: ")))
+make line = player + " scored " + text(score)
+append_line("scores.txt", line)
+say("Saved.")
+if file_exists("scores.txt") {
+    say("--- Scores ---")
+    say(read_path("scores.txt"))
+}

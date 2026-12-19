@@ -1,0 +1,151 @@
+# reference.lml - Glossary and code reference data.
+
+task reference_data() {
+    return "
+G||value||A piece of data, such as a number, text, true or false, a list, or a record.
+G||variable||A named place that holds a value. Use make to create it and set to change it.
+G||number||A value like 42 or 3.5. Numbers do not need quotes.
+G||text||Words, letters, numbers, and symbols inside double quotes. Also called a string.
+G||bool||A true or false value. Comparisons give back a bool.
+G||nothing||A value that means no value yet.
+G||list||An ordered group of values inside square brackets. Positions start at 1.
+G||record||A group of named fields inside curly braces. Use a dot or a key to read a field.
+G||type||The kind of a value, such as number, text, bool, list, or record. Use type(x) to ask.
+G||call||Using a built-in word or a task to make something happen, like say or count.
+G||task||A named block of code that runs when you call it. Tasks can take values and return a value.
+G||return||Sends a value back from a task and stops the task.
+G||condition||A test that gives true or false, used by if and while.
+G||comparison||A test such as ==, !=, <, >, <=, or >=.
+G||loop||Code that repeats. while repeats while a test is true. for each visits each list item.
+G||comment||A note for people. It starts with # and Lumel skips it.
+G||input||A value the user types. Use input with a prompt to read a line of text.
+G||output||What the program prints or saves. say prints to the screen.
+G||module||A group of ready tasks. Use import with its name. Lumel has 21 built-in modules and you can make your own.
+G||pattern||A short line of music steps, like bd hh sd hh. Music Studio plays patterns as loops.
+G||mini notation||A short way to write music patterns with steps, rests (~), brackets, repeats (*2), notes, and chords.
+G||tempo||The speed of a song in beats per minute. Write tempo: 100 in a Music Studio song.
+G||track||One named row of a song, such as drums, bass, lead, or words.
+G||chord||A group of notes played together, like chord(c e g).
+G||scale||A set of notes that fit together, such as the C major scale.
+G||karaoke||Showing the word that is spoken now while the whole line stays visible.
+G||rhyme||Two words that end with the same sound, like night and light.
+G||template||A sentence with open spots that word lists fill in to make a draft.
+G||narration||Computer speech saved as an audio file so a lesson can play offline.
+G||window host||The small native program that opens the app window and uses the system web view.
+G||engine||The Lumel program that makes each page and handles events.
+G||event||A click, link, or form message from the window to the engine, such as NAV or POST.
+G||data folder||A private folder on this computer where an app saves its own files.
+G||JSON||A text format for lists and records. Use the json module to make JSON text.
+G||CSV||Comma separated values. A text table where each line is a row and commas separate cells.
+G||web API||A service on the internet that answers requests with data, often JSON. Use it with care.
+G||game loop||Code that repeats each turn: show state, take an action, then check for a win or loss.
+G||random seed||A starting value for random numbers. The same seed gives the same sequence in tests.
+G||SVG||A drawing format made of text tags for shapes, lines, and colors.
+G||package||A project record with a name, version, and author. Use the package module to make one.
+G||setup wizard||A window that shows terms, asks for choices, installs the app, and offers to open it.
+G||build||Turning a .lml file into a program that can run. Use lumel build or the editor play button.
+G||check||Looking for mistakes in a .lml file without building it. Use lumel check or save the file in the editor.
+G||bug||A mistake in a program. Read the message, make one fix, and test again.
+G||edge case||An unusual input, such as empty text, zero, or a very large number.
+G||prompt||The message that asks the user to type something.
+R||First program||A program runs from top to bottom. say prints a line.
+RC||say(`Hello, Lumel!`)
+R||Variables and types||make creates a variable. set changes it. type tells you the kind of value.
+RC||make score = 10
+RC||set score = score + 5
+RC||say(type(score) + ` ` + text(score))
+R||Text and numbers||Use + to join two text values. Use text(n) to turn a number into text. number(s) turns number text into a number.
+RC||make name = trim(input(`Name: `))
+RC||say(`Hello, ` + name + `!`)
+RC||say(`Twice 7 is ` + text(7 * 2))
+R||Choices||if runs a block when a test is true. else runs when it is false. Use and, or, and not to join tests.
+RC||if age >= 18 and has_ticket {
+RC||    say(`Welcome`)
+RC||} else {
+RC||    say(`Not this time`)
+RC||}
+R||Loops||while repeats while its test is true. for each visits every item in a list.
+RC||make n = 1
+RC||while n <= 3 {
+RC||    say(text(n))
+RC||    set n = n + 1
+RC||}
+RC||for each item in items {
+RC||    say(item)
+RC||}
+R||Lists||Use square brackets. Positions start at 1. append adds to the end. remove takes out one position.
+RC||make xs = [`a`, `b`]
+RC||set xs = append(xs, `c`)
+RC||say(xs[2])
+RC||say(join(sort(xs), `, `))
+R||Tasks||A task is a named block. Send values in parentheses. Use return to send a result back.
+RC||task double(n) {
+RC||    return n * 2
+RC||}
+RC||say(text(double(4)))
+R||Records||Records hold named fields. Use a dot to read or change a field. put adds a field with a key.
+RC||make player = { name: `Ada`, score: 10 }
+RC||say(player.name)
+RC||set player.score = 12
+RC||set player = put(player, `level`, 2)
+R||Files and modules||read_path and write_path save text. import loads a module. Local modules sit beside your file.
+RC||write_path(`note.txt`, `Hello`)
+RC||say(read_path(`note.txt`))
+RC||import `math`
+RC||say(text(is_prime(29)))
+R||Music patterns||The music module reads mini notation. Music Studio plays the same pattern text with offline sounds.
+RC||import `music`
+RC||say(join(music_steps(`bd [hh hh] sd ~`), ` | `))
+RC||say(text(music_hits(`bd ~ sd hh`)) + ` hits`)
+RC||say(text(round(music_frequency(`a4`))) + ` Hz`)
+RC||say(join(music_scale(`c`, `major`), ` `))
+R||Words and rhymes||The words module splits lines and checks syllable counts and rhyme endings. Word Lab uses these ideas offline.
+RC||import `words`
+RC||say(join(words_split(`make a beat`), ` / `))
+RC||say(text(words_syllables(`lumel`)) + ` syllables`)
+RC||say(text(words_rhyme_score(`night`, `light`)) + ` rhyme score`)
+RC||say(words_acrostic(`make every line easy`))
+R||Window tools||A real app window sends pages straight to the host. No local server or port is used. window_next waits for clicks and forms.
+RC||window_title(`My App`)
+RC||window_show(`<h1>Hello</h1>`)
+RC||make event_text = window_next()
+RC||window_audio(`audio/wav`, `audio/u1l1.wav`)
+RC||window_save(`song.wav`, base64_text)
+RC||window_toast(`Saved`)
+RC||window_exit()
+R||Data: JSON and CSV||Turn records into JSON text. Read and write CSV rows and turn cells into numbers when you do math.
+RC||import `json`
+RC||say(json_encode({ name: `Ada`, score: 42 }))
+RC||import `csv`
+RC||make row = csv_parse_line(`tea,4,drink`)
+RC||say(row[1] + `: ` + row[2])
+RC||say(csv_text([[`tea`, `4`]]))
+R||Encoding and web helpers||base64, url_encode, and web helpers make text safe for URLs, files, and web APIs.
+RC||say(base64_encode(`Lumel`))
+RC||say(base64_decode(`THVtZWw=`))
+RC||say(url_encode(`a b&c`))
+RC||import `web`
+RC||say(web_encode(`hello world`))
+RC||say(web_strip_tags(`<p>Hi</p>`))
+R||Game logic and tests||Wrap game loops in tasks. Use seed_random for repeatable tests. The test module prints ok or FAIL.
+RC||task countdown() {
+RC||    make n = 3
+RC||    while n > 0 {
+RC||        say(text(n))
+RC||        set n = n - 1
+RC||    }
+RC||}
+RC||countdown()
+RC||import `test`
+RC||test_equal(`two plus two`, 2 + 2, 4)
+RC||import `package`
+RC||say(package_banner(package_info(`My Tool`, `1.0.0`, `Ada`)))
+R||Commands||Use these in a terminal. The editor Build and Run button passes --wait so the terminal stays open with Press Enter to close.
+RC||lumel check main.lml
+RC||lumel build main.lml -o main.exe
+RC||lumel build main.lml -o main.exe --wait
+RC||lumel build main.lml -o LumelLearnEngine.exe --gui
+RC||lumel modules
+RC||lumel version
+"
+}

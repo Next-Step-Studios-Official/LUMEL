@@ -1,0 +1,19 @@
+import "csv"
+
+task run_tracker() {
+    say("Data Tracker")
+    make rows = [csv_parse_line("item,amount"), csv_parse_line("tea,4"), csv_parse_line("book,12"), csv_parse_line("pen,3")]
+    make total = 0
+    make i = 2
+    while i <= count(rows) {
+        make row = rows[i]
+        make amt = number(row[2])
+        set total = total + amt
+        say(row[1] + ": " + text(amt))
+        set i = i + 1
+    }
+    say("Total: " + text(total))
+    say("Rows: " + text(count(rows) - 1))
+}
+
+run_tracker()

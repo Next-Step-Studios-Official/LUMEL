@@ -1,0 +1,5 @@
+import "text"
+say("Word Counter")
+make line = trim(input("Type a sentence: "))
+say("Words: " + text(count(words(line))))
+say("Characters: " + text(count(line)))

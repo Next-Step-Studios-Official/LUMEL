@@ -1,0 +1,201 @@
+# course_u4.lml - Unit 4: Lists and tasks.
+
+task u4_data() {
+    return "
+U||4||Lists and tasks||Keep groups of data and give names to blocks of work.
+L||u4l1||4||Lists||5
+I||A list holds many values in one place. Put values between square brackets and separate them with commas.
+H||Make a list
+P||A list can hold numbers, text, or other lists. count tells you how many items are inside.
+C||make fruits = [`apple`, `banana`, `cherry`]
+C||say(text(count(fruits)))
+C||say(fruits[2])
+H||Positions start at 1
+P||The first item is at position 1. Use the index call or square brackets to read one item. Keep the position inside the list length.
+C||make scores = [10, 20, 30]
+C||say(text(scores[1]))
+C||say(text(index(scores, 3)))
+H||Sort and search
+P||sort gives back a sorted list. find gives the first position of a value, or 0 if it is missing.
+C||make nums = [3, 1, 2]
+C||say(join(sort(nums), `, `))
+C||say(text(find(nums, 2)))
+C||say(text(find(nums, 99)))
+PR||Make a list of three pets and print the second one.||Use square brackets with position 2.
+PS||make pets = [`cat`, `dog`, `fish`]
+PS||say(pets[2])
+Q||choice||Which position holds the first item in a Lumel list?||1~~0~~2||1||Lumel counts list positions from 1.
+Q||blank||Which call tells you how many items are in a list?||count||_||count(fruits) gives the number of items.
+L||u4l2||4||Changing lists||5
+I||Lists can grow and shrink. append adds one item at the end. remove takes out one item by position.
+H||Add items
+P||append changes the list and returns it. Put the result back in the same variable.
+C||make shopping = [`bread`]
+C||set shopping = append(shopping, `milk`)
+C||set shopping = append(shopping, `eggs`)
+C||say(join(shopping, `, `))
+H||Remove items
+P||remove uses a position. After a remove, the later items move down by one place.
+C||set shopping = remove(shopping, 2)
+C||say(join(shopping, `, `))
+H||Build a list in a loop
+P||Start with an empty list. Append one new value each round. This is a common way to collect results.
+C||make squares = []
+C||make n = 1
+C||while n <= 4 {
+C||    set squares = append(squares, n * n)
+C||    set n = n + 1
+C||}
+C||say(join(squares, `, `))
+PR||Make an empty list of names. Add two names and print the list.||Start with [] then use append.
+PS||make names = []
+PS||set names = append(names, `Ada`)
+PS||set names = append(names, `Lin`)
+PS||say(join(names, `, `))
+Q||choice||What does append do?||Adds an item to the end~~Removes the last item~~Sorts the list||1||append adds to the end of the list.
+Q||order||Put these lines in a working order to print 1, 4.||say(join(nums, `, `))~~make nums = []~~set nums = append(nums, 1)~~set nums = append(nums, 4)||2,3,4,1||Start with an empty list, add items, then print.
+L||u4l3||4||Tasks||5
+I||A task is a named block of code. You write it once and call it whenever you need it.
+H||Define a task
+P||Use the word task, a name, parentheses, and a block of code. Call it by writing its name with parentheses.
+C||task hello() {
+C||    say(`Hello from a task!`)
+C||    say(`This code runs when I call it.`)
+C||}
+C||hello()
+C||hello()
+H||Give a task input
+P||Put names between the parentheses to accept values. Each call can send different values.
+C||task greet(name) {
+C||    say(`Hello, ` + name + `!`)
+C||}
+C||greet(`Ada`)
+C||greet(`Lin`)
+H||Why tasks help
+P||Tasks keep your program short and clear. If you need to fix something, you fix it in one place.
+K||A task runs only when you call it.
+PR||Write a task called cheer that prints Go team! Call it twice.||Use task cheer() and call cheer().
+PS||task cheer() {
+PS||    say(`Go team!`)
+PS||}
+PS||cheer()
+PS||cheer()
+Q||choice||When does the code inside a task run?||When the task is called~~As soon as the file is opened~~Never||1||A task waits for a call.
+Q||blank||Which word starts a task definition?||task||_||task greet(name) { ... }
+L||u4l4||4||Tasks with results||5
+I||A task can send a value back to the caller. Use the word return to send it.
+H||Return a value
+P||When the task reaches return, it stops and sends that value back. The caller can store the result in a variable.
+C||task double_it(n) {
+C||    return n * 2
+C||}
+C||make answer = double_it(7)
+C||say(text(answer))
+H||Early return
+P||A task can return early when a case is already solved. Lines after return do not run.
+C||task grade(score) {
+C||    if score >= 90 {
+C||        return `A`
+C||    }
+C||    if score >= 70 {
+C||        return `B`
+C||    }
+C||    return `Try again`
+C||}
+C||say(grade(85))
+H||Tasks that call tasks
+P||One task can call another task. Keep each task small and clear.
+C||task price_with_tax(price) {
+C||    return price + tax(price)
+C||}
+C||task tax(price) {
+C||    return round(price * 8 / 100)
+C||}
+C||say(text(price_with_tax(100)))
+PR||Write a task square_it(n) that returns n * n. Print square_it(5).||Put return inside the task.
+PS||task square_it(n) {
+PS||    return n * n
+PS||}
+PS||say(text(square_it(5)))
+Q||choice||What does return do?||Sends a value back and ends the task~~Prints a value~~Starts a loop||1||return gives the result to the caller.
+Q||blank||What does square_it(4) return if the task returns n * n?||16||_||4 times 4 is 16.
+L||u4l5||4||Lists and tasks together||5
+I||Tasks can take lists and return new lists. This lets you work with many items without repeating code.
+H||A task over a list
+P||Send a list into a task. Use for each inside to visit every item.
+C||task shout_all(words_list) {
+C||    make out = []
+C||    for each word in words_list {
+C||        set out = append(out, upper(word))
+C||    }
+C||    return out
+C||}
+C||make loud = shout_all([`hi`, `there`])
+C||say(join(loud, ` `))
+H||Count matching items
+P||Make a counter that starts at 0. Add 1 each time an item passes a test.
+C||task count_even(xs) {
+C||    make total = 0
+C||    for each x in xs {
+C||        if x % 2 == 0 {
+C||            set total = total + 1
+C||        }
+C||    }
+C||    return total
+C||}
+C||say(text(count_even([1, 2, 4, 5, 8])))
+H||Keep tasks focused
+P||A good task does one clear job. It takes what it needs as input and returns the result.
+PR||Write a task first_item(xs) that returns xs[1]. Test it with a list of three numbers.||Use return xs[1].
+PS||task first_item(xs) {
+PS||    return xs[1]
+PS||}
+PS||say(text(first_item([9, 8, 7])))
+Q||choice||What can you send to a task?||Any value, including a list~~Only numbers~~Only text||1||Tasks accept any kind of value.
+Q||blank||What does count_even([2, 3, 4, 7]) return?||2||_||2 and 4 are even.
+PRJ||u4||To-Do List||Keep a simple list of tasks in your terminal.||todo_list.lml
+H||What you will build
+P||A small menu repeats until you quit. You can add a task or list all tasks.
+STEP||Start todo_list.lml with three variables: todos, running, and choice.
+STEP||Print a menu with say.
+STEP||Read a choice with trim(input(...)).
+STEP||Use if and else blocks to add a task, list tasks, or quit.
+STEP||List tasks with a while loop so each one gets a number.
+K||Use while running to repeat the menu.
+C||make todos = []
+C||make running = true
+C||make choice = ``
+C||make item = ``
+C||make i = 1
+C||while running {
+C||    say(`1 Add   2 List   3 Quit`)
+C||    set choice = trim(input(`Choose: `))
+C||    if choice == `1` {
+C||        set item = trim(input(`New task: `))
+C||        set todos = append(todos, item)
+C||        say(`Added.`)
+C||    } else {
+C||        if choice == `2` {
+C||            if count(todos) == 0 {
+C||                say(`No tasks yet.`)
+C||            } else {
+C||                set i = 1
+C||                while i <= count(todos) {
+C||                    say(text(i) + `. ` + todos[i])
+C||                    set i = i + 1
+C||                }
+C||            }
+C||        } else {
+C||            if choice == `3` {
+C||                set running = false
+C||            } else {
+C||                say(`Please type 1, 2, or 3.`)
+C||            }
+C||        }
+C||    }
+C||}
+C||say(`Goodbye.`)
+STEP||Add a remove option using remove(todos, position). Build and test it.
+K||Lumel has no else if in this version, so nest an if inside else for more choices.
+"
+}

@@ -1,0 +1,666 @@
+# studio_js.lml - Offline music studio script for the app window.
+# This file draws the studio, plays mini notation patterns with Web Audio,
+# speaks words from a pattern with karaoke highlight, and exports WAV.
+
+task studio_js() {
+    return "
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null;
+  var playing = false;
+  var timerIds = [];
+  var activeNodes = [];
+  var samples = {};
+  var speechOn = true;
+  var midiReady = false;
+
+  function el(id) { return document.getElementById(id); }
+  function status(msg) { var s = el('musicStatus'); if (s) { s.textContent = msg; } }
+  function llSend(msg) { if (window.__llSend) { window.__llSend(msg); } }
+  function ensureCtx() {
+    if (!ctx) { ctx = new AC(); }
+    if (ctx.state === 'suspended') { ctx.resume(); }
+    return ctx;
+  }
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  var NOTE_BASE = { c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6, gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11 };
+  function noteMidi(name) {
+    var s = String(name || '').toLowerCase().trim();
+    if (s.length === 0) { return 60; }
+    var pos = s.search(/[0-9]/);
+    var base = pos >= 0 ? s.slice(0, pos) : s;
+    var oct = pos >= 0 ? Number(s.slice(pos)) : 4;
+    if (NOTE_BASE.hasOwnProperty(base)) { return NOTE_BASE[base] + (oct + 1) * 12; }
+    return 60;
+  }
+  function noteFreq(name) { return midiToFreq(noteMidi(name)); }
+  function isDrum(name) {
+    return ['bd', 'kick', 'sd', 'snare', 'hh', 'hihat', 'oh', 'openhat', 'cp', 'clap', 'tom', 'rim', 'shaker', 'cowbell'].indexOf(name) >= 0;
+  }
+  function isNoteName(name) {
+    var s = String(name || '').toLowerCase();
+    var pos = s.search(/[0-9]/);
+    var base = pos >= 0 ? s.slice(0, pos) : s;
+    return NOTE_BASE.hasOwnProperty(base) && (pos < 0 || /^[0-9]$/.test(s.slice(pos)));
+  }
+
+  // Split a pattern into atoms, groups and repeat markers.
+  function tokenize(text) {
+    var out = [];
+    var i = 0;
+    var s = String(text || '');
+    while (i < s.length) {
+      var c = s.charAt(i);
+      if (c === ' ' || c === '\\t' || c === '\\r') { i++; continue; }
+      if (c === '[' || c === ']') { out.push(c); i++; continue; }
+      if (c === '*') {
+        var j = i + 1;
+        while (j < s.length && s.charAt(j) >= '0' && s.charAt(j) <= '9') { j++; }
+        out.push('*' + s.slice(i + 1, j));
+        i = j;
+        continue;
+      }
+      var k = i;
+      while (k < s.length && ' \\t\\r[]'.indexOf(s.charAt(k)) < 0) {
+        if (s.charAt(k) === '(') {
+          var depth = 1;
+          k++;
+          while (k < s.length && depth > 0) {
+            if (s.charAt(k) === '(') { depth++; }
+            if (s.charAt(k) === ')') { depth--; }
+            k++;
+          }
+        } else {
+          k++;
+        }
+      }
+      out.push(s.slice(i, k));
+      i = k;
+    }
+    return out;
+  }
+
+  function parseSeq(tokens, p) {
+    var items = [];
+    while (p.i < tokens.length && tokens[p.i] !== ']') {
+      var t = tokens[p.i++];
+      var item = null;
+      if (t === '[') {
+        var kids = parseSeq(tokens, p);
+        if (p.i < tokens.length && tokens[p.i] === ']') { p.i++; }
+        item = { group: kids, rep: 1 };
+      } else if (t.charAt(0) === '*') {
+        continue;
+      } else {
+        item = { atom: t, rep: 1 };
+      }
+      if (p.i < tokens.length && tokens[p.i].charAt(0) === '*') {
+        var n = Number(tokens[p.i].slice(1));
+        if (n >= 1) { item.rep = n; }
+        p.i++;
+      }
+      items.push(item);
+    }
+    return items;
+  }
+
+  function emitSeq(items, start, len, inst, out) {
+    var slots = items.length;
+    if (slots === 0) { return; }
+    var slotLen = len / slots;
+    for (var i = 0; i < slots; i++) {
+      var it = items[i];
+      var base = start + i * slotLen;
+      var reps = it.rep || 1;
+      for (var r = 0; r < reps; r++) {
+        var s0 = base + r * (slotLen / reps);
+        var s1 = slotLen / reps;
+        if (it.group) {
+          emitSeq(it.group, s0, s1, inst, out);
+        } else {
+          emitAtom(it.atom, s0, s1, inst, out);
+        }
+      }
+    }
+  }
+
+  function emitAtom(atom, start, len, inst, out) {
+    if (!atom || atom === '~' || atom === '-' || atom === '.') { return; }
+    var op = atom.indexOf('(');
+    if (op > 0 && atom.charAt(atom.length - 1) === ')') {
+      var fn = atom.slice(0, op).toLowerCase();
+      var inner = atom.slice(op + 1, atom.length - 1).trim();
+      var parts = inner.split(/[ ,]+/).filter(function (x) { return x; });
+      if (fn === 'say' || fn === 'word' || fn === 'speak') {
+        out.push({ pos: start, len: len, kind: 'speech', text: parts.join(' ') });
+        return;
+      }
+      if (fn === 'chord') {
+        for (var c = 0; c < parts.length; c++) {
+          out.push({ pos: start, len: len, kind: 'note', name: parts[c], inst: inst });
+        }
+        return;
+      }
+      var useInst = fn === 'note' ? inst : fn;
+      if (parts.length === 0) { return; }
+      var sub = len / parts.length;
+      for (var n = 0; n < parts.length; n++) {
+        out.push({ pos: start + n * sub, len: sub, kind: 'note', name: parts[n], inst: useInst });
+      }
+      return;
+    }
+    var low = atom.toLowerCase();
+    if (isDrum(low)) {
+      out.push({ pos: start, len: len, kind: 'drum', name: low });
+    } else if (isNoteName(low)) {
+      out.push({ pos: start, len: len, kind: 'note', name: low, inst: inst });
+    } else {
+      out.push({ pos: start, len: len, kind: 'sample', name: low });
+    }
+  }
+
+  function makeTrack(name, value) {
+    var toks = tokenize(value);
+    var seq = parseSeq(toks, { i: 0 });
+    var events = [];
+    emitSeq(seq, 0, 1, name, events);
+    return { name: name, events: events };
+  }
+
+  function parseSong(text) {
+    var song = { tempo: 100, tracks: [], words: [] };
+    var lines = String(text || '').split('\\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === '#') { continue; }
+      var pos = line.indexOf(':');
+      if (pos < 0) { continue; }
+      var key = line.slice(0, pos).trim().toLowerCase();
+      var val = line.slice(pos + 1).trim();
+      if (!val) { continue; }
+      if (key === 'tempo' || key === 'bpm') {
+        var n = Number(val.split(' ')[0]);
+        if (n >= 40 && n <= 260) { song.tempo = n; }
+      } else if (key === 'words' || key === 'lyrics' || key === 'say') {
+        var ws = val.split(/\\s+/);
+        for (var w = 0; w < ws.length; w++) { if (ws[w]) { song.words.push(ws[w]); } }
+      } else {
+        song.tracks.push(makeTrack(key, val));
+      }
+    }
+    return song;
+  }
+
+  function getNoise(c) {
+    if (c.__lumelNoise) { return c.__lumelNoise; }
+    var len = Math.floor(c.sampleRate * 1.0);
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
+    c.__lumelNoise = buf;
+    return buf;
+  }
+
+  function noiseBurst(c, dest, time, dur, type, freq, vol, liveNodes) {
+    var src = c.createBufferSource();
+    src.buffer = getNoise(c);
+    var flt = c.createBiquadFilter();
+    flt.type = type || 'highpass';
+    flt.frequency.setValueAtTime(freq || 3000, time);
+    var g = c.createGain();
+    g.gain.setValueAtTime(vol || 0.25, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    src.connect(flt); flt.connect(g); g.connect(dest);
+    src.start(time); src.stop(time + dur + 0.02);
+    if (liveNodes) { liveNodes.push(src); }
+  }
+
+  function oscTone(c, dest, time, type, startF, endF, dur, vol, liveNodes) {
+    var osc = c.createOscillator();
+    var g = c.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(startF, time);
+    if (endF && endF !== startF) { osc.frequency.exponentialRampToValueAtTime(Math.max(20, endF), time + dur); }
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, time + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g); g.connect(dest);
+    osc.start(time); osc.stop(time + dur + 0.03);
+    if (liveNodes) { liveNodes.push(osc); }
+  }
+
+  function playDrum(c, dest, time, name, liveNodes) {
+    if (name === 'bd' || name === 'kick') {
+      oscTone(c, dest, time, 'sine', 150, 45, 0.28, 0.8, liveNodes);
+    } else if (name === 'sd' || name === 'snare') {
+      noiseBurst(c, dest, time, 0.18, 'highpass', 1400, 0.32, liveNodes);
+      oscTone(c, dest, time, 'triangle', 190, 120, 0.09, 0.25, liveNodes);
+    } else if (name === 'hh') {
+      noiseBurst(c, dest, time, 0.045, 'highpass', 7500, 0.16, liveNodes);
+    } else if (name === 'oh' || name === 'openhat') {
+      noiseBurst(c, dest, time, 0.22, 'highpass', 6500, 0.16, liveNodes);
+    } else if (name === 'cp' || name === 'clap') {
+      noiseBurst(c, dest, time, 0.12, 'bandpass', 1200, 0.32, liveNodes);
+      noiseBurst(c, dest, time + 0.03, 0.12, 'bandpass', 1100, 0.24, liveNodes);
+    } else if (name === 'tom') {
+      oscTone(c, dest, time, 'sine', 140, 75, 0.2, 0.5, liveNodes);
+    } else if (name === 'rim') {
+      oscTone(c, dest, time, 'square', 820, 700, 0.035, 0.18, liveNodes);
+      noiseBurst(c, dest, time, 0.03, 'bandpass', 2000, 0.16, liveNodes);
+    } else if (name === 'shaker') {
+      noiseBurst(c, dest, time, 0.07, 'highpass', 5200, 0.12, liveNodes);
+    } else if (name === 'cowbell') {
+      oscTone(c, dest, time, 'square', 560, 560, 0.12, 0.16, liveNodes);
+      oscTone(c, dest, time, 'square', 845, 845, 0.12, 0.12, liveNodes);
+    } else {
+      noiseBurst(c, dest, time, 0.08, 'bandpass', 1800, 0.18, liveNodes);
+    }
+  }
+
+  function playNote(c, dest, time, name, len, inst, liveNodes) {
+    var f = noteFreq(name);
+    var kind = String(inst || '').toLowerCase();
+    if (kind.indexOf('bass') >= 0) {
+      oscTone(c, dest, time, 'triangle', f / 2, f / 2, Math.max(0.12, len * 0.95), 0.38, liveNodes);
+      oscTone(c, dest, time, 'sine', f, f, Math.max(0.1, len * 0.85), 0.16, liveNodes);
+    } else if (kind.indexOf('pad') >= 0) {
+      oscTone(c, dest, time, 'sine', f, f, Math.max(0.3, len * 1.4), 0.18, liveNodes);
+      oscTone(c, dest, time, 'triangle', f * 1.005, f * 1.005, Math.max(0.3, len * 1.3), 0.08, liveNodes);
+    } else if (kind.indexOf('bell') >= 0) {
+      oscTone(c, dest, time, 'sine', f, f, Math.max(0.3, len * 1.5), 0.26, liveNodes);
+      oscTone(c, dest, time, 'sine', f * 2.01, f * 2.01, Math.max(0.2, len), 0.1, liveNodes);
+    } else if (kind.indexOf('saw') >= 0) {
+      oscTone(c, dest, time, 'sawtooth', f, f, Math.max(0.1, len * 0.85), 0.12, liveNodes);
+    } else if (kind.indexOf('square') >= 0) {
+      oscTone(c, dest, time, 'square', f, f, Math.max(0.1, len * 0.8), 0.1, liveNodes);
+    } else if (kind.indexOf('sine') >= 0) {
+      oscTone(c, dest, time, 'sine', f, f, Math.max(0.1, len * 0.9), 0.28, liveNodes);
+    } else {
+      oscTone(c, dest, time, 'triangle', f, f, Math.max(0.12, len * 0.9), 0.26, liveNodes);
+    }
+  }
+
+  function playSound(c, dest, time, ev, trackName, liveNodes) {
+    if (ev.kind === 'drum') {
+      playDrum(c, dest, time, ev.name, liveNodes);
+    } else if (ev.kind === 'note') {
+      playNote(c, dest, time, ev.name, ev.len * (240 / 100) * 0.6, ev.inst || trackName, liveNodes);
+    } else if (ev.kind === 'sample') {
+      if (samples[ev.name]) {
+        var src = c.createBufferSource();
+        src.buffer = samples[ev.name];
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.7, time);
+        src.connect(g); g.connect(dest);
+        src.start(time);
+        if (liveNodes) { liveNodes.push(src); }
+      }
+    }
+  }
+
+  function clearTimers() {
+    for (var i = 0; i < timerIds.length; i++) {
+      var t = timerIds[i];
+      if (t.type === 'interval') { clearInterval(t.id); }
+      if (t.type === 'timeout') { clearTimeout(t.id); }
+    }
+    timerIds = [];
+    for (var n = 0; n < activeNodes.length; n++) {
+      try { activeNodes[n].stop(0); } catch (e) {}
+    }
+    activeNodes = [];
+    try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e) {}
+  }
+
+  function stop() {
+    playing = false;
+    clearTimers();
+    var spans = document.querySelectorAll('.karaoke-word');
+    for (var i = 0; i < spans.length; i++) { spans[i].classList.remove('active'); }
+    status('Stopped. Press Play to listen again.');
+  }
+
+  function buildKaraoke(words) {
+    var box = el('karaokeWords');
+    if (!box) { return; }
+    box.textContent = '';
+    for (var i = 0; i < words.length; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'karaoke-word';
+      sp.textContent = words[i];
+      box.appendChild(sp);
+      if (i < words.length - 1) { box.appendChild(document.createTextNode(' ')); }
+    }
+  }
+
+  function highlight(idx) {
+    var spans = document.querySelectorAll('.karaoke-word');
+    for (var i = 0; i < spans.length; i++) {
+      if (i === idx) { spans[i].classList.add('active'); }
+      else { spans[i].classList.remove('active'); }
+    }
+  }
+
+  function speakWord(word, idx) {
+    highlight(idx);
+    if (!speechOn) { return; }
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') { return; }
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function liveTracks(song) {
+    var c = ensureCtx();
+    playing = true;
+    clearActiveOnly();
+    buildKaraoke(song.words);
+    var cycleLen = 4 * 60 / song.tempo;
+    var nextTime = c.currentTime + 0.12;
+    var cycle = 0;
+    var wordCount = song.words.length;
+    status('Playing at ' + song.tempo + ' BPM. Tempo, tracks and words loop until you press Stop.');
+    function scheduleCycle(cyc, start) {
+      for (var t = 0; t < song.tracks.length; t++) {
+        var tr = song.tracks[t];
+        for (var e = 0; e < tr.events.length; e++) {
+          var ev = tr.events[e];
+          var when = start + ev.pos * cycleLen;
+          playSound(c, c.destination, when, { kind: ev.kind, name: ev.name, len: ev.len / 4, inst: ev.inst }, tr.name, activeNodes);
+        }
+      }
+      if (wordCount > 0) {
+        for (var slot = 0; slot < 4; slot++) {
+          var wi = (cyc * 4 + slot) % wordCount;
+          var wt = start + slot * (cycleLen / 4);
+          (function (idx, at) {
+            var ms = Math.max(0, (at - c.currentTime) * 1000);
+            var tid = setTimeout(function () { if (playing) { speakWord(song.words[idx], idx); } }, ms);
+            timerIds.push({ type: 'timeout', id: tid });
+          })(wi, wt);
+        }
+      }
+    }
+    var iv = setInterval(function () {
+      if (!playing) { return; }
+      while (nextTime < c.currentTime + 0.6) {
+        scheduleCycle(cycle, nextTime);
+        nextTime += cycleLen;
+        cycle++;
+      }
+    }, 120);
+    timerIds.push({ type: 'interval', id: iv });
+    scheduleCycle(0, nextTime);
+    nextTime += cycleLen;
+    cycle = 1;
+  }
+
+  function clearActiveOnly() {
+    for (var i = 0; i < timerIds.length; i++) {
+      var t = timerIds[i];
+      if (t.type === 'interval') { clearInterval(t.id); }
+      if (t.type === 'timeout') { clearTimeout(t.id); }
+    }
+    timerIds = [];
+    for (var n = 0; n < activeNodes.length; n++) { try { activeNodes[n].stop(0); } catch (e) {} }
+    activeNodes = [];
+    try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e) {}
+  }
+
+  function currentSongText() {
+    var ta = el('songText');
+    return ta ? ta.value : '';
+  }
+
+  function play() {
+    var song = parseSong(currentSongText());
+    if (song.tracks.length === 0 && song.words.length === 0) {
+      status('Write a pattern first, like: drums: bd hh sd hh');
+      return;
+    }
+    stop();
+    liveTracks(song);
+  }
+
+  function liveHit(name) {
+    var c = ensureCtx();
+    var low = String(name).toLowerCase();
+    if (isDrum(low)) {
+      playDrum(c, c.destination, c.currentTime + 0.01, low, null);
+    } else if (isNoteName(low)) {
+      playNote(c, c.destination, c.currentTime + 0.01, low, 0.4, 'pluck', null);
+    } else if (samples[low]) {
+      var src = c.createBufferSource();
+      src.buffer = samples[low];
+      src.connect(c.destination);
+      src.start(c.currentTime + 0.01);
+    } else {
+      playNote(c, c.destination, c.currentTime + 0.01, low, 0.4, 'pluck', null);
+    }
+  }
+
+  function liveFreq(freq) {
+    var c = ensureCtx();
+    oscTone(c, c.destination, c.currentTime + 0.01, 'triangle', freq, freq, 0.35, 0.28, null);
+  }
+
+  function encodeWav(buffer) {
+    var channels = Math.min(2, buffer.numberOfChannels);
+    var length = buffer.length;
+    var bytesPerSample = 2;
+    var blockAlign = channels * bytesPerSample;
+    var dataSize = length * blockAlign;
+    var out = new ArrayBuffer(44 + dataSize);
+    var view = new DataView(out);
+    function wstr(off, s) { for (var i = 0; i < s.length; i++) { view.setUint8(off + i, s.charCodeAt(i)); } }
+    wstr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); wstr(8, 'WAVE');
+    wstr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true); view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * blockAlign, true);
+    view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
+    wstr(36, 'data'); view.setUint32(40, dataSize, true);
+    var chans = [];
+    for (var c = 0; c < channels; c++) { chans.push(buffer.getChannelData(c)); }
+    var off = 44;
+    for (var i = 0; i < length; i++) {
+      for (var c2 = 0; c2 < channels; c2++) {
+        var v = Math.max(-1, Math.min(1, chans[c2][i]));
+        view.setInt16(off, v < 0 ? v * 32768 : v * 32767, true);
+        off += 2;
+      }
+    }
+    return out;
+  }
+
+  function bufToBase64(buf) {
+    var bytes = new Uint8Array(buf);
+    var out = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      var sub = bytes.subarray(i, Math.min(bytes.length, i + chunk));
+      out += String.fromCharCode.apply(null, sub);
+    }
+    return btoa(out);
+  }
+
+  function exportWav() {
+    var song = parseSong(currentSongText());
+    if (song.tracks.length === 0) { status('Add a track before exporting.'); return; }
+    var Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Offline) { status('WAV export is not available in this window.'); return; }
+    var cycles = 4;
+    var cycleLen = 4 * 60 / song.tempo;
+    var duration = cycleLen * cycles + 0.6;
+    var rate = 44100;
+    var off = new Offline(2, Math.ceil(rate * duration), rate);
+    for (var cyc = 0; cyc < cycles; cyc++) {
+      for (var t = 0; t < song.tracks.length; t++) {
+        var tr = song.tracks[t];
+        for (var e = 0; e < tr.events.length; e++) {
+          var ev = tr.events[e];
+          if (ev.kind === 'speech') { continue; }
+          var when = 0.05 + cyc * cycleLen + ev.pos * cycleLen;
+          playSound(off, off.destination, when, { kind: ev.kind, name: ev.name, len: ev.len / 4, inst: ev.inst }, tr.name, null);
+        }
+      }
+    }
+    status('Rendering WAV...');
+    off.startRendering().then(function (rendered) {
+      var wav = encodeWav(rendered);
+      var b64 = bufToBase64(wav);
+      var nameBox = el('songName');
+      var nm = (nameBox && nameBox.value ? nameBox.value : 'lumel-song').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      if (!nm) { nm = 'lumel-song'; }
+      status('Saving ' + nm + '.wav to your Downloads folder...');
+      llSend('EXPORT|' + nm + '.wav|' + b64);
+    }).catch(function (err) {
+      status('WAV export failed: ' + err.message);
+    });
+  }
+
+  function loadSamples(fileList) {
+    if (!fileList || fileList.length === 0) { return; }
+    ensureCtx();
+    for (var i = 0; i < fileList.length; i++) {
+      (function (file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          ctx.decodeAudioData(reader.result).then(function (decoded) {
+            var nm = file.name.replace(/\\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            if (!nm) { nm = 'sample'; }
+            samples[nm] = decoded;
+            var st = el('sampleStatus');
+            if (st) { st.textContent = 'Loaded sounds: ' + Object.keys(samples).join(', ') + '. Use the name in a track, like mybeat: ' + nm; }
+          }).catch(function () {
+            var st2 = el('sampleStatus');
+            if (st2) { st2.textContent = 'Could not read ' + file.name + '. Try a WAV or MP3 file.'; }
+          });
+        };
+        reader.readAsArrayBuffer(file);
+      })(fileList[i]);
+    }
+  }
+
+  function initMidi() {
+    var st = el('midiStatus');
+    if (!navigator.requestMIDIAccess) {
+      if (st) { st.textContent = 'USB MIDI is not offered by this window. Use the pads or your keyboard.'; }
+      return;
+    }
+    navigator.requestMIDIAccess().then(function (access) {
+      var names = [];
+      function attach(input) {
+        names.push(input.name || 'MIDI input');
+        input.onmidimessage = function (msg) {
+          var d = msg.data;
+          if (!d || d.length < 2) { return; }
+          var cmd = d[0] & 0xf0;
+          if (cmd === 0x90 && d[2] > 0) {
+            liveFreq(midiToFreq(d[1]));
+            if (st) { st.textContent = 'MIDI connected: ' + names.join(', ') + ' (last note ' + d[1] + ')'; }
+          }
+        };
+      }
+      var inputs = access.inputs.values();
+      for (var it = inputs.next(); !it.done; it = inputs.next()) { attach(it.value); }
+      access.onstatechange = function (ev) {
+        if (ev.port && ev.port.type === 'input' && ev.port.state === 'connected') { attach(ev.port); }
+      };
+      if (st) {
+        st.textContent = names.length ? 'MIDI connected: ' + names.join(', ') : 'No USB MIDI device found yet. Plug one in, then press a key.';
+      }
+      midiReady = true;
+    }).catch(function () {
+      if (st) { st.textContent = 'USB MIDI could not start in this window. Use the pads or keyboard.'; }
+    });
+  }
+
+  function initAnim() {
+    var card = el('animCard');
+    if (!card) { return; }
+    var slides = card.querySelectorAll('.anim-slide');
+    if (slides.length === 0) { return; }
+    var cur = 0;
+    var timer = null;
+    var speaking = false;
+    var countEl = el('animCount');
+    function show(i) {
+      cur = (i + slides.length) % slides.length;
+      for (var k = 0; k < slides.length; k++) {
+        if (k === cur) { slides[k].classList.add('active'); }
+        else { slides[k].classList.remove('active'); }
+      }
+      if (countEl) { countEl.textContent = 'Slide ' + (cur + 1) + ' of ' + slides.length; }
+      if (speaking && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        try {
+          window.speechSynthesis.cancel();
+          var cap = slides[cur].getAttribute('data-caption') || slides[cur].textContent;
+          var u = new SpeechSynthesisUtterance(cap);
+          u.lang = 'en-US';
+          u.rate = 0.95;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+    function stopAuto() {
+      speaking = false;
+      if (timer) { clearInterval(timer); timer = null; }
+      var pb = el('animPlay');
+      if (pb) { pb.textContent = 'Play slides'; }
+      try { if (window.speechSynthesis) { window.speechSynthesis.cancel(); } } catch (e) {}
+    }
+    function startAuto() {
+      speaking = true;
+      var pb = el('animPlay');
+      if (pb) { pb.textContent = 'Pause slides'; }
+      show(cur);
+      timer = setInterval(function () { show(cur + 1); }, 5200);
+    }
+    var prev = el('animPrev');
+    var next = el('animNext');
+    var pb = el('animPlay');
+    if (prev) { prev.addEventListener('click', function () { stopAuto(); show(cur - 1); }); }
+    if (next) { next.addEventListener('click', function () { stopAuto(); show(cur + 1); }); }
+    if (pb) { pb.addEventListener('click', function () { if (speaking) { stopAuto(); } else { startAuto(); } }); }
+    show(0);
+  }
+
+  function init() {
+    if (!el('studioRoot')) { initAnim(); return; }
+    var playBtn = el('musicPlay');
+    var stopBtn = el('musicStop');
+    var expBtn = el('musicExport');
+    var upload = el('sampleInput');
+    if (playBtn) { playBtn.addEventListener('click', play); }
+    if (stopBtn) { stopBtn.addEventListener('click', stop); }
+    if (expBtn) { expBtn.addEventListener('click', exportWav); }
+    if (upload) { upload.addEventListener('change', function () { loadSamples(upload.files); }); }
+    var pads = document.querySelectorAll('[data-hit]');
+    for (var i = 0; i < pads.length; i++) {
+      (function (b) { b.addEventListener('click', function () { liveHit(b.getAttribute('data-hit')); }); })(pads[i]);
+    }
+    document.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      if (t && t.tagName && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(t.tagName) >= 0) { return; }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+      var map = { a: 'bd', s: 'sd', d: 'hh', f: 'oh', g: 'cp', h: 'tom', j: 'rim', z: 'c4', x: 'd4', c: 'e4', v: 'f4', b: 'g4', n: 'a4', m: 'b4' };
+      var hit = map[String(ev.key).toLowerCase()];
+      if (hit) { ev.preventDefault(); liveHit(hit); }
+    });
+    initMidi();
+    status('Ready. Press Play to hear the loop. Keys A to J are drums; Z to M are notes.');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  window.LumelMusic = { play: play, stop: stop, parseSong: parseSong };
+})();
+"
+}

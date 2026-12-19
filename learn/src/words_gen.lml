@@ -1,0 +1,215 @@
+# words_gen.lml - offline poem, rap and story generator.
+# It uses word lists, rhymes and templates only. No network is used.
+
+task wg_pick(xs) {
+    if count(xs) == 0 {
+        return ""
+    }
+    make i = floor(random() * count(xs)) + 1
+    if i < 1 {
+        set i = 1
+    }
+    if i > count(xs) {
+        set i = count(xs)
+    }
+    return xs[i]
+}
+
+task wg_clean_topic(t) {
+    make v = trim(t)
+    if v == "" {
+        return "the morning sky"
+    }
+    return v
+}
+
+task wg_rhymes_table(word) {
+    make w = lower(trim(word))
+    make pairs = [
+        ["night", ["light", "bright", "flight", "sight", "right"]],
+        ["day", ["way", "play", "stay", "say", "ray"]],
+        ["heart", ["start", "part", "art", "smart"]],
+        ["beat", ["street", "heat", "neat", "seat", "repeat"]],
+        ["sound", ["round", "ground", "found", "bound"]],
+        ["dream", ["stream", "beam", "team", "gleam"]],
+        ["time", ["rhyme", "climb", "prime", "chime"]],
+        ["song", ["long", "strong", "along", "belong"]],
+        ["blue", ["true", "new", "view", "through"]],
+        ["fire", ["higher", "wire", "desire", "choir"]],
+        ["mind", ["find", "kind", "behind", "wind"]],
+        ["road", ["code", "mode", "load", "showed"]]
+    ]
+    for each row in pairs {
+        if row[1] == w {
+            return row[2]
+        }
+    }
+    return []
+}
+
+task wg_rhyme(word, used) {
+    make opts = wg_rhymes_table(word)
+    make clean = []
+    for each o in opts {
+        if find(used, o) == 0 {
+            set clean = append(clean, o)
+        }
+    }
+    if count(clean) > 0 {
+        return wg_pick(clean)
+    }
+    make fallback = ["day", "way", "night", "light", "beat", "street", "sound", "round", "song", "long", "dream", "stream"]
+    return wg_pick(fallback)
+}
+
+task wg_article(word) {
+    if count(word) == 0 {
+        return "a"
+    }
+    make c = lower(slice(word, 1, 1))
+    if contains("aeiou", c) {
+        return "an"
+    }
+    return "a"
+}
+
+task gen_poem(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make used = []
+    make start = "A small " + mood + " poem about " + topic + "."
+    set out = append(out, start)
+    set out = append(out, "")
+    make nouns = ["light", "street", "heart", "sound", "dream", "song", "road", "mind"]
+    make verbs = ["moves", "waits", "sings", "turns", "stays", "breathes", "shines", "calls"]
+    make adjs = ["quiet", "bright", "soft", "steady", "open", "gentle", "brave", "clear"]
+    make i = 1
+    make target = lines
+    if target < 4 {
+        set target = 4
+    }
+    if target > 16 {
+        set target = 16
+    }
+    while i <= target {
+        make a = wg_pick(adjs)
+        make n = wg_pick(nouns)
+        make n2 = wg_pick(nouns)
+        if i % 2 == 1 {
+            make line = "In " + topic + ", " + wg_article(a) + " " + a + " " + n + " " + wg_pick(verbs) + "."
+            set out = append(out, line)
+            set used = append(used, n)
+        } else {
+            make r = wg_rhyme(n2, used)
+            make line = "It " + wg_pick(verbs) + " with " + n2 + " and " + r + ", " + mood + " and true."
+            set out = append(out, line)
+        }
+        set i = i + 1
+    }
+    set out = append(out, "")
+    set out = append(out, "Read it slowly. Which line feels the strongest?")
+    return join(out, "\n")
+}
+
+task gen_rap(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make target = lines
+    if target < 4 {
+        set target = 4
+    }
+    if target > 20 {
+        set target = 20
+    }
+    set out = append(out, "A " + mood + " rap about " + topic + ".")
+    set out = append(out, "")
+    make places = ["the hall", "the street", "the studio", "the classroom", "the kitchen", "the park"]
+    make actions = ["make a beat", "take a seat", "write it neat", "move your feet", "keep it sweet", "feel the heat"]
+    make used = []
+    make i = 1
+    while i <= target {
+        make p = wg_pick(places)
+        make a1 = wg_pick(actions)
+        make r1 = wg_rhyme(slice(a1, count(a1) - 2, 3), used)
+        if i % 4 == 1 {
+            set out = append(out, "Yo, " + topic + " in " + p + ", " + a1 + ".")
+            set used = append(used, p)
+        }
+        if i % 4 == 2 {
+            set out = append(out, "Keep the " + mood + " flow, do not wait, " + a1 + ".")
+        }
+        if i % 4 == 3 {
+            set out = append(out, "Every small step is " + wg_article(topic) + " part of the " + wg_pick(["start", "art", "chart", "heart"]) + ".")
+        }
+        if i % 4 == 0 {
+            set out = append(out, "Say " + topic + " loud, let the " + wg_pick(["beat", "sound", "crowd", "line"]) + " " + wg_pick(["drop", "pop", "lock", "stop"]) + ".")
+        }
+        set i = i + 1
+    }
+    set out = append(out, "")
+    set out = append(out, "Tip: speak one line on each beat. Send these words to the Music Studio.")
+    return join(out, "\n")
+}
+
+task gen_story(topic, mood, lines) {
+    set topic = wg_clean_topic(topic)
+    make out = []
+    make target = lines
+    if target < 3 {
+        set target = 3
+    }
+    if target > 10 {
+        set target = 10
+    }
+    make names = ["Mira", "Jon", "Tala", "Ravi", "Lina", "Omar"]
+    make things = ["a paper map", "a small lamp", "a heavy box", "a bright coin", "a folded note", "a broken clock"]
+    make places = ["by the river", "near the old school", "inside a quiet shop", "on a high hill", "at the edge of town"]
+    make hero = wg_pick(names)
+    set out = append(out, "A " + mood + " story about " + topic + ".")
+    set out = append(out, "")
+    set out = append(out, "One morning, " + hero + " found " + wg_pick(things) + " " + wg_pick(places) + ".")
+    make i = 2
+    while i <= target {
+        if i == target {
+            set out = append(out, hero + " smiled and knew that " + topic + " would stay with them for a long time.")
+        } else {
+            if i % 3 == 0 {
+                set out = append(out, hero + " stopped and listened. The wind carried a soft " + wg_pick(["song", "hum", "call", "ring"]) + " from far away.")
+            } else {
+                set out = append(out, "Then " + hero + " took a careful step and found " + wg_pick(["a new path", "a kind friend", "a clear sign", "a simple plan"]) + ".")
+            }
+        }
+        set i = i + 1
+    }
+    set out = append(out, "")
+    set out = append(out, "The end. Try changing one word to make the story yours.")
+    return join(out, "\n")
+}
+
+task gen_rhymes(topic, mood, lines) {
+    make w = trim(topic)
+    if w == "" {
+        set w = "day"
+    }
+    make hits = wg_rhymes_table(w)
+    make out = []
+    set out = append(out, "Rhyme ideas for " + w + ":")
+    if count(hits) == 0 {
+        make endings = ["-ay: day, way, play, stay, say", "-ight: night, light, bright, flight, sight", "-eat: beat, street, heat, neat, seat", "-ound: sound, round, ground, found", "-ong: song, long, strong, along", "-ime: time, rhyme, climb, chime", "-ue: blue, true, new, view"]
+        set out = append(out, "Try one of these families:")
+        for each e in endings {
+            set out = append(out, "  " + e)
+        }
+        set out = append(out, "")
+    } else {
+        for each h in hits {
+            set out = append(out, "  " + w + " / " + h)
+        }
+        set out = append(out, "")
+    }
+    set out = append(out, "Quick rhyme lines:")
+    make r = wg_rhyme(w, [])
+    set out = append(out, "  I saw " + w + " and thought of " + r + ",")
+    set out = append(out, "  A small clear idea that can light up the dark.")
+    return join(out, "\n")
+}

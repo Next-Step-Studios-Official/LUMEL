@@ -1,0 +1,130 @@
+# course_u2.lml - Unit 2: Values and text.
+
+task u2_data() {
+    return "
+U||2||Values and text||Name your data and shape words with Lumel calls.
+L||u2l1||2||Variables with make and set||5
+I||A variable is a named place that holds a value. Use make to create it and set to change it.
+H||Make a variable
+P||The word make creates a variable and puts a value inside it. After that, use the name to read the value.
+C||make score = 10
+C||say(text(score))
+H||Change a variable
+P||Use set when you want to replace the value. Use the old value on the right to build a new one.
+C||set score = score + 5
+C||say(text(score))
+H||Names
+P||A name can have letters, numbers, and underscores. It must start with a letter or an underscore. Pick clear names like total_price instead of t.
+K||make creates. set changes.
+PR||Make a variable for your favorite number. Add 1 with set and print it.||Use make then set then say.
+PS||make lucky = 7
+PS||set lucky = lucky + 1
+PS||say(text(lucky))
+Q||choice||Which word creates a new variable?||make~~set~~say||1||make creates a variable.
+Q||blank||What value is in score after these lines? make score = 4 then set score = score * 3||12||_||4 times 3 is 12.
+L||u2l2||2||Values and types||5
+I||Every value has a type. The main types are number, text, bool, list, and record.
+H||The basic types
+P||A number is 42 or 3.5. Text is words inside quotes. A bool is true or false. nothing means no value yet.
+C||make n = 42
+C||make word = `Lumel`
+C||make ready = true
+C||make empty = nothing
+H||Ask for the type
+P||The type call tells you the name of a value type. It returns text.
+C||say(type(n))
+C||say(type(word))
+C||say(type(ready))
+K||The word bool means true or false.
+H||Why types matter
+P||n + 1 works because both sides are numbers. Joining text with + needs text on both sides, so use text to convert a number first.
+C||say(text(n) + ` points`)
+PR||Make one number, one text, and one bool. Print each type.||Call type on each name.
+PS||make a = 5
+PS||make b = `five`
+PS||make c = false
+PS||say(type(a) + ` ` + type(b) + ` ` + type(c))
+Q||choice||What does type(true) return?||bool~~number~~text||1||true and false have type bool.
+Q||blank||Which call turns a number into text?||text||_||text(42) gives the text 42.
+L||u2l3||2||Working with text||5
+I||Lumel has many calls that change or inspect text. They return new text. They do not change the old value.
+H||Case and spaces
+P||lower makes all letters small. upper makes them capitals. trim removes spaces at the start and end.
+C||make raw = `  Hello World  `
+C||say(`[` + trim(raw) + `]`)
+C||say(lower(`LUMEL`))
+C||say(upper(`lumel`))
+H||Find and replace
+P||contains checks if text has a part. replace swaps every match with new text. count tells you how many characters are in text.
+C||make line = `red fish, blue fish`
+C||say(text(contains(line, `fish`)))
+C||say(replace(line, `fish`, `cat`))
+C||say(text(count(line)))
+H||Split and join
+P||split cuts text into a list of parts. join puts a list back together with a separator.
+C||make parts = split(`a,b,c`, `,`)
+C||say(text(count(parts)))
+C||say(join(parts, ` - `))
+PR||Take the text  Lumel is fun  and trim it. Then print it in capitals.||Use trim and upper inside one say.
+PS||make s = `  Lumel is fun  `
+PS||say(upper(trim(s)))
+Q||choice||What does trim do?||Removes spaces at the ends~~Removes all spaces~~Makes letters small||1||trim only cleans the two ends.
+Q||blank||What does join(split(`a b c`, ` `), `-`) return?||a-b-c||_||The parts are joined with a dash.
+Q||tf||trim removes every space in the text, even spaces in the middle.||True~~False||2||False. trim only removes spaces at the start and end.
+L||u2l4||2||Slicing and searching text||5
+I||Sometimes you need one piece of text. slice, text_at, and find help you cut and search.
+H||Positions start at 1
+P||In Lumel, the first character is at position 1. slice takes a start position and how many characters you want.
+C||make word = `Lumel`
+C||say(slice(word, 1, 3))
+C||say(slice(word, 3, 2))
+C||say(text_at(word, 5))
+H||Find a part
+P||find returns the position of the first match. It returns 0 if the part is not there. text_find lets you pick a start position.
+C||make line = `learn lumel with lumel`
+C||say(text(find(line, `lumel`)))
+C||say(text(text_find(line, `lumel`, 7)))
+C||say(text(find(line, `python`)))
+H||Check the ends
+P||starts_with and ends_with check the first or last part. reverse turns text around.
+C||say(text(starts_with(`lumel`, `lu`)))
+C||say(text(ends_with(`lumel`, `el`)))
+C||say(reverse(`abc`))
+PR||Print the last two letters of the word Lumel.||Use slice with start 4 and length 2.
+PS||say(slice(`Lumel`, 4, 2))
+Q||choice||What does find return when there is no match?||0~~-1~~nothing||1||Lumel uses 0 to mean not found.
+Q||order||Put these lines in an order that prints mel.||say(slice(word, 3, 3))~~make word = `Lumel`||2,1||Make the variable first, then slice it.
+L||u2l5||2||Clear names and comments||5
+I||Code is easier to read when names are clear and comments explain why. Short clear code helps you and other people.
+H||Names that tell a story
+P||Use names that describe the value. total_price is easier to understand than x. Keep one style: lowercase words joined by underscores.
+H||Useful comments
+P||A comment should explain why, not repeat the code. Put a short note above a tricky step or a rule.
+C||# Price is in cents to keep money exact.
+C||make price_cents = 1250
+C||make tax_cents = round(price_cents * 8 / 100)
+C||say(`Tax: ` + text(tax_cents) + ` cents`)
+H||Small steps
+P||Make one change, run the program, and look at the result. Small steps make mistakes easy to find.
+K||Clear names and small steps lower the mental load.
+PR||Rename a vague variable like x to a clear name in your head. Write a line that stores a score.||Use lowercase words with underscores.
+PS||make best_score = 0
+Q||choice||Which name is easiest to understand?||total_price~~tp~~x||1||Describes what it holds.
+Q||blank||Which symbol starts a comment?||#||_||Lumel skips text from # to the end of the line.
+PRJ||u2||Word Counter||Count the words and characters in a sentence.||word_counter.lml
+H||What you will build
+P||Ask for a sentence. Use the built-in text module to count words and characters.
+STEP||Start word_counter.lml with import `text` on the first line.
+STEP||Read a sentence with trim(input(...)).
+STEP||Call words from the text module and count the items.
+STEP||Print the word count and the character count.
+K||The text module words call handles extra spaces between words.
+C||import `text`
+C||say(`Word Counter`)
+C||make line = trim(input(`Type a sentence: `))
+C||say(`Words: ` + text(count(words(line))))
+C||say(`Characters: ` + text(count(line)))
+STEP||Try an empty line. What does it print?
+K||To join text and a number, wrap the number with text.
+"
+}

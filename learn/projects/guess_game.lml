@@ -1,0 +1,22 @@
+import "random"
+say("Guess a number from 1 to 20.")
+make secret = random_int(1, 20)
+make tries = 0
+make done = false
+make guess = 0
+make answer = ""
+while not done {
+    set answer = trim(input("Your guess: "))
+    set guess = number(answer)
+    set tries = tries + 1
+    if guess == secret {
+        say("Correct! You took " + text(tries) + " tries.")
+        set done = true
+    } else {
+        if guess < secret {
+            say("Too low.")
+        } else {
+            say("Too high.")
+        }
+    }
+}

@@ -1,0 +1,2188 @@
+# main.lml - Lumel Learn. A calm, offline course for the Lumel language.
+# The whole app is written in Lumel. The program serves a local screen to the
+# browser on this computer only and saves progress in a small local file.
+
+import "course"
+import "ui"
+import "studio_js"
+import "words_gen"
+
+make g_port = 47810
+make g_open = true
+make g_data_override = ""
+make g_data_dir = ""
+make g_progress_path = ""
+make g_server = 0
+make g_req = []
+make g_client = -1
+make g_method = ""
+make g_path = ""
+make g_query = ""
+make g_body = ""
+make g_lines = []
+make g_done_lessons = []
+make g_done_projects = []
+make g_learner_name = ""
+make g_resp_html = ""
+make g_resp_redirect = ""
+make g_assets_dir = ""
+make g_flash = ""
+make g_studio_name = "first-beat"
+make g_studio_text = ""
+make g_words_result = ""
+make g_words_kind = "poem"
+make g_ev = ""
+make g_ep = []
+make g_etype = ""
+make g_aid = ""
+make g_ap = ""
+make g_setup_mode = false
+make g_setup_stage = "welcome"
+make g_setup_error = ""
+make g_setup_dir = ""
+make g_setup_dir_custom = ""
+make g_setup_platform = ""
+make g_setup_payload = ""
+make g_setup_payload_override = ""
+make g_setup_install_override = ""
+make g_setup_path_opt = true
+make g_setup_shortcut_opt = true
+make g_setup_ext_opt = true
+make g_setup_step = 0
+make g_setup_log = ""
+make g_setup_errors = 0
+
+# ---------- small helpers ----------
+
+task pad_part(p, idx) {
+    if count(p) >= idx {
+        return p[idx]
+    }
+    return ""
+}
+
+task to_dq(s) {
+    return replace(s, "`", "\"")
+}
+
+task esc(s) {
+    make a = to_dq(s)
+    set a = replace(a, "&", "&amp;")
+    set a = replace(a, "<", "&lt;")
+    set a = replace(a, ">", "&gt;")
+    set a = replace(a, "\"", "&quot;")
+    set a = replace(a, "'", "&#39;")
+    return a
+}
+
+task find_line(kind, field_name, value) {
+    for each it in g_lines {
+        if it.kind == kind {
+            if field_name == "a" and it.a == value {
+                return it
+            }
+            if field_name == "b" and it.b == value {
+                return it
+            }
+        }
+    }
+    return {}
+}
+
+task kind_rows(kind) {
+    make out = []
+    for each it in g_lines {
+        if it.kind == kind {
+            set out = append(out, it)
+        }
+    }
+    return out
+}
+
+task ctx_rows(ctx) {
+    make out = []
+    for each it in g_lines {
+        if it.ctx == ctx {
+            set out = append(out, it)
+        }
+    }
+    return out
+}
+
+task ctx_kind(ctx, kind) {
+    make out = []
+    for each it in g_lines {
+        if it.ctx == ctx and it.kind == kind {
+            set out = append(out, it)
+        }
+    }
+    return out
+}
+
+task unit_row(num) {
+    for each it in kind_rows("U") {
+        if it.a == text(num) {
+            return it
+        }
+    }
+    return {}
+}
+
+task lesson_row(id) {
+    for each it in kind_rows("L") {
+        if it.a == id {
+            return it
+        }
+    }
+    return {}
+}
+
+task lesson_rows_for(unitnum) {
+    make out = []
+    for each it in kind_rows("L") {
+        if it.b == text(unitnum) {
+            set out = append(out, it)
+        }
+    }
+    return out
+}
+
+task project_row(key) {
+    for each it in kind_rows("PRJ") {
+        if it.a == key {
+            return it
+        }
+    }
+    return {}
+}
+
+task first_lesson_id() {
+    make ls = kind_rows("L")
+    if count(ls) > 0 {
+        return ls[1].a
+    }
+    return "u1l1"
+}
+
+task first_unfinished_lesson() {
+    for each it in kind_rows("L") {
+        if not is_lesson_done(it.a) {
+            return it.a
+        }
+    }
+    return first_lesson_id()
+}
+
+task next_lesson_id(id) {
+    make ls = kind_rows("L")
+    make i = 1
+    while i <= count(ls) {
+        if ls[i].a == id {
+            if i < count(ls) {
+                return ls[i + 1].a
+            }
+            return ""
+        }
+        set i = i + 1
+    }
+    return ""
+}
+
+task prev_lesson_id(id) {
+    make ls = kind_rows("L")
+    make i = 1
+    while i <= count(ls) {
+        if ls[i].a == id {
+            if i > 1 {
+                return ls[i - 1].a
+            }
+            return ""
+        }
+        set i = i + 1
+    }
+    return ""
+}
+
+task unit_done_count(num) {
+    make n = 0
+    for each it in lesson_rows_for(num) {
+        if is_lesson_done(it.a) {
+            set n = n + 1
+        }
+    }
+    return n
+}
+
+task total_lessons() {
+    return count(kind_rows("L"))
+}
+
+task total_projects() {
+    return count(kind_rows("PRJ"))
+}
+
+task unit_lesson_count(num) {
+    return count(lesson_rows_for(num))
+}
+
+task last_project_key() {
+    make ps = kind_rows("PRJ")
+    if count(ps) > 0 {
+        return ps[count(ps)].a
+    }
+    return ""
+}
+
+task all_lessons_done() {
+    for each it in kind_rows("L") {
+        if not is_lesson_done(it.a) {
+            return false
+        }
+    }
+    return true
+}
+
+task all_projects_done() {
+    for each it in kind_rows("PRJ") {
+        if not is_project_done(it.a) {
+            return false
+        }
+    }
+    return true
+}
+
+# ---------- progress file ----------
+
+task ensure_dir_path(p) {
+    if p == "" {
+        return false
+    }
+    if file_exists(p) {
+        return true
+    }
+    make parent = dir_name(p)
+    if parent != "" and parent != p {
+        ensure_dir_path(parent)
+    }
+    make_dir(p)
+    return file_exists(p)
+}
+
+task choose_data_dir() {
+    if g_data_override != "" {
+        return g_data_override
+    }
+    make appdata = env("APPDATA")
+    if appdata != "" {
+        return path_join(appdata, "LumelLearn")
+    }
+    make home = env("HOME")
+    make exe = exe_path()
+    if contains(exe, ".app/Contents/MacOS") and home != "" {
+        return path_join(path_join(path_join(home, "Library"), "Application Support"), "LumelLearn")
+    }
+    make xdg = env("XDG_DATA_HOME")
+    if xdg != "" {
+        return path_join(xdg, "LumelLearn")
+    }
+    if home != "" {
+        return path_join(path_join(path_join(home, ".local"), "share"), "LumelLearn")
+    }
+    return path_join(temp_dir(), "LumelLearn")
+}
+
+task is_lesson_done(id) {
+    return find(g_done_lessons, id) > 0
+}
+
+task is_project_done(key) {
+    return find(g_done_projects, key) > 0
+}
+
+task save_progress() {
+    ensure_dir_path(g_data_dir)
+    make out = []
+    for each id in g_done_lessons {
+        set out = append(out, "LESSON||" + id)
+    }
+    for each key in g_done_projects {
+        set out = append(out, "PROJECT||" + key)
+    }
+    set out = append(out, "NAME||" + g_learner_name)
+    write_path(g_progress_path, join(out, "\n") + "\n")
+}
+
+task load_progress() {
+    set g_done_lessons = []
+    set g_done_projects = []
+    set g_learner_name = ""
+    if g_progress_path != "" and file_exists(g_progress_path) {
+        make ls = read_lines(g_progress_path)
+        for each ln in ls {
+            make p = split(ln, "||")
+            if count(p) >= 2 {
+                if p[1] == "LESSON" {
+                    set g_done_lessons = append(g_done_lessons, p[2])
+                }
+                if p[1] == "PROJECT" {
+                    set g_done_projects = append(g_done_projects, p[2])
+                }
+                if p[1] == "NAME" {
+                    set g_learner_name = p[2]
+                }
+            }
+        }
+    }
+}
+
+task mark_lesson_done(id) {
+    if not is_lesson_done(id) {
+        set g_done_lessons = append(g_done_lessons, id)
+        save_progress()
+    }
+}
+
+task mark_project(key) {
+    if not is_project_done(key) {
+        set g_done_projects = append(g_done_projects, key)
+        save_progress()
+    }
+}
+
+task unmark_project(key) {
+    make pos = find(g_done_projects, key)
+    if pos > 0 {
+        set g_done_projects = remove(g_done_projects, pos)
+        save_progress()
+    }
+}
+
+# ---------- course parser ----------
+
+task parse_course() {
+    make all = course_text() + "\n" + reference_data()
+    make ls = split(all, "\n")
+    make ctx = ""
+    make cur_unit = ""
+    make cur_ref = ""
+    set g_lines = []
+    for each line in ls {
+        make t = trim(line)
+        if t != "" {
+            make p = split(t, "||")
+            make kind = p[1]
+            if kind == "U" {
+                set cur_unit = pad_part(p, 2)
+                set cur_ref = ""
+                set ctx = "unit:" + cur_unit
+            }
+            if kind == "L" {
+                set cur_ref = ""
+                set ctx = pad_part(p, 2)
+            }
+            if kind == "PRJ" {
+                set cur_ref = ""
+                set ctx = "prj:" + pad_part(p, 2)
+            }
+            if kind == "R" {
+                set cur_ref = pad_part(p, 2)
+                set ctx = "ref:" + cur_ref
+            }
+            if kind == "G" {
+                set ctx = "glossary"
+            }
+            set g_lines = append(g_lines, { kind: kind, a: pad_part(p, 2), b: pad_part(p, 3), c: pad_part(p, 4), d: pad_part(p, 5), e: pad_part(p, 6), ctx: ctx, unit: cur_unit })
+        }
+    }
+}
+
+# ---------- request helpers ----------
+
+task parse_form(body) {
+    make form = {}
+    if body == "" {
+        return form
+    }
+    make pairs = split(body, "&")
+    for each pair in pairs {
+        make item = trim(pair)
+        if item != "" {
+            make pos = text_find(item, "=", 1)
+            if pos > 0 {
+                make k = url_decode(slice(item, 1, pos - 1))
+                make v = url_decode(slice(item, pos + 1, count(item) - pos))
+                set form = put(form, k, v)
+            } else {
+                set form = put(form, url_decode(item), "")
+            }
+        }
+    }
+    return form
+}
+
+task query_param(query, name) {
+    if query == "" {
+        return ""
+    }
+    make pairs = split(query, "&")
+    for each pair in pairs {
+        make pos = text_find(pair, "=", 1)
+        if pos > 0 {
+            make k = url_decode(slice(pair, 1, pos - 1))
+            if k == name {
+                return url_decode(slice(pair, pos + 1, count(pair) - pos))
+            }
+        }
+    }
+    return ""
+}
+
+task send_html(body, status) {
+    set g_resp_html = body
+}
+
+task redirect_to(path) {
+    set g_resp_redirect = path
+}
+
+# ---------- HTML pieces ----------
+
+task progress_bar(done, total) {
+    make pct = 0
+    if total > 0 {
+        set pct = round(done * 100 / total)
+    }
+    return "<div class='bar' role='progressbar' aria-valuemin='0' aria-valuemax='" + text(total) + "' aria-valuenow='" + text(done) + "' aria-label='" + text(done) + " of " + text(total) + " complete'><span style='width:" + text(pct) + "%'></span></div>"
+}
+
+task code_html(lines) {
+    make code = join(lines, "\n")
+    return "<div class='code-wrap'><button type='button' class='copy-btn' aria-label='Copy code'>Copy</button><pre><code>" + esc(code) + "</code></pre></div>"
+}
+
+task render_content(ctx) {
+    make rows = ctx_rows(ctx)
+    make parts = []
+    make i = 1
+    make n = count(rows)
+    while i <= n {
+        make it = rows[i]
+        if it.kind == "H" {
+            set parts = append(parts, "<h2 id='sec-" + text(i) + "'>" + esc(it.a) + "</h2>")
+            set i = i + 1
+        } else {
+            if it.kind == "P" {
+                set parts = append(parts, "<p>" + esc(it.a) + "</p>")
+                set i = i + 1
+            } else {
+                if it.kind == "K" {
+                    set parts = append(parts, "<div class='key'><span class='key-mark' aria-hidden='true'>*</span><span>" + esc(it.a) + "</span></div>")
+                    set i = i + 1
+                } else {
+                    if it.kind == "C" or it.kind == "B" {
+                        make cl = []
+                        make go = true
+                        while i <= n and go {
+                            make cur = rows[i]
+                            if cur.kind == "C" {
+                                set cl = append(cl, cur.a)
+                                set i = i + 1
+                            } else {
+                                if cur.kind == "B" {
+                                    set cl = append(cl, "")
+                                    set i = i + 1
+                                } else {
+                                    set go = false
+                                }
+                            }
+                        }
+                        set parts = append(parts, code_html(cl))
+                    } else {
+                        set i = i + 1
+                    }
+                }
+            }
+        }
+    }
+    return join(parts, "\n")
+}
+
+task render_toc(ctx) {
+    make rows = ctx_rows(ctx)
+    make parts = []
+    make i = 1
+    make n = count(rows)
+    while i <= n {
+        make it = rows[i]
+        if it.kind == "H" {
+            set parts = append(parts, "<a href='#sec-" + text(i) + "'>" + esc(it.a) + "</a>")
+        }
+        set i = i + 1
+    }
+    if count(parts) == 0 {
+        return ""
+    }
+    return "<aside class='toc' aria-label='On this page'><h4>On this page</h4>" + join(parts, "\n") + "</aside>"
+}
+
+task render_practice(ctx) {
+    make prs = ctx_kind(ctx, "PR")
+    if count(prs) == 0 {
+        return ""
+    }
+    make pr = prs[1]
+    make ps = ctx_kind(ctx, "PS")
+    make psl = []
+    for each it in ps {
+        set psl = append(psl, it.a)
+    }
+    make parts = []
+    set parts = append(parts, "<section class='card practice' aria-labelledby='practiceTitle'>")
+    set parts = append(parts, "<h2 id='practiceTitle'>Practice</h2>")
+    set parts = append(parts, "<p>" + esc(pr.a) + "</p>")
+    if pr.b != "" {
+        set parts = append(parts, "<details><summary>Show a hint</summary><p>" + esc(pr.b) + "</p></details>")
+    }
+    if count(psl) > 0 {
+        set parts = append(parts, "<details><summary>Show a sample answer</summary>" + code_html(psl) + "</details>")
+    }
+    set parts = append(parts, "<p class='small muted'>Try it in your editor first. Then compare with the sample. It is fine to try more than once.</p>")
+    set parts = append(parts, "</section>")
+    return join(parts, "\n")
+}
+
+task norm_order(s) {
+    make a = lower(trim(s))
+    set a = replace(a, " ", "")
+    set a = replace(a, ">", "")
+    set a = replace(a, ",", "")
+    set a = replace(a, "-", "")
+    set a = replace(a, ";", "")
+    return a
+}
+
+task check_one(q, given) {
+    make t = q.a
+    make g = trim(given)
+    make ok = false
+    make accepted = []
+    if t == "choice" or t == "tf" {
+        if g == trim(q.d) {
+            set ok = true
+        }
+    } else {
+        if t == "blank" {
+            set accepted = split(q.c, "~~")
+            for each ac in accepted {
+                if lower(g) == lower(trim(ac)) {
+                    set ok = true
+                }
+            }
+        } else {
+            if t == "order" {
+                if norm_order(g) == norm_order(q.d) {
+                    set ok = true
+                }
+            }
+        }
+    }
+    return ok
+}
+
+task grade_quiz(ctx, form) {
+    make qs = ctx_kind(ctx, "Q")
+    make results = []
+    make passed = true
+    make qi = 1
+    while qi <= count(qs) {
+        make q = qs[qi]
+        make given = get(form, "q" + text(qi), "")
+        make ok = check_one(q, given)
+        set results = append(results, ok)
+        if not ok {
+            set passed = false
+        }
+        set qi = qi + 1
+    }
+    return { passed: passed, results: results }
+}
+
+task render_quiz(ctx, lesson_id, submitted, results, passed) {
+    make qs = ctx_kind(ctx, "Q")
+    if count(qs) == 0 {
+        return ""
+    }
+    make parts = []
+    set parts = append(parts, "<section class='card quiz-card' aria-labelledby='quizTitle'>")
+    set parts = append(parts, "<h2 id='quizTitle'>Check your understanding</h2>")
+    if passed {
+        set parts = append(parts, "<div class='banner good'><div><strong>All answers are correct.</strong> This lesson is complete.</div></div>")
+        make qi = 1
+        while qi <= count(qs) {
+            make q = qs[qi]
+            set parts = append(parts, "<div class='quiz-q'><p class='q-title'><span class='q-num'>" + text(qi) + "</span><span>" + esc(q.b) + "</span></p>")
+            set parts = append(parts, "<div class='feedback good'>Correct. " + esc(q.e) + "</div></div>")
+            set qi = qi + 1
+        }
+    } else {
+        if submitted {
+            set parts = append(parts, "<div class='banner bad'><div><strong>Some answers need another look.</strong> Read the feedback, then change your answers and check again. You can try as many times as you like.</div></div>")
+        }
+        set parts = append(parts, "<form method='post' action='/quiz'>")
+        set parts = append(parts, "<input type='hidden' name='lesson' value='" + esc(lesson_id) + "'>")
+        make qi = 1
+        while qi <= count(qs) {
+            make q = qs[qi]
+            make qtype = q.a
+            make qname = "q" + text(qi)
+            make wrong_class = ""
+            if submitted and count(results) >= qi {
+                if results[qi] {
+                    set wrong_class = "good"
+                } else {
+                    set wrong_class = "bad"
+                }
+            }
+            if qtype == "choice" or qtype == "tf" {
+                make opts = split(q.c, "~~")
+                set parts = append(parts, "<fieldset class='quiz-q'><legend class='q-title'><span class='q-num'>" + text(qi) + "</span><span>" + esc(q.b) + "</span></legend><div class='opt-list'>")
+                make oi = 1
+                while oi <= count(opts) {
+                    set parts = append(parts, "<label class='opt' for='" + qname + "_" + text(oi) + "'><input type='radio' id='" + qname + "_" + text(oi) + "' name='" + qname + "' value='" + text(oi) + "'><span>" + esc(opts[oi]) + "</span></label>")
+                    set oi = oi + 1
+                }
+                set parts = append(parts, "</div>")
+            } else {
+                if qtype == "blank" {
+                    set parts = append(parts, "<div class='quiz-q'><label class='q-title' for='" + qname + "'><span class='q-num'>" + text(qi) + "</span><span>" + esc(q.b) + "</span></label><p class='hint-text'>Type the missing word or value.</p><input class='blank-input' type='text' id='" + qname + "' name='" + qname + "' maxlength='200' autocomplete='off'>")
+                } else {
+                    make line_opts = split(q.c, "~~")
+                    set parts = append(parts, "<div class='quiz-q'><label class='q-title' for='" + qname + "'><span class='q-num'>" + text(qi) + "</span><span>" + esc(q.b) + "</span></label><div class='order-lines'><ol>")
+                    for each lo in line_opts {
+                        set parts = append(parts, "<li><code>" + esc(lo) + "</code></li>")
+                    }
+                    set parts = append(parts, "</ol></div><p class='hint-text'>Type the line numbers in the right order, from first to last. Example: 2, 1, 3</p><input class='blank-input' type='text' id='" + qname + "' name='" + qname + "' maxlength='100' autocomplete='off' placeholder='2, 1, 3'>")
+                }
+            }
+            if submitted and count(results) >= qi {
+                make ok = results[qi]
+                if ok {
+                    set parts = append(parts, "<div class='feedback good'>Correct. " + esc(q.e) + "</div>")
+                } else {
+                    set parts = append(parts, "<div class='feedback bad'>Not yet. " + esc(q.e) + "</div>")
+                }
+            }
+            if qtype == "choice" or qtype == "tf" {
+                set parts = append(parts, "</fieldset>")
+            } else {
+                set parts = append(parts, "</div>")
+            }
+            set qi = qi + 1
+        }
+        set parts = append(parts, "<div style='margin-top:14px'><button class='btn-primary' type='submit'>Check answers</button></div></form>")
+    }
+    set parts = append(parts, "</section>")
+    return join(parts, "\n")
+}
+
+task render_sidebar(active) {
+    make done_count = count(g_done_lessons)
+    make parts = []
+    set parts = append(parts, "<aside class='sidebar'><div class='brand'>" + ui_icon_svg() + "<div><div class='brand-name'>Lumel Learn</div><div class='brand-sub'>Learn the Lumel language</div></div></div>")
+    set parts = append(parts, "<div class='side-progress'><div class='row'><strong>" + text(done_count) + " of " + text(total_lessons()) + " lessons</strong><span>" + text(count(g_done_projects)) + " of " + text(total_projects()) + " projects</span></div>" + progress_bar(done_count, total_lessons()) + "</div>")
+    set parts = append(parts, "<div class='nav-label'>Course</div><nav class='nav' aria-label='Main navigation'>")
+    if active == "home" {
+        set parts = append(parts, "<a class='active' href='/' aria-current='page'>Home</a>")
+    } else {
+        set parts = append(parts, "<a href='/'>Home</a>")
+    }
+    for each u in kind_rows("U") {
+        make cand = "unit" + u.a
+        make label = "<span class='num'>" + esc(u.a) + "</span><span>" + esc(u.b) + "</span>"
+        make href = "/unit/" + u.a
+        if active == cand {
+            set parts = append(parts, "<a class='active' href='" + href + "' aria-current='page'>" + label + "</a>")
+        } else {
+            set parts = append(parts, "<a href='" + href + "'>" + label + "</a>")
+        }
+    }
+    set parts = append(parts, "</nav><div class='nav-label'>Create</div><nav class='nav' aria-label='Create tools'>")
+    if active == "studio" {
+        set parts = append(parts, "<a class='active' href='/studio' aria-current='page'>Music Studio</a>")
+    } else {
+        set parts = append(parts, "<a href='/studio'>Music Studio</a>")
+    }
+    if active == "words" {
+        set parts = append(parts, "<a class='active' href='/words' aria-current='page'>Word Lab</a>")
+    } else {
+        set parts = append(parts, "<a href='/words'>Word Lab</a>")
+    }
+    set parts = append(parts, "</nav><div class='nav-label'>Study tools</div><nav class='nav' aria-label='Study tools'>")
+    if active == "review" {
+        set parts = append(parts, "<a class='active' href='/review' aria-current='page'>Review key points</a>")
+    } else {
+        set parts = append(parts, "<a href='/review'>Review key points</a>")
+    }
+    if active == "projects" {
+        set parts = append(parts, "<a class='active' href='/projects' aria-current='page'>Mini projects</a>")
+    } else {
+        set parts = append(parts, "<a href='/projects'>Mini projects</a>")
+    }
+    if active == "glossary" {
+        set parts = append(parts, "<a class='active' href='/glossary' aria-current='page'>Glossary</a>")
+    } else {
+        set parts = append(parts, "<a href='/glossary'>Glossary</a>")
+    }
+    if active == "reference" {
+        set parts = append(parts, "<a class='active' href='/reference' aria-current='page'>Code reference</a>")
+    } else {
+        set parts = append(parts, "<a href='/reference'>Code reference</a>")
+    }
+    if active == "certificate" {
+        set parts = append(parts, "<a class='active' href='/certificate' aria-current='page'>Certificate</a>")
+    } else {
+        set parts = append(parts, "<a href='/certificate'>Certificate</a>")
+    }
+    set parts = append(parts, "</nav><div class='sidebar-foot'>")
+    if active == "help" {
+        set parts = append(parts, "<a class='active' href='/help' aria-current='page'>Help and settings</a>")
+    } else {
+        set parts = append(parts, "<a href='/help'>Help and settings</a>")
+    }
+    set parts = append(parts, "<form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button type='submit'>Exit app</button></form></div></aside>")
+    return join(parts, "\n")
+}
+
+task render_topbar(title) {
+    return "<header class='topbar'><span class='topbar-title'>" + esc(title) + "</span><div class='toolbar' role='toolbar' aria-label='Reading controls'><button type='button' class='btn-soft btn-small' id='readBtn' title='Read this page out loud'>Read aloud</button><button type='button' class='btn-soft btn-small' id='textMinus' aria-label='Smaller text'>A-</button><button type='button' class='btn-soft btn-small' id='textPlus' aria-label='Larger text'>A+</button><button type='button' class='btn-soft btn-small' id='contrastBtn' aria-pressed='false'>High contrast</button><button type='button' class='btn-soft btn-small' id='themeBtn' aria-pressed='false'>Dark mode</button><button type='button' class='btn-soft btn-small' id='calmBtn' aria-pressed='true'>Calm mode: on</button></div></header>"
+}
+
+task shell(title, active, body) {
+    make parts = []
+    set parts = append(parts, "<!doctype html>")
+    set parts = append(parts, "<html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>")
+    set parts = append(parts, "<title>" + esc(title) + " | Lumel Learn</title>")
+    set parts = append(parts, "<style>" + ui_css() + "</style>")
+    set parts = append(parts, "</head><body><a class='skip-link' href='#main'>Skip to main content</a><div class='app'>")
+    set parts = append(parts, render_sidebar(active))
+    set parts = append(parts, "<div class='main'>")
+    set parts = append(parts, render_topbar("Lumel Learn 1.0"))
+    set parts = append(parts, "<main id='main' class='wrap'>" + body + "</main></div></div>")
+    set parts = append(parts, "<script>" + ui_js() + "\n" + studio_js() + "</script></body></html>")
+    return join(parts, "\n")
+}
+
+# ---------- pages ----------
+
+task render_home_page() {
+    make next_id = first_unfinished_lesson()
+    make next_row = lesson_row(next_id)
+    make parts = []
+    make greet = "Learn Lumel at your own pace."
+    if g_learner_name != "" {
+        set greet = "Welcome back, " + g_learner_name + "."
+    }
+    set parts = append(parts, "<section class='hero'><div class='eyebrow'>Lumel 1.3 course</div><h1>" + esc(greet) + "</h1><p>" + text(total_lessons()) + " short lessons and " + text(total_projects()) + " mini projects. Clear steps, calm pacing, no timers, and no account. Learn music patterns, words, desktop apps, data, games, and tools. You can go back and repeat any lesson.</p><div class='actions'><a class='btn btn-primary' href='/lesson/" + next_id + "'>Continue learning</a><a class='btn btn-ghost' href='/studio'>Open Music Studio</a><a class='btn btn-ghost' href='/projects'>See the projects</a></div></section>")
+    set parts = append(parts, "<div class='grid-3'>")
+    set parts = append(parts, "<div class='card flat'><div class='small muted'>Lessons done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_lessons)) + " / " + text(total_lessons()) + "</div>" + progress_bar(count(g_done_lessons), total_lessons()) + "</div>")
+    set parts = append(parts, "<div class='card flat'><div class='small muted'>Projects done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_projects)) + " / " + text(total_projects()) + "</div>" + progress_bar(count(g_done_projects), total_projects()) + "</div>")
+    make cert_text = "Keep going"
+    if all_lessons_done() and all_projects_done() {
+        set cert_text = "Ready"
+    }
+    set parts = append(parts, "<div class='card flat'><div class='small muted'>Certificate</div><div style='font-size:1.7rem;font-weight:800'>" + cert_text + "</div><p class='small muted' style='margin:4px 0 0'>Finish all lessons and projects to unlock it.</p></div>")
+    set parts = append(parts, "</div>")
+    set parts = append(parts, "<h2 style='margin:28px 0 10px'>Your course</h2><div class='grid'>")
+    for each u in kind_rows("U") {
+        make is_done = unit_done_count(u.a)
+        make proj_key = "u" + u.a
+        make proj_badge = "<span class='pill muted'>Project open</span>"
+        if is_project_done(proj_key) {
+            set proj_badge = "<span class='pill done'>Project done</span>"
+        }
+        make uno = unit_lesson_count(u.a)
+        set parts = append(parts, "<article class='card unit-card'><div class='unit-top'><span class='pill'>Unit " + esc(u.a) + "</span>" + proj_badge + "</div><h3>" + esc(u.b) + "</h3><p>" + esc(u.c) + "</p><div class='small muted'>" + text(is_done) + " of " + text(uno) + " lessons done</div>" + progress_bar(is_done, uno) + "<div class='unit-actions'><a class='btn btn-soft' href='/unit/" + u.a + "'>Open unit</a><a class='btn' href='/project/" + proj_key + "'>Project</a></div></article>")
+    }
+    set parts = append(parts, "</div>")
+    set parts = append(parts, "<section class='card' style='margin-top:22px'><h2 style='margin-top:0'>Built for calm, clear learning</h2><div class='grid'><div><p><strong>One idea at a time.</strong> Each lesson is short and has one clear goal.</p><p><strong>Read it, hear it, or watch it.</strong> Lessons have saved narration audio, Read aloud, and animated slide lessons with captions.</p></div><div><p><strong>No pressure.</strong> There are no timers. You can retry every quiz.</p><p><strong>Your space.</strong> The app works offline and saves progress only on this computer.</p></div></div><p class='small muted'>You can change text size, contrast, theme, and calm mode at the top of every page. <a href='/help'>Read the help page</a>.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your creative tools</h2><div class='grid'><div><h3>Music Studio</h3><p>Write a beat with mini notation like <code>bd hh sd hh</code>. Add notes, chords, and words. Listen offline, speak lyrics over the beat, and export a WAV file.</p><a class='btn btn-soft' href='/studio'>Open Music Studio</a></div><div><h3>Word Lab</h3><p>Make a poem, rap, or story from offline word lists and rhymes. Then send your words to the Music Studio.</p><a class='btn btn-soft' href='/words'>Open Word Lab</a></div></div></section>")
+    return shell("Home", "home", join(parts, "\n"))
+}
+
+task render_unit_page(num) {
+    make u = unit_row(num)
+    if count(keys(u)) == 0 {
+        return ""
+    }
+    make parts = []
+    set parts = append(parts, "<div class='crumb'><a href='/'>Home</a> / Unit " + esc(u.a) + "</div>")
+    make utotal = unit_lesson_count(u.a)
+    set parts = append(parts, "<div class='page-head'><div><h1>Unit " + esc(u.a) + ": " + esc(u.b) + "</h1><p>" + esc(u.c) + "</p></div><span class='pill'>" + text(unit_done_count(u.a)) + " of " + text(utotal) + " done</span></div>")
+    set parts = append(parts, progress_bar(unit_done_count(u.a), utotal))
+    set parts = append(parts, "<ul class='link-list'>")
+    make ln = 1
+    for each l in lesson_rows_for(u.a) {
+        make badge = "<span class='pill muted'>" + esc(l.d) + " min</span>"
+        if is_lesson_done(l.a) {
+            set badge = "<span class='pill done'>Done</span>"
+        }
+        set parts = append(parts, "<li><a href='/lesson/" + l.a + "'><span><span class='small muted'>Lesson " + text(ln) + "</span><br>" + esc(l.c) + "</span>" + badge + "</a></li>")
+        set ln = ln + 1
+    }
+    set parts = append(parts, "</ul>")
+    make key = "u" + u.a
+    make pj = project_row(key)
+    if count(keys(pj)) > 0 {
+        make pbadge = "<span class='pill muted'>Open</span>"
+        if is_project_done(key) {
+            set pbadge = "<span class='pill done'>Done</span>"
+        }
+        set parts = append(parts, "<section class='card practice' style='margin-top:18px'><div class='unit-top'><h2 style='margin:0'>Unit project: " + esc(pj.b) + "</h2>" + pbadge + "</div><p>" + esc(pj.c) + "</p><a class='btn btn-primary' href='/project/" + key + "'>Open project</a></section>")
+    }
+    make ua = number(u.a)
+    set parts = append(parts, "<div class='lesson-nav'>")
+    if ua > 1 {
+        set parts = append(parts, "<a class='btn' href='/unit/" + text(ua - 1) + "'>Previous unit</a>")
+    } else {
+        set parts = append(parts, "<span></span>")
+    }
+    if ua < count(kind_rows("U")) {
+        set parts = append(parts, "<a class='btn btn-primary' href='/unit/" + text(ua + 1) + "'>Next unit</a>")
+    }
+    set parts = append(parts, "</div>")
+    return shell("Unit " + u.a + ": " + u.b, "unit" + u.a, join(parts, "\n"))
+}
+
+task render_lesson_page(id, submitted, results, passed) {
+    make row = lesson_row(id)
+    if count(keys(row)) == 0 {
+        return ""
+    }
+    make u = unit_row(row.b)
+    make is_done = is_lesson_done(id)
+    make next_id = next_lesson_id(id)
+    make prev_id = prev_lesson_id(id)
+    make parts = []
+    set parts = append(parts, "<div class='crumb'><a href='/'>Home</a> / <a href='/unit/" + esc(row.b) + "'>Unit " + esc(row.b) + ": " + esc(u.b) + "</a> / Lesson</div>")
+    set parts = append(parts, "<div class='page-head'><div><h1>" + esc(row.c) + "</h1><div class='meta-row'><span class='pill muted'>" + esc(row.d) + " min</span><span class='pill'>Unit " + esc(row.b) + "</span>")
+    if is_done {
+        set parts = append(parts, "<span class='pill done'>Done</span>")
+    }
+    set parts = append(parts, "</div></div></div>")
+    if passed {
+        set parts = append(parts, "<div class='banner good'><div><strong>Lesson complete. Well done.</strong> You can move on or review the ideas again.</div></div>")
+    }
+    set parts = append(parts, "<div class='lesson-layout'><div>")
+    make ap = audio_path_for(id)
+    if ap != "" {
+        set parts = append(parts, "<div class='narration-box no-print'><button type='button' class='btn-soft' data-audio-id='" + esc(id) + "'>Play saved narration</button><button type='button' class='btn-soft' data-audio-action='stop'>Stop audio</button><span class='small muted'>Saved computer narration for this lesson. Works offline.</span></div>")
+    }
+    set parts = append(parts, render_animation(id))
+    set parts = append(parts, "<article class='card lesson readable'>" + render_content(id) + "</article>")
+    set parts = append(parts, render_practice(id))
+    set parts = append(parts, render_quiz(id, id, submitted, results, passed))
+    set parts = append(parts, "<div class='lesson-nav'>")
+    if prev_id != "" {
+        set parts = append(parts, "<a class='btn' href='/lesson/" + prev_id + "'>Previous lesson</a>")
+    } else {
+        set parts = append(parts, "<span></span>")
+    }
+    if passed and next_id != "" {
+        set parts = append(parts, "<a class='btn btn-primary' href='/lesson/" + next_id + "'>Next lesson</a>")
+    } else {
+        if next_id != "" and is_done {
+            set parts = append(parts, "<a class='btn btn-primary' href='/lesson/" + next_id + "'>Next lesson</a>")
+        } else {
+            set parts = append(parts, "<a class='btn' href='/unit/" + esc(row.b) + "'>Back to unit</a>")
+        }
+    }
+    set parts = append(parts, "</div><p class='small muted' style='margin-top:16px'><a href='/review'>Review key points</a> from lessons you finished.</p></div>")
+    set parts = append(parts, render_toc(id))
+    set parts = append(parts, "</div>")
+    return shell(row.c, "unit" + row.b, join(parts, "\n"))
+}
+
+task render_project_page(key) {
+    make pj = project_row(key)
+    if count(keys(pj)) == 0 {
+        return ""
+    }
+    make u = unit_row(slice(key, 2, count(key) - 1))
+    make ctx = "prj:" + key
+    make done = is_project_done(key)
+    make parts = []
+    set parts = append(parts, "<div class='crumb'><a href='/'>Home</a> / <a href='/unit/" + esc(u.a) + "'>Unit " + esc(u.a) + "</a> / Project</div>")
+    set parts = append(parts, "<div class='page-head'><div><h1>" + esc(pj.b) + "</h1><p>" + esc(pj.c) + "</p><div class='meta-row'><span class='pill'>Unit " + esc(u.a) + " project</span><span class='pill muted'>" + esc(pj.d) + "</span>")
+    if done {
+        set parts = append(parts, "<span class='pill done'>Done</span>")
+    }
+    set parts = append(parts, "</div></div></div>")
+    if done {
+        set parts = append(parts, "<div class='banner good'><div><strong>Project complete.</strong> Great work.</div></div>")
+    }
+    set parts = append(parts, "<div class='lesson-layout'><div>")
+    make steps = ctx_kind(ctx, "STEP")
+    if count(steps) > 0 {
+        set parts = append(parts, "<section class='card practice readable'><h2>Steps</h2><ol class='step-list'>")
+        make sn = 1
+        for each st in steps {
+            set parts = append(parts, "<li><span class='step-num'>" + text(sn) + "</span><span>" + esc(st.a) + "</span></li>")
+            set sn = sn + 1
+        }
+        set parts = append(parts, "</ol></section>")
+    }
+    set parts = append(parts, "<article class='card lesson readable'>" + render_content(ctx) + "</article>")
+    make proj_try = ctx_kind(ctx, "TRY")
+    if count(proj_try) > 0 {
+        set parts = append(parts, "<section class='card practice'><h2>Try it</h2><p>" + esc(proj_try[1].a) + "</p></section>")
+    }
+    set parts = append(parts, "<section class='card no-print'><h2 style='margin-top:0'>Your turn</h2><p>Save your project as <code>" + esc(pj.d) + "</code> and run it with the Lumel play button. When it works, mark this project done. You can change this later.</p><form method='post' action='/complete'>")
+    set parts = append(parts, "<input type='hidden' name='kind' value='project'><input type='hidden' name='id' value='" + esc(key) + "'>")
+    if done {
+        set parts = append(parts, "<button type='submit'>Mark project as not done</button>")
+    } else {
+        set parts = append(parts, "<button class='btn-primary' type='submit'>Mark project done</button>")
+    }
+    set parts = append(parts, "</form></section>")
+    set parts = append(parts, "<div class='lesson-nav'><a class='btn' href='/unit/" + esc(u.a) + "'>Back to unit</a>")
+    if key == last_project_key() and done {
+        set parts = append(parts, "<a class='btn btn-primary' href='/certificate'>View certificate</a>")
+    } else {
+        set parts = append(parts, "<a class='btn' href='/projects'>All projects</a>")
+    }
+    set parts = append(parts, "</div></div>")
+    set parts = append(parts, render_toc(ctx))
+    set parts = append(parts, "</div>")
+    return shell(pj.b, "unit" + u.a, join(parts, "\n"))
+}
+
+task render_projects_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Mini projects</h1><p>One small project for each unit. Build it in Lumel, run it, and mark it done. All " + text(total_projects()) + " projects are written in Lumel only.</p></div></div><div class='grid'>")
+    for each pj in kind_rows("PRJ") {
+        make key = pj.a
+        make u = unit_row(slice(key, 2, count(key) - 1))
+        make badge = "<span class='pill muted'>Open</span>"
+        if is_project_done(key) {
+            set badge = "<span class='pill done'>Done</span>"
+        }
+        set parts = append(parts, "<article class='card unit-card'><div class='unit-top'><span class='pill'>Unit " + esc(u.a) + "</span>" + badge + "</div><h3>" + esc(pj.b) + "</h3><p>" + esc(pj.c) + "</p><div class='unit-actions'><a class='btn btn-soft' href='/project/" + key + "'>Open project</a></div></article>")
+    }
+    set parts = append(parts, "</div>")
+    return shell("Mini projects", "projects", join(parts, "\n"))
+}
+
+task render_glossary_page() {
+    make q = query_param(g_query, "q")
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Glossary</h1><p>Short meanings of words used in the course. Search for a word or read the list.</p></div></div>")
+    set parts = append(parts, "<form method='get' action='/glossary' class='search-row'><input type='search' name='q' value='" + esc(q) + "' aria-label='Search the glossary' placeholder='Search words, like loop or record'><button class='btn-primary' type='submit'>Search</button></form>")
+    make terms = kind_rows("G")
+    make shown = 0
+    set parts = append(parts, "<section class='card'>")
+    for each g in terms {
+        make hay = lower(g.a + " " + g.b)
+        if q == "" or contains(hay, lower(q)) {
+            set parts = append(parts, "<div class='glossary-item'><h3>" + esc(g.a) + "</h3><p>" + esc(g.b) + "</p></div>")
+            set shown = shown + 1
+        }
+    }
+    if shown == 0 {
+        set parts = append(parts, "<div class='empty'>No words match your search. Try a shorter word.</div><div style='text-align:center'><a class='btn' href='/glossary'>Show all words</a></div>")
+    }
+    set parts = append(parts, "</section><p class='small muted'>Showing " + text(shown) + " of " + text(count(terms)) + " words.</p>")
+    return shell("Glossary", "glossary", join(parts, "\n"))
+}
+
+task render_reference_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Code reference</h1><p>Small examples you can copy when you forget a call. Every sample uses Lumel only.</p></div></div>")
+    for each r in kind_rows("R") {
+        make ctx = "ref:" + r.a
+        make rcs = ctx_kind(ctx, "RC")
+        make lines = []
+        for each c in rcs {
+            set lines = append(lines, c.a)
+        }
+        set parts = append(parts, "<section class='card' style='margin-bottom:16px'><h2 style='margin-top:0'>" + esc(r.a) + "</h2><p>" + esc(r.b) + "</p>" + code_html(lines) + "</section>")
+    }
+    return shell("Code reference", "reference", join(parts, "\n"))
+}
+
+task render_review_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Review key points</h1><p>Read the key ideas from lessons you finished. Then open a lesson to retry its quiz. Spaced review helps memory.</p></div></div>")
+    make any = false
+    set parts = append(parts, "<div class='grid'>")
+    for each l in kind_rows("L") {
+        if is_lesson_done(l.a) {
+            make ks = ctx_kind(l.a, "K")
+            make fallback = ""
+            if count(ks) == 0 {
+                make intros = ctx_kind(l.a, "I")
+                if count(intros) > 0 {
+                    set fallback = intros[1].a
+                }
+            }
+            if count(ks) > 0 or fallback != "" {
+                set any = true
+                set parts = append(parts, "<article class='card'><div class='small muted'><a href='/unit/" + esc(l.b) + "'>Unit " + esc(l.b) + "</a></div><h3 style='margin:6px 0 8px'><a href='/lesson/" + l.a + "'>" + esc(l.c) + "</a></h3>")
+                if count(ks) > 0 {
+                    for each k in ks {
+                        set parts = append(parts, "<div class='key'><span class='key-mark' aria-hidden='true'>*</span><span>" + esc(k.a) + "</span></div>")
+                    }
+                } else {
+                    set parts = append(parts, "<div class='key'><span class='key-mark' aria-hidden='true'>*</span><span>" + esc(fallback) + "</span></div>")
+                }
+                set parts = append(parts, "<p class='small' style='margin-top:10px'><a href='/lesson/" + l.a + "'>Open lesson and retry quiz</a></p></article>")
+            }
+        }
+    }
+    set parts = append(parts, "</div>")
+    if not any {
+        set parts = append(parts, "<div class='card empty'><p>No finished lessons yet. Finish a lesson first, then come back to review its key points.</p><a class='btn btn-primary' href='/lesson/" + first_lesson_id() + "'>Start the first lesson</a></div>")
+    }
+    return shell("Review", "review", join(parts, "\n"))
+}
+
+task render_certificate_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head no-print'><div><h1>Certificate</h1><p>Finish all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " projects to unlock your Lumel Learn certificate.</p></div></div>")
+    if all_lessons_done() and all_projects_done() {
+        make disp_name = g_learner_name
+        if disp_name == "" {
+            set disp_name = "Lumel Learner"
+        }
+        set parts = append(parts, "<div class='cert'><div class='cert-mark'>" + ui_icon_svg() + "</div><div class='cert-kicker'>Lumel Learn</div><h1>Certificate of Completion</h1><p>This certificate is for</p><div class='cert-name'>" + esc(disp_name) + "</div><p>for finishing all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " mini projects in the Lumel language course, written completely in Lumel.</p><div class='cert-seal'>" + text(total_lessons()) + " lessons &middot; " + text(total_projects()) + " projects &middot; Lumel 1.3</div></div>")
+        set parts = append(parts, "<div class='card no-print' style='margin-top:18px'><h2 style='margin-top:0'>Your name</h2><form method='post' action='/certificate' class='search-row'><input class='name-input' type='text' name='name' maxlength='80' value='" + esc(g_learner_name) + "' placeholder='Type your name' aria-label='Name for the certificate'><button class='btn-primary' type='submit'>Save name</button></form><p class='small muted'>Your name and progress stay on this computer.</p><div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'><button type='button' id='printBtn' class='btn-primary'>Print or save as PDF</button><a class='btn' href='/'>Back to home</a></div></div>")
+    } else {
+        make ld = count(g_done_lessons)
+        make pd = count(g_done_projects)
+        set parts = append(parts, "<div class='grid'><section class='card'><h2 style='margin-top:0'>Lessons</h2><p><strong>" + text(ld) + " of " + text(total_lessons()) + "</strong> lessons done.</p>" + progress_bar(ld, total_lessons()) + "<p style='margin-top:12px'><a class='btn btn-soft' href='/lesson/" + first_unfinished_lesson() + "'>Next lesson</a></p></section>")
+        set parts = append(parts, "<section class='card'><h2 style='margin-top:0'>Mini projects</h2><p><strong>" + text(pd) + " of " + text(total_projects()) + "</strong> projects done.</p>" + progress_bar(pd, total_projects()) + "<p style='margin-top:12px'><a class='btn btn-soft' href='/projects'>Open projects</a></p></section></div>")
+        set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your checklist</h2><div class='checklist'>")
+        for each u in kind_rows("U") {
+            make uc = unit_done_count(u.a)
+            make pk = "u" + u.a
+            make ucount = unit_lesson_count(u.a)
+            make row_cls = "check-item"
+            make label = "Unit " + u.a + ": " + text(uc) + "/" + text(ucount) + " lessons, project open"
+            if uc >= ucount and is_project_done(pk) {
+                set row_cls = "check-item done"
+                set label = "Unit " + u.a + ": complete"
+            }
+            set parts = append(parts, "<div class='" + row_cls + "'><span>" + esc(label) + "</span></div>")
+        }
+        set parts = append(parts, "</div></section>")
+    }
+    return shell("Certificate", "certificate", join(parts, "\n"))
+}
+
+task render_help_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Help and settings</h1><p>Lumel Learn is a calm, offline course for the Lumel language. It is made for short steps, easy reading, and repeat practice.</p></div></div>")
+    set parts = append(parts, "<div class='grid'><section class='card'><h2 style='margin-top:0'>Reading controls</h2><ul><li><strong>Play saved narration</strong> plays the offline audio saved for each lesson.</li><li><strong>Read aloud</strong> reads the page with your computer voice. Works offline if your system has a voice.</li><li><strong>Animated slides</strong> show captions and speak them when you press Play slides.</li><li><strong>A- and A+</strong> change text size. <strong>High contrast</strong>, <strong>Dark mode</strong>, and <strong>Calm mode</strong> change how the app looks. Calm mode starts on.</li></ul></section>")
+    set parts = append(parts, "<section class='card'><h2 style='margin-top:0'>How to learn here</h2><ul><li>Take one short lesson at a time. Stop when you need to rest.</li><li>Use the Practice card. Try the task before you open the sample.</li><li>Quizzes have no timer. You can retry as often as you like.</li><li>Use Review key points to go over ideas from finished lessons.</li><li>Open Music Studio to try patterns and lyrics. Open Word Lab to make poems, raps, and stories.</li><li>Read error messages slowly. Make one fix, then try again.</li></ul></section></div>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Music Studio and Word Lab</h2><p>Music Studio uses mini notation inside the app window. It has built-in synth sounds and offline playback. Press Play to loop a song. Use the pads or your keyboard for live sounds. Plug in a USB MIDI keyboard if your system offers MIDI. You can load your own sound file and use its name in a pattern. Press Export WAV to save a file in your Downloads folder under Lumel Learn.</p><p>Lyrics are spoken by your computer voice over the beat, and the current word is highlighted. You can also save songs as text files in the songs folder on this computer:</p><p><code>" + esc(path_join(g_data_dir, "songs")) + "</code></p><p>Word Lab makes poems, raps, stories, and rhyme ideas from offline word lists. No AI or internet service is used.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your data and privacy</h2><p>Lumel Learn works fully offline. It has no account, no ads, and no tracking. Your progress and name are saved in one small file on this computer:</p><p><code>" + esc(g_progress_path) + "</code></p><p class='small muted'>This app is a learning tool. It is not medical advice or treatment.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Reset or exit</h2><p>Reset removes your lesson progress, project marks, and name from this computer. It cannot be undone.</p><div style='display:flex;gap:8px;flex-wrap:wrap'><form method='post' action='/reset' data-confirm='Reset all progress and your name? This cannot be undone.'><button class='btn' type='submit'>Reset progress</button></form><form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button class='btn' type='submit'>Exit Lumel Learn</button></form></div><p class='small muted' style='margin-top:14px'>Lumel Learn 1.0.0. Built with Lumel 1.3.0 and new local screen tools. No internet connection is used.</p></section>")
+    return shell("Help and settings", "help", join(parts, "\n"))
+}
+
+task render_not_found_page() {
+    make body = "<div class='card empty'><h1>Page not found</h1><p>That page is not here. Go back to the course home.</p><a class='btn btn-primary' href='/'>Go home</a></div>"
+    return shell("Not found", "home", body)
+}
+
+task render_quit_page() {
+    make body = "<div class='card empty'><h1>Lumel Learn is closed</h1><p>Your progress is saved. You can close this window now.</p></div>"
+    make full = "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Closed | Lumel Learn</title><style>" + ui_css() + "</style></head><body><main class='wrap' style='max-width:620px;margin-top:10vh'>" + body + "</main></body></html>"
+    return full
+}
+
+# ---------- narration, animation, studio, and word lab ----------
+
+task assets_dir() {
+    if g_assets_dir != "" {
+        return g_assets_dir
+    }
+    return dir_name(exe_path())
+}
+
+task audio_path_for(id) {
+    make base = path_join(path_join(assets_dir(), "audio"), id)
+    if file_exists(base + ".wav") {
+        return base + ".wav"
+    }
+    if file_exists(base + ".mp3") {
+        return base + ".mp3"
+    }
+    return ""
+}
+
+task audio_mime(p) {
+    if ends_with(p, ".mp3") {
+        return "audio/mpeg"
+    }
+    return "audio/wav"
+}
+
+task render_animation(id) {
+    make slides = ctx_kind(id, "SLIDE")
+    if count(slides) == 0 {
+        return ""
+    }
+    make parts = []
+    set parts = append(parts, "<section class='anim-card' id='animCard' aria-label='Animated lesson slides'>")
+    set parts = append(parts, "<div class='anim-stage'>")
+    for each sl in slides {
+        make cap = esc(sl.a + ". " + sl.b)
+        set parts = append(parts, "<div class='anim-slide' data-caption='" + cap + "'><div class='anim-kicker'>Animated lesson</div><h3>" + esc(sl.a) + "</h3><p>" + esc(sl.b) + "</p></div>")
+    }
+    set parts = append(parts, "</div><div class='anim-controls'><button type='button' class='btn-small' id='animPrev'>Back</button><button type='button' class='btn-small btn-soft' id='animPlay'>Play slides</button><button type='button' class='btn-small' id='animNext'>Next</button><span class='small muted' id='animCount'></span></div><p class='small muted' style='margin:6px 0 0'>Captions are on every slide. Press Play slides to step through them with your computer voice, or press Play saved narration above.</p></section>")
+    return join(parts, "\n")
+}
+
+task studio_example(name) {
+    if name == "calm-loop" {
+        return "# Calm Loop\n# Short tones and a slow beat.\ntempo: 84\ndrums: bd ~ hh ~\nshaker: ~ shaker ~ shaker\nbass: note(c2 c2 a1 a1)\npad: chord(c4 e4 g4)\n"
+    }
+    if name == "words-rap" {
+        return "# Words Rap\n# Words are spoken over the beat and highlighted.\ntempo: 96\ndrums: bd hh sd hh\nbass: note(c2 c2 g2 c2)\nwords: make a beat and move your feet keep it calm and take a seat\n"
+    }
+    if name == "note-game" {
+        return "# Note Game\n# Try changing the melody notes.\ntempo: 110\ndrums: bd ~ sd ~\nlead: note(c4 e4 g4 e4) note(f4 a4 c5 a4)\nbell: chord(c5 e5 g5)\n"
+    }
+    return "# First Beat\n# Each row is a track. Press Play to loop.\ntempo: 100\ndrums: bd hh sd hh\ndrums2: [hh hh] sd ~ hh\nbass: note(c2 c2 g2 c2)\nlead: note(e4 g4 a4 g4)\n"
+}
+
+task songs_dir() {
+    return path_join(g_data_dir, "songs")
+}
+
+task safe_song_name(name) {
+    make allowed = "abcdefghijklmnopqrstuvwxyz0123456789_-"
+    make out = ""
+    for each c in split(lower(trim(name)), "") {
+        if contains(allowed, c) {
+            set out = out + c
+        } else {
+            if c == " " {
+                set out = out + "_"
+            }
+        }
+    }
+    if out == "" {
+        return "my-song"
+    }
+    if count(out) > 48 {
+        return slice(out, 1, 48)
+    }
+    return out
+}
+
+task list_songs() {
+    make out = []
+    if not file_exists(songs_dir()) {
+        return out
+    }
+    for each f in list_dir(songs_dir()) {
+        if ends_with(f, ".song") {
+            set out = append(out, f)
+        }
+    }
+    return out
+}
+
+task load_studio_song(name) {
+    make nm = safe_song_name(name)
+    make p = path_join(songs_dir(), nm + ".song")
+    if file_exists(p) {
+        set g_studio_name = nm
+        set g_studio_text = read_path(p)
+        return true
+    }
+    return false
+}
+
+task render_studio_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Music Studio</h1><p>Write a Strudel-style pattern with mini notation. Use words, notes, chords, and drums. Everything plays offline with sounds made inside this window.</p></div></div>")
+    if g_flash != "" {
+        set parts = append(parts, "<div class='banner info'><div>" + esc(g_flash) + "</div></div>")
+    }
+    set parts = append(parts, "<div id='studioRoot' class='studio-grid'>")
+    set parts = append(parts, "<section class='card'><form method='post' action='/studio/save'>")
+    set parts = append(parts, "<label class='small muted' for='songName'>Song name</label><input class='name-input' type='text' id='songName' name='name' maxlength='48' value='" + esc(g_studio_name) + "' placeholder='my-song'>")
+    set parts = append(parts, "<label class='small muted' for='songText' style='display:block;margin-top:10px'>Song pattern</label><textarea class='song-text' id='songText' name='song' rows='14' spellcheck='false'>" + esc(g_studio_text) + "</textarea>")
+    set parts = append(parts, "<div class='studio-controls'><button type='button' class='btn-primary' id='musicPlay'>Play</button><button type='button' id='musicStop'>Stop</button><button type='button' id='musicExport'>Export WAV</button><button type='submit'>Save song</button></div></form>")
+    set parts = append(parts, "<p class='small muted'>Status: <span id='musicStatus'>Loading...</span></p>")
+    set parts = append(parts, "<div class='karaoke-box'><div class='small muted'>Karaoke words from the words track</div><div id='karaokeWords' aria-live='polite' class='karaoke-words'></div></div>")
+    set parts = append(parts, "<details style='margin-top:12px'><summary>Mini notation help</summary><p><code>bd sd hh hh</code> is a drum pattern. <code>[hh hh]</code> puts two hits in one step. <code>hh*2</code> repeats a hit. <code>~</code> is a rest.</p><p><code>note(c e g)</code> plays notes in one step. <code>chord(c e g)</code> plays notes together. Add a number for the octave: <code>c4</code>. Track names like <code>bass</code> or <code>lead</code> change the sound.</p><p><code>tempo: 100</code> sets the speed. <code>words: hello lumel</code> makes words that are spoken over the beat.</p><p>Supported drum names: bd, sd, hh, oh, cp, tom, rim, shaker, cowbell. You can also load your own sound files and use their names as track sounds.</p></details></section>")
+    set parts = append(parts, "<div><section class='card'><h2 style='margin-top:0'>Live pads and keys</h2><p class='small muted'>Click a pad, or use keys A to J for drums and Z to M for notes.</p><div class='pad-grid'>")
+    set parts = append(parts, "<button type='button' class='pad' data-hit='bd'>Kick bd</button><button type='button' class='pad' data-hit='sd'>Snare sd</button><button type='button' class='pad' data-hit='hh'>Hat hh</button><button type='button' class='pad' data-hit='oh'>Open hat</button><button type='button' class='pad' data-hit='cp'>Clap cp</button><button type='button' class='pad' data-hit='tom'>Tom</button><button type='button' class='pad' data-hit='rim'>Rim</button><button type='button' class='pad' data-hit='shaker'>Shaker</button>")
+    set parts = append(parts, "<button type='button' class='pad' data-hit='c4'>C</button><button type='button' class='pad' data-hit='d4'>D</button><button type='button' class='pad' data-hit='e4'>E</button><button type='button' class='pad' data-hit='f4'>F</button><button type='button' class='pad' data-hit='g4'>G</button><button type='button' class='pad' data-hit='a4'>A</button><button type='button' class='pad' data-hit='b4'>B</button>")
+    set parts = append(parts, "</div><h3 style='margin:16px 0 6px'>Own sound</h3><p class='small muted'>Load a WAV or MP3 file. Its name becomes a sound you can put in a pattern.</p><input type='file' id='sampleInput' accept='audio/*' multiple><p class='small muted' id='sampleStatus'>No own sounds loaded yet.</p><h3 style='margin:16px 0 6px'>USB MIDI</h3><p class='small muted' id='midiStatus'>Checking for USB MIDI...</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:14px'><h2 style='margin-top:0'>Examples</h2><ul class='link-list'><li><a href='/studio?example=first-beat'>First Beat</a></li><li><a href='/studio?example=calm-loop'>Calm Loop</a></li><li><a href='/studio?example=words-rap'>Words Rap</a></li><li><a href='/studio?example=note-game'>Note Game</a></li></ul></section>")
+    make song_list = list_songs()
+    set parts = append(parts, "<section class='card' style='margin-top:14px'><h2 style='margin-top:0'>Saved songs</h2>")
+    if count(song_list) == 0 {
+        set parts = append(parts, "<p class='small muted'>No saved songs yet. Save one above and it becomes a text file in your songs folder.</p>")
+    } else {
+        set parts = append(parts, "<ul class='link-list'>")
+        for each f in song_list {
+            make base = replace(f, ".song", "")
+            set parts = append(parts, "<li><a href='/studio?song=" + esc(base) + "'><span>" + esc(base) + "</span><span class='small muted'>Open</span></a></li>")
+        }
+        set parts = append(parts, "</ul>")
+        set parts = append(parts, "<form method='post' action='/studio/delete' class='search-row'><select name='name' aria-label='Choose a song to delete'>")
+        for each f in song_list {
+            make base2 = replace(f, ".song", "")
+            set parts = append(parts, "<option value='" + esc(base2) + "'>" + esc(base2) + "</option>")
+        }
+        set parts = append(parts, "</select><button type='submit'>Delete song</button></form>")
+    }
+    set parts = append(parts, "</section></div></div>")
+    return shell("Music Studio", "studio", join(parts, "\n"))
+}
+
+task handle_studio_page() {
+    set g_flash = ""
+    if query_param(g_query, "saved") != "" {
+        set g_flash = "Song saved in your songs folder."
+    }
+    if query_param(g_query, "deleted") != "" {
+        set g_flash = "Song deleted."
+    }
+    make ex = query_param(g_query, "example")
+    if ex != "" {
+        set g_studio_text = studio_example(ex)
+        set g_studio_name = safe_song_name(ex)
+    }
+    make sq = query_param(g_query, "song")
+    if sq != "" {
+        load_studio_song(sq)
+    }
+    if g_studio_text == "" {
+        set g_studio_text = studio_example("first-beat")
+        set g_studio_name = "first-beat"
+    }
+    send_html(render_studio_page(), 200)
+}
+
+task handle_studio_save() {
+    make form = parse_form(g_body)
+    make nm = safe_song_name(get(form, "name", "my-song"))
+    make song = get(form, "song", "")
+    ensure_dir_path(songs_dir())
+    write_path(path_join(songs_dir(), nm + ".song"), song)
+    set g_studio_name = nm
+    set g_studio_text = song
+    redirect_to("/studio?saved=1")
+}
+
+task handle_studio_delete() {
+    make form = parse_form(g_body)
+    make nm = safe_song_name(get(form, "name", ""))
+    make p = path_join(songs_dir(), nm + ".song")
+    if file_exists(p) {
+        remove_file(p)
+    }
+    set g_studio_text = ""
+    redirect_to("/studio?deleted=1")
+}
+
+task render_words_page() {
+    make parts = []
+    set parts = append(parts, "<div class='page-head'><div><h1>Word Lab</h1><p>Make a poem, rap, story, or rhyme list from offline word lists. Nothing is sent to the internet. No AI service is used.</p></div></div>")
+    set parts = append(parts, "<section class='card'><form method='post' action='/words' class='word-form'>")
+    set parts = append(parts, "<div><label class='small muted' for='wgKind'>What do you want to make?</label><select id='wgKind' name='kind'><option value='poem'>Poem</option><option value='rap'>Rap</option><option value='story'>Short story</option><option value='rhymes'>Rhyme ideas</option></select></div>")
+    set parts = append(parts, "<div><label class='small muted' for='wgTopic'>Topic or word</label><input class='name-input' id='wgTopic' name='topic' type='text' maxlength='60' placeholder='rain, night, a small lamp'></div>")
+    set parts = append(parts, "<div><label class='small muted' for='wgMood'>Mood</label><select id='wgMood' name='mood'><option value='calm'>Calm</option><option value='bright'>Bright</option><option value='warm'>Warm</option><option value='bold'>Bold</option><option value='quiet'>Quiet</option></select></div>")
+    set parts = append(parts, "<div><label class='small muted' for='wgLines'>Lines (3 to 16)</label><input class='name-input' id='wgLines' name='lines' type='number' min='3' max='16' value='6'></div>")
+    set parts = append(parts, "<div><button class='btn-primary' type='submit'>Make words</button></div></form></section>")
+    if g_words_result != "" {
+        set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your words</h2><form method='post' action='/studio/words'><textarea class='song-text' id='wordsOut' name='text' rows='12'>" + esc(g_words_result) + "</textarea><div class='studio-controls'><button class='btn-primary' type='submit'>Send to Music Studio</button></div></form><p class='small muted'>You can edit these words before you send them. The Music Studio speaks them over a beat and highlights each word.</p></section>")
+    }
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Offline word tools</h2><div class='grid'><div><h3>Rhyme families</h3><p>Try words like night, day, beat, sound, song, time, dream, blue, heart, road, fire, and mind. The rhyme maker finds endings that sound alike.</p></div><div><h3>Word lists</h3><p>The generator uses common nouns, action words, describing words, places, and feelings. Change one word in the result to make it your own.</p></div></div></section>")
+    return shell("Word Lab", "words", join(parts, "\n"))
+}
+
+task handle_words_post() {
+    make form = parse_form(g_body)
+    make kind = get(form, "kind", "poem")
+    make topic = get(form, "topic", "")
+    make mood = get(form, "mood", "calm")
+    make lines = 6
+    make lv = trim(get(form, "lines", "6"))
+    make ok_lines = true
+    for each c in split(lv, "") {
+        if not contains("0123456789", c) {
+            set ok_lines = false
+        }
+    }
+    if ok_lines and lv != "" {
+        set lines = number(lv)
+    }
+    if kind == "rap" {
+        set g_words_result = gen_rap(topic, mood, lines)
+    } else {
+        if kind == "story" {
+            set g_words_result = gen_story(topic, mood, lines)
+        } else {
+            if kind == "rhymes" {
+                set g_words_result = gen_rhymes(topic, mood, lines)
+            } else {
+                set g_words_result = gen_poem(topic, mood, lines)
+            }
+        }
+    }
+    set g_words_kind = kind
+    send_html(render_words_page(), 200)
+}
+
+task handle_words_to_studio() {
+    make form = parse_form(g_body)
+    make raw = get(form, "text", "")
+    make flat = replace(raw, "\n", " ")
+    set flat = replace(flat, "\r", " ")
+    set flat = replace(flat, ".", " ")
+    set flat = replace(flat, ",", " ")
+    make toks = split(flat, " ")
+    make clean = []
+    for each w in toks {
+        make t = trim(w)
+        if t != "" and count(clean) < 64 {
+            set clean = append(clean, t)
+        }
+    }
+    if count(clean) == 0 {
+        set clean = append(clean, "hello")
+        set clean = append(clean, "lumel")
+    }
+    make song = "# Words from Word Lab\ntempo: 92\ndrums: bd hh sd hh\nbass: note(c2 c2 g2 c2)\nwords: " + join(clean, " ") + "\n"
+    set g_studio_name = "my-lyrics"
+    set g_studio_text = song
+    set g_flash = "Your words are ready. Press Play to hear them over the beat."
+    send_html(render_studio_page(), 200)
+}
+
+task split_url_into_globals(url) {
+    set g_query = ""
+    make qpos = text_find(url, "?", 1)
+    if qpos > 0 {
+        set g_path = slice(url, 1, qpos - 1)
+        set g_query = slice(url, qpos + 1, count(url) - qpos)
+    } else {
+        set g_path = url
+    }
+}
+
+task render_path() {
+    make hops = 0
+    set g_resp_html = ""
+    set g_resp_redirect = ""
+    handle_request()
+    while g_resp_redirect != "" and hops < 6 {
+        make target = g_resp_redirect
+        set g_resp_redirect = ""
+        set g_resp_html = ""
+        set g_method = "GET"
+        set g_body = ""
+        split_url_into_globals(target)
+        handle_request()
+        set hops = hops + 1
+    }
+    if g_resp_html == "" {
+        set g_resp_html = render_not_found_page()
+    }
+    window_show(g_resp_html)
+}
+
+# ---------- form handlers ----------
+
+task handle_quiz() {
+    make form = parse_form(g_body)
+    make id = get(form, "lesson", "")
+    make row = lesson_row(id)
+    if count(keys(row)) == 0 {
+        send_html(render_not_found_page(), 404)
+        return
+    }
+    make result = grade_quiz(id, form)
+    make passed = result.passed
+    if passed {
+        mark_lesson_done(id)
+    }
+    send_html(render_lesson_page(id, true, result.results, passed), 200)
+}
+
+task handle_certificate_post() {
+    make form = parse_form(g_body)
+    make nm = trim(get(form, "name", ""))
+    if count(nm) > 80 {
+        set nm = trim(slice(nm, 1, 80))
+    }
+    set g_learner_name = nm
+    save_progress()
+    redirect_to("/certificate")
+}
+
+task handle_complete() {
+    make form = parse_form(g_body)
+    make kind = get(form, "kind", "")
+    make id = get(form, "id", "")
+    if kind == "project" {
+        if count(keys(project_row(id))) > 0 {
+            if is_project_done(id) {
+                unmark_project(id)
+            } else {
+                mark_project(id)
+            }
+            redirect_to("/project/" + id)
+            return
+        }
+    }
+    redirect_to("/projects")
+}
+
+task handle_reset() {
+    set g_done_lessons = []
+    set g_done_projects = []
+    set g_learner_name = ""
+    save_progress()
+    redirect_to("/")
+}
+
+task handle_quit() {
+    save_progress()
+    window_exit()
+}
+
+task handle_request() {
+    if g_path == "/app.css" {
+        http_respond(g_client, 200, "text/css; charset=utf-8", ui_css())
+        return
+    }
+    if g_path == "/app.js" {
+        http_respond(g_client, 200, "application/javascript; charset=utf-8", ui_js())
+        return
+    }
+    if g_path == "/icon.svg" {
+        http_respond(g_client, 200, "image/svg+xml", ui_icon_svg())
+        return
+    }
+    if g_path == "/health" {
+        http_respond(g_client, 200, "text/plain; charset=utf-8", "ok")
+        return
+    }
+    if g_method == "GET" {
+        if g_path == "/" {
+            send_html(render_home_page(), 200)
+            return
+        }
+        if starts_with(g_path, "/lesson/") {
+            make lid = slice(g_path, 9, count(g_path) - 8)
+            make page = render_lesson_page(lid, false, [], false)
+            if page == "" {
+                send_html(render_not_found_page(), 404)
+            } else {
+                send_html(page, 200)
+            }
+            return
+        }
+        if starts_with(g_path, "/unit/") {
+            make unum = slice(g_path, 7, count(g_path) - 6)
+            make up = render_unit_page(unum)
+            if up == "" {
+                send_html(render_not_found_page(), 404)
+            } else {
+                send_html(up, 200)
+            }
+            return
+        }
+        if g_path == "/projects" {
+            send_html(render_projects_page(), 200)
+            return
+        }
+        if starts_with(g_path, "/project/") {
+            make pkey = slice(g_path, 10, count(g_path) - 9)
+            make pp = render_project_page(pkey)
+            if pp == "" {
+                send_html(render_not_found_page(), 404)
+            } else {
+                send_html(pp, 200)
+            }
+            return
+        }
+        if g_path == "/glossary" {
+            send_html(render_glossary_page(), 200)
+            return
+        }
+        if g_path == "/reference" {
+            send_html(render_reference_page(), 200)
+            return
+        }
+        if g_path == "/review" {
+            send_html(render_review_page(), 200)
+            return
+        }
+        if g_path == "/certificate" {
+            send_html(render_certificate_page(), 200)
+            return
+        }
+        if g_path == "/help" {
+            send_html(render_help_page(), 200)
+            return
+        }
+        if g_path == "/studio" {
+            handle_studio_page()
+            return
+        }
+        if g_path == "/words" {
+            send_html(render_words_page(), 200)
+            return
+        }
+        send_html(render_not_found_page(), 404)
+        return
+    }
+    if g_method == "POST" {
+        if g_path == "/quiz" {
+            handle_quiz()
+            return
+        }
+        if g_path == "/certificate" {
+            handle_certificate_post()
+            return
+        }
+        if g_path == "/complete" {
+            handle_complete()
+            return
+        }
+        if g_path == "/reset" {
+            handle_reset()
+            return
+        }
+        if g_path == "/studio/save" {
+            handle_studio_save()
+            return
+        }
+        if g_path == "/studio/delete" {
+            handle_studio_delete()
+            return
+        }
+        if g_path == "/words" {
+            handle_words_post()
+            return
+        }
+        if g_path == "/studio/words" {
+            handle_words_to_studio()
+            return
+        }
+        if g_path == "/quit" {
+            handle_quit()
+            return
+        }
+        send_html(render_not_found_page(), 404)
+        return
+    }
+    http_respond(g_client, 405, "text/plain; charset=utf-8", "Method not allowed")
+}
+
+# ---------- setup wizard ----------
+
+task setup_platform_name() {
+    make ex = lower(exe_path())
+    if contains(ex, ".app/contents/macos") {
+        return "macos"
+    }
+    if env("APPDATA") != "" {
+        return "windows"
+    }
+    return "linux"
+}
+
+task setup_home() {
+    make h = env("HOME")
+    if h != "" {
+        return h
+    }
+    make up = env("USERPROFILE")
+    if up != "" {
+        return up
+    }
+    return "."
+}
+
+task setup_default_root() {
+    make home = setup_home()
+    if g_setup_platform == "macos" {
+        return path_join(path_join(home, "Applications"), "LUMEL Learn.app")
+    }
+    if g_setup_platform == "windows" {
+        make lad = env("LOCALAPPDATA")
+        if lad == "" {
+            set lad = home
+        }
+        return path_join(path_join(lad, "Programs"), "LumelLearn")
+    }
+    return path_join(path_join(path_join(home, ".local"), "share"), "lumel-learn")
+}
+
+task setup_payload_dir() {
+    if g_setup_payload_override != "" {
+        return g_setup_payload_override
+    }
+    make exd = dir_name(exe_path())
+    make c1 = path_join(exd, "payload")
+    if file_exists(c1) {
+        return c1
+    }
+    make up = path_join(exd, "..")
+    make c2 = path_join(path_join(up, "share"), "lumel-setup")
+    if file_exists(c2) {
+        return c2
+    }
+    make c3 = path_join(path_join(up, "Resources"), "payload")
+    if file_exists(c3) {
+        return c3
+    }
+    return c1
+}
+
+task setup_pl(rel) {
+    return path_join(g_setup_payload, rel)
+}
+
+task setup_bin_name(base) {
+    if g_setup_platform == "windows" {
+        return base + ".exe"
+    }
+    return base
+}
+
+task setup_app_dir() {
+    if g_setup_platform == "linux" {
+        return path_join(g_setup_dir, "app")
+    }
+    return g_setup_dir
+}
+
+task setup_audio_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), "audio")
+    }
+    return path_join(setup_app_dir(), "audio")
+}
+
+task setup_docs_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(path_join(g_setup_dir, "Contents"), "Resources")
+    }
+    return path_join(g_setup_dir, "docs")
+}
+
+task setup_host_dest() {
+    make nm = setup_bin_name("LumelLearn")
+    if g_setup_platform == "macos" {
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), nm)
+    }
+    return path_join(setup_app_dir(), nm)
+}
+
+task setup_engine_dest() {
+    make nm = setup_bin_name("LumelLearnEngine")
+    if g_setup_platform == "macos" {
+        return path_join(path_join(path_join(g_setup_dir, "Contents"), "MacOS"), nm)
+    }
+    return path_join(setup_app_dir(), nm)
+}
+
+task setup_compiler_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(path_join(setup_home(), ".lumel"), "bin")
+    }
+    return path_join(g_setup_dir, "bin")
+}
+
+task setup_ext_dir() {
+    if g_setup_platform == "macos" {
+        return path_join(path_join(setup_home(), ".lumel"), "editors")
+    }
+    return path_join(g_setup_dir, "editors")
+}
+
+task setup_icon_dir() {
+    if g_setup_platform == "macos" {
+        return setup_docs_dir()
+    }
+    return path_join(g_setup_dir, "icon")
+}
+
+task setup_icon_dest() {
+    return path_join(setup_icon_dir(), "lumel-learn.png")
+}
+
+task setup_copy_rel(rel, dst) {
+    make src = setup_pl(rel)
+    make ok = copy_file(src, dst)
+    if not ok {
+        set g_setup_errors = g_setup_errors + 1
+        set g_setup_log = g_setup_log + "\nCould not copy " + rel
+    }
+    return ok
+}
+
+task setup_prepare_dirs() {
+    ensure_dir_path(setup_app_dir())
+    ensure_dir_path(setup_audio_dir())
+    ensure_dir_path(setup_docs_dir())
+    ensure_dir_path(setup_compiler_dir())
+    ensure_dir_path(setup_ext_dir())
+    ensure_dir_path(setup_icon_dir())
+    if g_setup_platform == "macos" {
+        ensure_dir_path(path_join(setup_app_dir(), "Contents"))
+        ensure_dir_path(path_join(path_join(setup_app_dir(), "Contents"), "MacOS"))
+        ensure_dir_path(path_join(path_join(setup_app_dir(), "Contents"), "Resources"))
+    }
+}
+
+task setup_step_0() {
+    setup_prepare_dirs()
+    make host_nm = setup_bin_name("LumelLearn")
+    make eng_nm = setup_bin_name("LumelLearnEngine")
+    setup_copy_rel("app/" + host_nm, setup_host_dest())
+    setup_copy_rel("app/" + eng_nm, setup_engine_dest())
+    chmod_exec(setup_host_dest())
+    chmod_exec(setup_engine_dest())
+    setup_copy_rel("docs/README.md", path_join(setup_docs_dir(), "README.md"))
+    setup_copy_rel("docs/LICENSE", path_join(setup_docs_dir(), "LICENSE"))
+    setup_copy_rel("docs/NOTICE.txt", path_join(setup_docs_dir(), "NOTICE.txt"))
+    setup_copy_rel("docs/TERMS_OF_SERVICE.md", path_join(setup_docs_dir(), "TERMS_OF_SERVICE.md"))
+    setup_copy_rel("docs/RELEASE_NOTES.md", path_join(setup_docs_dir(), "RELEASE_NOTES.md"))
+    if g_setup_platform == "macos" {
+        setup_copy_rel("app/Info.plist", path_join(path_join(setup_app_dir(), "Contents"), "Info.plist"))
+        setup_copy_rel("app/AppIcon.icns", path_join(setup_docs_dir(), "AppIcon.icns"))
+    } else {
+        setup_copy_rel("icon/lumel-learn.png", setup_icon_dest())
+    }
+}
+
+task setup_copy_units(from_u, to_u) {
+    make u = from_u
+    while u <= to_u {
+        make l = 1
+        while l <= 5 {
+            make id = "u" + text(u) + "l" + text(l)
+            setup_copy_rel("app/audio/" + id + ".wav", path_join(setup_audio_dir(), id + ".wav"))
+            set l = l + 1
+        }
+        set u = u + 1
+    }
+}
+
+task setup_finalize_linux() {
+    make home = setup_home()
+    make host = setup_host_dest()
+    if g_setup_shortcut_opt {
+        make appdir = path_join(path_join(path_join(home, ".local"), "share"), "applications")
+        ensure_dir_path(appdir)
+        make entry = "[Desktop Entry]\nType=Application\nName=Lumel Learn\nComment=Calm offline course for Lumel\nExec=\"" + host + "\"\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;\n"
+        write_path(path_join(appdir, "lumel-learn.desktop"), entry)
+        make desk = path_join(home, "Desktop")
+        if file_exists(desk) {
+            write_path(path_join(desk, "LumelLearn.desktop"), entry)
+            set g_setup_log = g_setup_log + "\nDesktop and app menu shortcuts added."
+        } else {
+            set g_setup_log = g_setup_log + "\nApp menu shortcut added."
+        }
+    }
+    if g_setup_path_opt {
+        make bindir = path_join(path_join(home, ".local"), "bin")
+        ensure_dir_path(bindir)
+        make dst = path_join(bindir, "lumel")
+        copy_file(path_join(setup_compiler_dir(), "lumel"), dst)
+        chmod_exec(dst)
+        make line = "export PATH=\"$HOME/.local/bin:$PATH\""
+        make prof = path_join(home, ".profile")
+        make old = ""
+        if file_exists(prof) {
+            set old = read_path(prof)
+        }
+        if not contains(old, ".local/bin") {
+            write_path(prof, old + "\n" + line + "\n")
+        }
+        set g_setup_log = g_setup_log + "\nCompiler linked at " + dst + ". Open a new terminal to use lumel."
+    } else {
+        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + "."
+    }
+}
+
+task setup_finalize_mac() {
+    make home = setup_home()
+    if g_setup_shortcut_opt {
+        set g_setup_log = g_setup_log + "\nLUMEL Learn.app was placed in ~/Applications."
+    }
+    if g_setup_path_opt {
+        make line = "export PATH=\"$HOME/.lumel/bin:$PATH\""
+        for each nm in [".zshrc", ".bash_profile"] {
+            make prof = path_join(home, nm)
+            make old = ""
+            if file_exists(prof) {
+                set old = read_path(prof)
+            }
+            if not contains(old, ".lumel/bin") {
+                write_path(prof, old + "\n" + line + "\n")
+            }
+        }
+        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + ". Open a new terminal to use lumel."
+    } else {
+        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + "."
+    }
+}
+
+task setup_install_extension() {
+    if not g_setup_ext_opt {
+        return ""
+    }
+    make vsix = path_join(setup_ext_dir(), "lumel-1.3.0.vsix")
+    make done_ext = false
+    for each cli in ["code", "code-insiders", "codium", "rscode"] {
+        if not done_ext {
+            make res = run_tool(cli, ["--install-extension", vsix, "--force"], "")
+            if res[1] {
+                set done_ext = true
+                set g_setup_log = g_setup_log + "\nEditor extension installed with " + cli + "."
+            }
+        }
+    }
+    if not done_ext {
+        set g_setup_log = g_setup_log + "\nNo VS Code or RS Code command was found. Open this file in your editor to install the extension: " + vsix
+    }
+}
+
+task setup_finalize() {
+    if env("LUMEL_SETUP_TEST") != "" {
+        set g_setup_log = g_setup_log + "\nTest mode: skipped shortcuts, PATH, and editor extension."
+        return ""
+    }
+    if g_setup_platform == "linux" {
+        setup_finalize_linux()
+    } else {
+        if g_setup_platform == "macos" {
+            setup_finalize_mac()
+        }
+    }
+    setup_install_extension()
+    return ""
+}
+
+task setup_step_5() {
+    make comp = setup_bin_name("lumel")
+    setup_copy_rel("bin/" + comp, path_join(setup_compiler_dir(), comp))
+    chmod_exec(path_join(setup_compiler_dir(), comp))
+    setup_copy_rel("editors/lumel-1.3.0.vsix", path_join(setup_ext_dir(), "lumel-1.3.0.vsix"))
+    setup_finalize()
+}
+
+task setup_do_step(step) {
+    if step == 0 {
+        setup_step_0()
+        return true
+    }
+    if step == 1 {
+        setup_copy_units(1, 3)
+        return true
+    }
+    if step == 2 {
+        setup_copy_units(4, 6)
+        return true
+    }
+    if step == 3 {
+        setup_copy_units(7, 9)
+        return true
+    }
+    if step == 4 {
+        setup_copy_units(10, 12)
+        return true
+    }
+    if step == 5 {
+        setup_step_5()
+        return true
+    }
+    return false
+}
+
+task setup_checked(flag) {
+    if flag {
+        return " checked"
+    }
+    return ""
+}
+
+task setup_shell(title, body) {
+    return "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>" + esc(title) + "</title><style>" + ui_css() + "</style></head><body><main class='setup-wrap'>" + body + "</main><script>" + ui_js() + "</script></body></html>"
+}
+
+task setup_terms_text() {
+    make tp = setup_pl("docs/TERMS_OF_SERVICE.md")
+    if file_exists(tp) {
+        return read_path(tp)
+    }
+    return "Lumel Learn and the Lumel compiler are provided as-is, without warranty.\nYou may use them for personal and commercial work.\nYou may not sell them as your own product or remove their notices.\nThe app works offline. It has no accounts and sends no data.\nYour files and progress stay on this computer.\nTerms last updated: December 2026."
+}
+
+task setup_show() {
+    window_show(render_setup_page())
+}
+
+task render_setup_page() {
+    if g_setup_stage == "welcome" {
+        make b = "<h1>Welcome to LUMEL Learn</h1><p class='lead'>This setup installs the calm offline Lumel course, the Lumel compiler, and the editor extension on this computer.</p><div class='setup-card'><p>You will pick an install folder, agree to the terms, and choose your shortcuts. Setup works fully offline. It needs no account.</p><ul class='setup-steps'><li>1. Terms</li><li>2. Folder and options</li><li>3. Install</li><li>4. Finish</li></ul><div class='setup-actions'><a class='btn btn-primary' href='/setup/terms'>Next</a></div></div>"
+        return setup_shell("Welcome - LUMEL Learn Setup", b)
+    }
+    if g_setup_stage == "terms" {
+        make err = ""
+        if g_setup_error != "" {
+            set err = "<div class='setup-error'>" + esc(g_setup_error) + "</div>"
+        }
+        make b = "<h1>Terms of Service</h1><p class='lead'>Read the terms. You must accept them to install.</p>" + err + "<div class='setup-card'><pre class='terms-box'>" + esc(setup_terms_text()) + "</pre><form method='post' action='/setup/terms'><label class='setup-check'><input type='checkbox' name='accept' value='yes'> <span>I accept the Terms of Service.</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Accept and continue</button><a class='btn' href='/setup/decline'>Decline</a></div></form></div>"
+        return setup_shell("Terms - LUMEL Learn Setup", b)
+    }
+    if g_setup_stage == "declined" {
+        make b = "<h1>Setup stopped</h1><p class='lead'>You did not accept the terms. No files were changed on this computer.</p><div class='setup-card'><div class='setup-actions'><a class='btn btn-primary' href='/setup/quit'>Close</a></div></div>"
+        return setup_shell("Setup stopped", b)
+    }
+    if g_setup_stage == "options" {
+        make note = "Setup installs the app in this folder. The compiler is placed in a bin folder beside it."
+        make b = "<h1>Folder and options</h1><p class='lead'>Pick where LUMEL Learn goes. You can keep the default.</p><div class='setup-card'><form method='post' action='/setup/options'><label class='setup-field'>Install folder<input type='text' name='dir' value='" + esc(g_setup_dir) + "'></label><p class='setup-note'>" + esc(note) + "</p><label class='setup-check'><input type='checkbox' name='opt_path' value='yes'" + setup_checked(g_setup_path_opt) + "> <span>Add lumel to PATH so you can run it in a terminal</span></label><label class='setup-check'><input type='checkbox' name='opt_shortcut' value='yes'" + setup_checked(g_setup_shortcut_opt) + "> <span>Create shortcuts (app menu on Linux, or ~/Applications on macOS)</span></label><label class='setup-check'><input type='checkbox' name='opt_ext' value='yes'" + setup_checked(g_setup_ext_opt) + "> <span>Install the Lumel editor extension if VS Code or RS Code is found</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Install</button><a class='btn' href='/setup/terms'>Back</a></div></form></div>"
+        return setup_shell("Options - LUMEL Learn Setup", b)
+    }
+    if g_setup_stage == "progress" {
+        make pct = round(g_setup_step * 100 / 6)
+        make b = "<h1>Installing LUMEL Learn</h1><p class='lead'>Please wait. Do not close this window.</p><div class='setup-card'><p>Step " + text(g_setup_step + 1) + " of 6</p><div class='setup-progress'><span style='width: " + text(pct) + "%'></span></div><p class='setup-note'>Copying app files, narration audio, the Lumel compiler, and the editor extension.</p><form method='post' action='/setup/step' data-auto='1'><input type='hidden' name='step' value='" + text(g_setup_step) + "'></form></div>"
+        return setup_shell("Installing - LUMEL Learn Setup", b)
+    }
+    if g_setup_stage == "finish" {
+        make log = g_setup_log
+        if log == "" {
+            set log = "Install complete."
+        }
+        make b = "<h1>LUMEL Learn is ready</h1><p class='lead'>Setup finished. You can open the app now or close this window.</p><div class='setup-card'><p><strong>Install folder:</strong> " + esc(g_setup_dir) + "</p><p class='setup-log'>" + esc(trim(log)) + "</p><div class='setup-actions'><form method='post' action='/setup/launch'><button class='btn btn-primary' type='submit'>Open Lumel Learn</button></form><form method='post' action='/setup/quit'><button class='btn' type='submit'>Close</button></form></div></div>"
+        return setup_shell("Finished - LUMEL Learn Setup", b)
+    }
+    return setup_shell("LUMEL Learn Setup", "<h1>LUMEL Learn Setup</h1><div class='setup-card'><a class='btn btn-primary' href='/setup/terms'>Start</a></div>")
+}
+
+task setup_launch() {
+    make host = setup_host_dest()
+    if g_setup_platform == "macos" {
+        run_tool("open", [g_setup_dir], "")
+    } else {
+        if g_setup_platform == "windows" {
+            run_tool("cmd.exe", ["/c", "start", "", host], "")
+        } else {
+            run_tool("sh", ["-c", "nohup \"" + host + "\" >/dev/null 2>&1 &"], "")
+        }
+    }
+    window_exit()
+}
+
+task handle_setup_nav(path) {
+    if path == "/setup/terms" {
+        set g_setup_stage = "terms"
+        set g_setup_error = ""
+    }
+    if path == "/setup/decline" {
+        set g_setup_stage = "declined"
+    }
+    if path == "/setup/quit" {
+        window_exit()
+    }
+    setup_show()
+}
+
+task handle_setup_post(path, body) {
+    make form = parse_form(body)
+    if path == "/setup/terms" {
+        if get(form, "accept", "") != "" {
+            set g_setup_stage = "options"
+            set g_setup_error = ""
+        } else {
+            set g_setup_stage = "terms"
+            set g_setup_error = "You must accept the terms to continue."
+        }
+        setup_show()
+        return true
+    }
+    if path == "/setup/options" {
+        make d = trim(get(form, "dir", ""))
+        if d != "" {
+            set g_setup_dir = d
+        }
+        set g_setup_path_opt = get(form, "opt_path", "") != ""
+        set g_setup_shortcut_opt = get(form, "opt_shortcut", "") != ""
+        set g_setup_ext_opt = get(form, "opt_ext", "") != ""
+        set g_setup_step = 0
+        set g_setup_log = ""
+        set g_setup_errors = 0
+        set g_setup_stage = "progress"
+        setup_show()
+        return true
+    }
+    if path == "/setup/step" {
+        make step = number(get(form, "step", "0"))
+        setup_do_step(step)
+        set g_setup_step = step + 1
+        if g_setup_step >= 6 {
+            set g_setup_stage = "finish"
+        }
+        setup_show()
+        return true
+    }
+    if path == "/setup/launch" {
+        setup_launch()
+        return true
+    }
+    if path == "/setup/quit" {
+        window_exit()
+    }
+    setup_show()
+    return true
+}
+
+task init_setup() {
+    set g_setup_platform = setup_platform_name()
+    set g_setup_payload = setup_payload_dir()
+    set g_setup_dir = setup_default_root()
+    if g_setup_install_override != "" {
+        set g_setup_dir = g_setup_install_override
+    }
+    set g_setup_stage = "welcome"
+    set g_setup_error = ""
+    set g_setup_log = ""
+    set g_setup_errors = 0
+}
+
+task run_setup() {
+    init_setup()
+    window_title("LUMEL Learn Setup")
+    setup_show()
+    while true {
+        make ev = window_next()
+        if ev == "" {
+            window_exit()
+        }
+        make ep = split(ev, "|")
+        make typ = pad_part(ep, 1)
+        if typ == "NAV" {
+            handle_setup_nav(pad_part(ep, 2))
+        }
+        if typ == "POST" {
+            handle_setup_post(pad_part(ep, 2), pad_part(ep, 3))
+        }
+    }
+}
+
+# ---------- startup ----------
+
+task parse_args() {
+    make a = args()
+    make i = 1
+    while i <= count(a) {
+        if a[i] == "--data-dir" and i + 1 <= count(a) {
+            set g_data_override = a[i + 1]
+            set i = i + 1
+        }
+        if a[i] == "--assets-dir" and i + 1 <= count(a) {
+            set g_assets_dir = a[i + 1]
+            set i = i + 1
+        }
+        if a[i] == "--setup" {
+            set g_setup_mode = true
+        }
+        if a[i] == "--payload-dir" and i + 1 <= count(a) {
+            set g_setup_payload_override = a[i + 1]
+            set i = i + 1
+        }
+        if a[i] == "--install-dir" and i + 1 <= count(a) {
+            set g_setup_install_override = a[i + 1]
+            set i = i + 1
+        }
+        set i = i + 1
+    }
+}
+
+task run_app() {
+    set g_data_dir = choose_data_dir()
+    ensure_dir_path(g_data_dir)
+    ensure_dir_path(songs_dir())
+    set g_progress_path = path_join(g_data_dir, "progress.txt")
+    parse_course()
+    load_progress()
+    window_title("Lumel Learn")
+    set g_method = "GET"
+    set g_path = "/"
+    set g_query = ""
+    set g_body = ""
+    render_path()
+    while true {
+        make ev = window_next()
+        if ev == "" {
+            window_exit()
+        }
+        make ep = split(ev, "|")
+        make etype = pad_part(ep, 1)
+        if etype == "NAV" {
+            set g_method = "GET"
+            set g_body = ""
+            split_url_into_globals(pad_part(ep, 2))
+            render_path()
+        } else {
+            if etype == "POST" {
+                set g_method = "POST"
+                set g_query = ""
+                set g_path = pad_part(ep, 2)
+                set g_body = pad_part(ep, 3)
+                render_path()
+            } else {
+                if etype == "AUDIO" {
+                    set g_aid = pad_part(ep, 2)
+                    set g_ap = audio_path_for(g_aid)
+                    if g_ap != "" {
+                        window_audio(audio_mime(g_ap), g_ap)
+                    } else {
+                        window_toast("Narration audio is not installed for this lesson.")
+                    }
+                } else {
+                    if etype == "STOPAUDIO" {
+                        window_stop_audio()
+                    } else {
+                        if etype == "EXPORT" {
+                            if count(ep) >= 3 {
+                                window_save(pad_part(ep, 2), pad_part(ep, 3))
+                            } else {
+                                window_toast("There is nothing to export.")
+                            }
+                        } else {
+                            if etype == "SAVED" {
+                                window_toast("Saved to " + pad_part(ep, 3))
+                            } else {
+                                if etype == "SAVEFAIL" {
+                                    window_toast("The file could not be saved.")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+parse_args()
+if g_setup_mode {
+    run_setup()
+} else {
+    run_app()
+}

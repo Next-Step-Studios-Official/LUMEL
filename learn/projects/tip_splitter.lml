@@ -1,0 +1,10 @@
+say("Tip Splitter")
+make bill = number(trim(input("Bill amount: ")))
+make people = number(trim(input("How many people? ")))
+make tip_percent = number(trim(input("Tip percent: ")))
+make tip = round(bill * tip_percent / 100)
+make total = bill + tip
+make each = round(total / people)
+say("Tip: " + text(tip))
+say("Total: " + text(total))
+say("Each person pays: " + text(each))
