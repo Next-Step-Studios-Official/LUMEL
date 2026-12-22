@@ -599,7 +599,7 @@ int main(int argc, char **argv) {
 #ifdef __APPLE__
   g_mac_engine = &engine;
   AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
-                        NewAEEventHandlerUPP(lumel_open_docs_handler), 0, false);
+                        NewAEEventHandlerUPP(reinterpret_cast<AEEventHandlerProcPtr>(lumel_open_docs_handler)), 0, false);
 #endif
 
   int exit_code = 0;
