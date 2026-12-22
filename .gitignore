@@ -2,6 +2,7 @@
 *.exe
 *.obj
 build_tmp/
+build/
 compiler/embedded.lml
 rebuild.log
 target/

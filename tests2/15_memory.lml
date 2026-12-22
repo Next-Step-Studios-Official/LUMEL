@@ -1,0 +1,111 @@
+# Automatic memory: acyclic garbage and reference cycles are reclaimed,
+# live values survive collection, and stats move.
+import "memory" as mem
+
+make baseline = memory_used()
+make i = 0
+while i < 2000 {
+    make row = { a: i, b: [i, i + 1, i + 2], c: "item {i}" }
+    set i = i + 1
+}
+make collected = memory_collect()
+say(collected)
+make after_plain = memory_used()
+say(after_plain < baseline + 60000)
+
+make keep = []
+set i = 0
+while i < 500 {
+    set keep = append(keep, "kept {i}")
+    set i = i + 1
+}
+memory_collect()
+make with_keep = memory_used()
+say(count(keep))
+say(keep[500])
+say(with_keep > baseline)
+
+# A cycle that only automatic cycle collection can reclaim.
+set i = 0
+while i < 200 {
+    make a = { name: "a{i}" }
+    make b = { name: "b{i}" }
+    put(a, "other", b)
+    put(b, "other", a)
+    set i = i + 1
+}
+memory_collect()
+make after_cycles = memory_used()
+say(after_cycles < baseline + 90000)
+
+# A live cycle must stay alive across collection.
+make live_a = { name: "live" }
+make live_b = { other: live_a }
+put(live_a, "other", live_b)
+memory_collect()
+say(live_a.name)
+say(live_a.other.other.name)
+
+# A closure captures the cell of `node`, and `node.next` holds the closure:
+# cell -> record -> closure -> cell is a cycle.  While this task runs, the
+# cycle is live and must survive a collection.  When the task returns, its
+# stack frame is gone and only the cycle itself remains.
+task closure_cycle_work(seed) {
+    make node = { name: "node {seed}", next: nothing }
+    set node.next = task(n) {
+        if n <= 0 { return 0 }
+        return n + node.next(n - 1)
+    }
+    memory_collect()
+    return node.next(4)
+}
+
+memory_collect()
+make before_closure = memory_used()
+make closure_total = 0
+set i = 0
+while i < 50 {
+    set closure_total = closure_total + closure_cycle_work(i)
+    set i = i + 1
+}
+say(closure_total)
+memory_collect()
+make after_closure = memory_used()
+say(after_closure <= before_closure + 2000)
+
+# A list that contains itself is also a cycle.  It stays live during a
+# collection inside the task, then becomes unreachable when the task returns.
+task list_cycle_work(seed) {
+    make items = [seed]
+    set items = append(items, items)
+    memory_collect()
+    return count(items) + count(items[2])
+}
+
+make list_total = 0
+set i = 0
+while i < 40 {
+    set list_total = list_total + list_cycle_work(i)
+    set i = i + 1
+}
+say(list_total)
+memory_collect()
+make after_list = memory_used()
+say(after_list <= before_closure + 2000)
+
+# Automatic collection waits for spawned task threads; an explicit request
+# must report false while a task is running, then work after the join.
+task hold_for_gc() {
+    sleep_ms(50)
+    return 7
+}
+make worker = spawn hold_for_gc()
+say(memory_collect())
+say(await worker)
+
+make stats = mem.report()
+say(stats.allocations > 100)
+say(stats.collections >= 1)
+say(mem.used() >= 0)
+say(mem.peak() >= 0)
+say(mem.os_peak_kb() > 0)

@@ -1,0 +1,21 @@
+struct Box<T> {
+    value: T
+}
+
+task first_of<T>(xs: list<T>) -> T {
+    return xs[1]
+}
+
+task identity<T>(x: T) -> T {
+    return x
+}
+
+make b = Box { value: 7 }
+say(b.value)
+say(type(b))
+say(first_of([9, 8, 7]))
+say(identity("same"))
+say(identity(123))
+say(identity<number>(5))
+make b2 = Box<number> { value: 9 }
+say(b2.value)

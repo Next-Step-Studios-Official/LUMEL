@@ -1,0 +1,17 @@
+10
+caught: negative number [E_NEG] -2
+runtime caught: runtime
+5
+q caught: bad
+true
+false
+9
+result
+true
+oops
+cleanup runs
+after defer: boom
+body
+defer two
+defer one
+1

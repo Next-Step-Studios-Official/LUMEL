@@ -1,0 +1,8 @@
+- extensions: ['.lml']
+  rules:
+  - language: Lumel
+    pattern:
+    - '^[ \t]*(?:task\s+[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?\s*(?:\(|<)|make\s+[A-Za-z_][A-Za-z0-9_]*\s*=|set\s+[A-Za-z_][A-Za-z0-9_]*\s*=|if\s+[^\n]+\{|while\s+[^\n]+\{)'
+    - '^[ \t]*(?:say\s*\(|show\s*\(|import\s+"|from\s+[A-Za-z_][A-Za-z0-9_]*\s+import\s+)'
+    - '^[ \t]*(?:defer\s+\{|try\s*\{|throw\s+|struct\s+[A-Za-z_]|enum\s+[A-Za-z_]|match\s+[^\n]+\{|for\s+(?:each\s+)?[A-Za-z_][A-Za-z0-9_]*\s+in\s+)'
+    - '^[ \t]*(?:spawn\s+[A-Za-z_]|await\s+[A-Za-z_]|window_(?:show|title|next)\s*\()'

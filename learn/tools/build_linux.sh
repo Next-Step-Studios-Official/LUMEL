@@ -1,33 +1,71 @@
 #!/bin/sh
-# Build Linux release files for LUMEL Learn 1.1.0 + Lumel 1.4.0 on x64 Linux.
-# Outputs only two files in dist/:
-#   LUMEL-Learn-1.1.0-linux-x64.AppImage   (combined setup wizard)
-#   LUMEL-Learn-1.1.0-linux-x64-deb.zip    (lumel-learn_1.1.0_amd64.deb + INSTALL.txt)
-# Everything installs into one folder: ~/.local/share/LUMEL (setup) or /usr/lib/LUMEL (deb).
+# Build Linux release files for LUMEL Learn 2.0.0 + Lumel 2.0.0 for one chip.
+# Set ARCH_LABEL to x86, x64, arm32, or arm64 (default: detect this machine).
+# Writes two 2.0.0 files to dist/ and keeps other files there (such as old 1.1.0 downloads):
+#   LUMEL-Learn-2.0.0-linux-<arch>.AppImage       (combined setup wizard)
+#   LUMEL-Learn-2.0.0-linux-<arch>-portable.tar.gz (one folder named LUMEL)
+# Everything installs into one folder: ~/.local/share/LUMEL.
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 LUMEL_ROOT="${LUMEL_ROOT:-$(CDPATH= cd -- "$ROOT/.." && pwd)}"
-LUMEL="${LUMEL_BIN:-$LUMEL_ROOT/bin/lumel}"
-VER="${VERSION:-1.1.0}"
-LVER="1.4.0"
-HOST_SRC="${HOST_BIN:-$ROOT/build/linux/LumelLearn-host}"
+if [ -z "${ARCH_LABEL:-}" ]; then
+  case "$(uname -m)" in
+    x86_64|amd64) ARCH_LABEL=x64 ;;
+    i386|i486|i586|i686) ARCH_LABEL=x86 ;;
+    aarch64|arm64) ARCH_LABEL=arm64 ;;
+    armv7*|armv6*|armhf) ARCH_LABEL=arm32 ;;
+    *) echo "Cannot guess ARCH_LABEL for $(uname -m). Set ARCH_LABEL=x86, x64, arm32, or arm64." >&2; exit 2 ;;
+  esac
+fi
+case "$ARCH_LABEL" in
+  x64) APPIMAGE_TOOL_ARCH=x86_64; APPIMAGE_TARGET_ARCH=x86_64 ;;
+  x86) APPIMAGE_TOOL_ARCH=i686; APPIMAGE_TARGET_ARCH=i686 ;;
+  arm32) APPIMAGE_TOOL_ARCH=armhf; APPIMAGE_TARGET_ARCH=armhf ;;
+  arm64) APPIMAGE_TOOL_ARCH=aarch64; APPIMAGE_TARGET_ARCH=aarch64 ;;
+  *) echo "ARCH_LABEL must be x86, x64, arm32, or arm64." >&2; exit 2 ;;
+esac
+LUMEL="${LUMEL_BIN:-}"
+if [ -z "$LUMEL" ]; then
+  for cand in "$LUMEL_ROOT/build/v2/lumel2-$ARCH_LABEL" "$LUMEL_ROOT/build/v2/lumel2" "$LUMEL_ROOT/bin/lumel2"; do
+    if [ -x "$cand" ]; then LUMEL="$cand"; break; fi
+  done
+fi
+if [ -z "$LUMEL" ] || [ ! -x "$LUMEL" ]; then
+  echo "Lumel 2.0.0 compiler not found. Build it with 'sh tools/build_v2.sh' or set LUMEL_BIN." >&2
+  exit 1
+fi
+if ! "$LUMEL" version 2>/dev/null | grep -q '2\.0\.0'; then
+  echo "The compiler at $LUMEL does not report Lumel 2.0.0." >&2
+  exit 1
+fi
+VER="${VERSION:-2.0.0}"
+LVER="2.0.0"
+HOST_SRC="${HOST_BIN:-$ROOT/build/linux/LumelLearn-host-$ARCH_LABEL}"
 ENGINE="$ROOT/build/linux/LumelLearnEngine"
 HOST="$ROOT/build/linux/LumelLearn"
-COMPILER="${LUMEL_COMPILER_BIN:-$ROOT/build/linux/lumel}"
+COMPILER="${LUMEL_COMPILER_BIN:-$ROOT/build/linux/lumel-$ARCH_LABEL}"
 VSIX="${VSIX_PATH:-$LUMEL_ROOT/editors/vscode/lumel-$LVER.vsix}"
-rm -rf dist
+for f in README.md LICENSE NOTICE.txt TERMS_OF_SERVICE.md RELEASE_NOTES.md INSTALL.txt; do
+  if [ ! -f "$LUMEL_ROOT/$f" ]; then echo "Shared doc missing: $LUMEL_ROOT/$f" >&2; exit 1; fi
+done
+for f in assets/audio/u1l1.mp3 assets/icon-256.png; do
+  if [ ! -f "$LUMEL_ROOT/$f" ]; then echo "Shared asset missing: $LUMEL_ROOT/$f" >&2; exit 1; fi
+done
 mkdir -p dist build/linux
+rm -f "dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}.AppImage" "dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}-portable.tar.gz"
 if [ ! -x "$HOST_SRC" ]; then
   sh "$LUMEL_ROOT/runtime/host/build_unix.sh" "$HOST_SRC"
 fi
+# The Learn engine is a protocol engine launched by LumelLearn. Do not pass
+# --gui: in Lumel 2.0.0 that builds a self-hosted desktop window app.
 "$LUMEL" build src/main.lml -o "$ENGINE"
 chmod +x "$ENGINE" "$HOST_SRC"
 strip "$ENGINE" 2>/dev/null || true
 cp "$HOST_SRC" "$HOST"
 chmod +x "$HOST"
 if [ ! -f "$COMPILER" ]; then
-  if [ -f "$LUMEL_ROOT/bin/lumel" ]; then cp "$LUMEL_ROOT/bin/lumel" "$COMPILER"; else cp "$LUMEL" "$COMPILER"; fi
+  cp "$LUMEL" "$COMPILER"
 fi
 chmod +x "$COMPILER"
 strip "$COMPILER" 2>/dev/null || true
@@ -36,84 +74,54 @@ if [ ! -f "$VSIX" ]; then echo "Missing VSIX: $VSIX" >&2; exit 1; fi
 stage_docs() {
   D="$1"
   mkdir -p "$D"
-  cp README.md LICENSE NOTICE.txt TERMS_OF_SERVICE.md RELEASE_NOTES.md INSTALL.txt "$D/"
-  cp INSTALL.txt "$D/UNSIGNED.txt"
+  for f in README.md LICENSE NOTICE.txt TERMS_OF_SERVICE.md RELEASE_NOTES.md INSTALL.txt; do
+    cp "$LUMEL_ROOT/$f" "$D/$f"
+  done
+  cp "$LUMEL_ROOT/INSTALL.txt" "$D/UNSIGNED.txt"
 }
 
-# ---------- Debian package (portable/install option, shipped in a zip) ----------
-DB="build/linux/deb"
-rm -rf "$DB"
-mkdir -p "$DB/DEBIAN" "$DB/usr/lib/LUMEL/audio" "$DB/usr/lib/LUMEL/runtime" \
-  "$DB/usr/lib/LUMEL/bin" "$DB/usr/lib/LUMEL/editors" "$DB/usr/lib/LUMEL/examples" \
-  "$DB/usr/lib/LUMEL/docs" "$DB/usr/bin" "$DB/usr/share/applications" \
-  "$DB/usr/share/icons/hicolor/256x256/apps" "$DB/usr/share/doc/lumel-learn" \
-  "$DB/usr/share/mime/packages"
-cp "$HOST" "$DB/usr/lib/LUMEL/LumelLearn"
-cp "$ENGINE" "$DB/usr/lib/LUMEL/runtime/LumelLearnEngine"
-cp assets/audio/*.mp3 "$DB/usr/lib/LUMEL/audio/"
-cp "$COMPILER" "$DB/usr/lib/LUMEL/bin/lumel"
-cp "$VSIX" "$DB/usr/lib/LUMEL/editors/lumel-$LVER.vsix"
-cp "$LUMEL_ROOT"/examples/*.lml "$DB/usr/lib/LUMEL/examples/"
-chmod +x "$DB/usr/lib/LUMEL/LumelLearn" "$DB/usr/lib/LUMEL/runtime/LumelLearnEngine" "$DB/usr/lib/LUMEL/bin/lumel"
-ln -s /usr/lib/LUMEL/LumelLearn "$DB/usr/bin/lumel-learn"
-ln -s /usr/lib/LUMEL/bin/lumel "$DB/usr/bin/lumel"
-cp packaging/linux/lumel-learn.desktop "$DB/usr/share/applications/lumel-learn.desktop"
-cp assets/icon-256.png "$DB/usr/share/icons/hicolor/256x256/apps/lumel-learn.png"
-stage_docs "$DB/usr/lib/LUMEL/docs"
-stage_docs "$DB/usr/share/doc/lumel-learn"
-cat > "$DB/usr/share/mime/packages/lumel.xml" <<'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-  <mime-type type="text/x-lumel">
-    <comment>Lumel source file</comment>
-    <glob pattern="*.lml"/>
-  </mime-type>
-</mime-info>
+# ---------- Portable folder (one folder named LUMEL) in a .tar.gz ----------
+PORTBASE="build/linux/portable-$ARCH_LABEL"
+PORT="$PORTBASE/LUMEL"
+rm -rf "$PORTBASE"
+mkdir -p "$PORT/runtime" "$PORT/audio" "$PORT/bin" "$PORT/editors" "$PORT/examples" "$PORT/docs"
+cp "$HOST" "$PORT/LumelLearn"
+cp "$ENGINE" "$PORT/runtime/LumelLearnEngine"
+cp "$LUMEL_ROOT"/assets/audio/*.mp3 "$PORT/audio/"
+cp "$COMPILER" "$PORT/bin/lumel"
+cp "$VSIX" "$PORT/editors/lumel-$LVER.vsix"
+cp "$LUMEL_ROOT"/examples/*.lml "$PORT/examples/"
+stage_docs "$PORT/docs"
+cp "$LUMEL_ROOT/INSTALL.txt" "$PORT/INSTALL.txt"
+chmod +x "$PORT/LumelLearn" "$PORT/runtime/LumelLearnEngine" "$PORT/bin/lumel"
+cat > "$PORT/README-PORTABLE.txt" <<EOF
+LUMEL Learn ${VER} for Linux ${ARCH_LABEL} (portable)
+====================================================
+This build is not signed with a paid certificate. Only run files that you trust.
+
+This folder is named LUMEL. Start the app with ./LumelLearn. Do not start the
+engine in the runtime folder directly; it has no window. This is the Linux
+${ARCH_LABEL} build. It needs WebKitGTK (libwebkit2gtk-4.1-0 on Debian/Ubuntu,
+or webkit2gtk-4.1 on Fedora). It works offline and saves progress in
+~/.local/share/LumelLearn.
+
+Narration audio (MP3) is in the audio folder.
+The Lumel ${LVER} compiler is in bin/lumel.
+The VS Code / RS Code extension is in editors/lumel-${LVER}.vsix.
+Examples are in the examples folder.
+
+Read INSTALL.txt for unsigned build steps for every chip and system.
+For guided setup, use the AppImage file from the release page.
 EOF
-cat > "$DB/DEBIAN/control" <<EOF
-Package: lumel-learn
-Version: ${VER}
-Section: education
-Priority: optional
-Architecture: amd64
-Maintainer: Next Step Studios <next-step-studios-official@users.noreply.github.com>
-Depends: libgtk-3-0, libwebkit2gtk-4.1-0
-Description: Calm offline course for the Lumel language.
- LUMEL Learn has 240 short lessons in 24 units, practice and quizzes,
- 24 mini projects, Music Studio, Word Lab, slide lessons, offline MP3
- narration, and a certificate. Everything is in one folder: /usr/lib/LUMEL.
- It runs in a real desktop window, works offline, and saves progress on
- this computer. The package also includes the Lumel 1.4.0 compiler and
- the editor extension.
-EOF
-cat > "$DB/DEBIAN/postinst" <<'EOF'
-#!/bin/sh
-if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime >/dev/null 2>&1 || true; fi
-if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true; fi
-exit 0
-EOF
-cat > "$DB/DEBIAN/postrm" <<'EOF'
-#!/bin/sh
-if command -v update-mime-database >/dev/null 2>&1; then update-mime-database /usr/share/mime >/dev/null 2>&1 || true; fi
-if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true; fi
-exit 0
-EOF
-chmod 0755 "$DB/DEBIAN/postinst" "$DB/DEBIAN/postrm"
-DEB="build/linux/lumel-learn_${VER}_amd64.deb"
-dpkg-deb --build --root-owner-group "$DB" "$DEB"
-python3 - "$ROOT/dist/LUMEL-Learn-${VER}-linux-x64-deb.zip" "$DEB" "$ROOT/INSTALL.txt" <<'PY'
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
-    z.write(sys.argv[2], sys.argv[2].split("/")[-1])
-    z.write(sys.argv[3], "INSTALL.txt")
-PY
+OUT_PORTABLE="dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}-portable.tar.gz"
+tar -C "$PORTBASE" -czf "$OUT_PORTABLE" LUMEL
 
 # ---------- Combined setup AppImage ----------
-APPDIR="build/linux/AppDir"
+APPDIR="build/linux/AppDir-$ARCH_LABEL"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin/runtime" "$APPDIR/usr/share/lumel-setup/app/audio" \
-  "$APPDIR/usr/share/lumel-setup/app/runtime" "$APPDIR/usr/share/lumel-setup/docs" \
-  "$APPDIR/usr/share/lumel-setup/icon" "$APPDIR/usr/share/lumel-setup/desktop" \
+  "$APPDIR/usr/share/lumel-setup/app/runtime"   "$APPDIR/usr/share/lumel-setup/docs" \
+  "$APPDIR/usr/share/lumel-setup/icon" \
   "$APPDIR/usr/share/lumel-setup/bin" "$APPDIR/usr/share/lumel-setup/editors" \
   "$APPDIR/usr/share/lumel-setup/examples"
 cp "$HOST" "$APPDIR/usr/bin/LumelLearn"
@@ -122,14 +130,13 @@ chmod +x "$APPDIR/usr/bin/LumelLearn" "$APPDIR/usr/bin/runtime/LumelLearnEngine"
 cp "$HOST" "$APPDIR/usr/share/lumel-setup/app/LumelLearn"
 cp "$ENGINE" "$APPDIR/usr/share/lumel-setup/app/runtime/LumelLearnEngine"
 chmod +x "$APPDIR/usr/share/lumel-setup/app/LumelLearn" "$APPDIR/usr/share/lumel-setup/app/runtime/LumelLearnEngine"
-cp assets/audio/*.mp3 "$APPDIR/usr/share/lumel-setup/app/audio/"
+cp "$LUMEL_ROOT"/assets/audio/*.mp3 "$APPDIR/usr/share/lumel-setup/app/audio/"
 stage_docs "$APPDIR/usr/share/lumel-setup/docs"
 cp "$LUMEL_ROOT"/examples/*.lml "$APPDIR/usr/share/lumel-setup/examples/"
-cp assets/icon-256.png "$APPDIR/usr/share/lumel-setup/icon/lumel-learn.png"
-cp packaging/linux/lumel-learn.desktop "$APPDIR/usr/share/lumel-setup/desktop/lumel-learn.desktop"
+cp "$LUMEL_ROOT/assets/icon-256.png" "$APPDIR/usr/share/lumel-setup/icon/lumel-learn.png"
 cp "$COMPILER" "$APPDIR/usr/share/lumel-setup/bin/lumel"
 cp "$VSIX" "$APPDIR/usr/share/lumel-setup/editors/lumel-$LVER.vsix"
-cp assets/icon-256.png "$APPDIR/lumel-learn.png"
+cp "$LUMEL_ROOT/assets/icon-256.png" "$APPDIR/lumel-learn.png"
 cat > "$APPDIR/lumel-learn.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -138,7 +145,9 @@ Comment=Install LUMEL Learn, the Lumel compiler, and the editor extension
 Exec=LumelLearn --setup
 Icon=lumel-learn
 Terminal=false
-Categories=Education;
+Categories=Education;Development;
+StartupNotify=true
+StartupWMClass=LumelLearn
 EOF
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
@@ -146,21 +155,22 @@ HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/bin/LumelLearn" --setup "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
-OUT_APPIMAGE="dist/LUMEL-Learn-${VER}-linux-x64.AppImage"
+OUT_APPIMAGE="dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}.AppImage"
 if [ "${SKIP_APPIMAGE:-0}" != "1" ]; then
-  TOOL="build/linux/appimagetool-x86_64.AppImage"
+  TOOL="build/linux/appimagetool-$APPIMAGE_TOOL_ARCH.AppImage"
   if [ ! -x "$TOOL" ]; then
-    curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" || true
+    curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$APPIMAGE_TOOL_ARCH.AppImage" || true
     chmod +x "$TOOL" 2>/dev/null || true
   fi
   if [ -x "$TOOL" ]; then
-    if ! ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$OUT_APPIMAGE"; then
+    if ! ARCH="$APPIMAGE_TARGET_ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$OUT_APPIMAGE"; then
       echo "AppImage build failed." >&2
       exit 1
     fi
   else
-    echo "Could not download appimagetool." >&2
+    echo "Could not download appimagetool for $APPIMAGE_TOOL_ARCH." >&2
     exit 1
   fi
 fi
+rm -rf "$ROOT/build"
 ls -lh dist

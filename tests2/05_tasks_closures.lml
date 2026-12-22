@@ -1,0 +1,66 @@
+task greet(name, punctuation = "!", loud = false) {
+    make msg = "Hello, {name}{punctuation}"
+    if loud {
+        return upper(msg)
+    }
+    return msg
+}
+
+say(greet("Ada"))
+say(greet("Ada", "?"))
+say(greet("Ada", loud: true))
+say(greet(punctuation: ".", name: "Bo"))
+
+task add_all(nums...) {
+    make total = 0
+    for each n in nums {
+        set total = total + n
+    }
+    return total
+}
+
+say(add_all(1, 2, 3))
+say(add_all())
+
+task double(x) {
+    return x * 2
+}
+
+make f = double
+say(f(6))
+say(type(f))
+
+make base = 10
+make add_base = task(x) { return x + base }
+say(add_base(5))
+set base = 20
+say(add_base(5))
+
+make make_counter = task(start) {
+    make n = start
+    return task() {
+        set n = n + 1
+        return n
+    }
+}
+make c = make_counter(0)
+say(c())
+say(c())
+make c2 = make_counter(100)
+say(c2())
+say(c())
+
+task apply(fn, v) {
+    return fn(v)
+}
+
+say(apply(double, 9))
+say(apply(task(x) { return x * x }, 5))
+
+make f2 = task(a, b = 2) { return a + b }
+say(f2(3))
+
+say("hello".upper())
+say(join([3, 1, 2].sort(), ","))
+say("a-b".replace("-", "+"))
+say("  spaced  ".trim())

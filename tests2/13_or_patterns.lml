@@ -1,0 +1,24 @@
+enum E2 { x(n), y(n), z }
+
+task val(e: E2) {
+    match e {
+        E2.x(n) or E2.y(n) { return n * 10 }
+        E2.z { return 0 }
+    }
+    return -1
+}
+
+say(val(E2.x(3)))
+say(val(E2.y(7)))
+say(val(E2.z))
+
+task kind(n) {
+    match n {
+        1 or 2 or 3 { return "small" }
+        else { return "big" }
+    }
+    return ""
+}
+
+say(kind(2))
+say(kind(9))

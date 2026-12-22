@@ -57,14 +57,23 @@ typedef struct LmValue {
 } LmValue;
 
 struct LmList { int len; int cap; LmValue* items; };
-struct LmRec { int len; int cap; char** keys; LmValue* vals; };
+struct LmRec { int len; int cap; char** keys; LmValue* vals; int kcap; int inline_vals; };
 static double lm_as_num(LmValue v);
+/* Hooks for the Lumel 2.0 core (runtime/v2_*.h). Old programs leave them NULL. */
+static void (*lm_fatal_hook)(const char* msg) = NULL;
+static int (*lm_hook_truth)(LmValue v) = NULL;
+static int (*lm_hook_equal)(LmValue a, LmValue b) = NULL;
+static int (*lm_hook_cmp)(LmValue a, LmValue b) = NULL;
+static int (*lm_hook_display)(struct LmBuf* b, LmValue v) = NULL;
+static int (*lm_hook_count)(LmValue v) = NULL;
+static LmValue (*lm_hook_index)(LmValue base, LmValue idx) = NULL;
 
 static int lm_argc = 0;
 static char** lm_argv = NULL;
 static void lm_set_args(int argc, char** argv) { lm_argc = argc; lm_argv = argv; }
 
 static void lm_die(const char* msg) {
+    if (lm_fatal_hook) { lm_fatal_hook(msg); }
     fprintf(stderr, "%s\n", msg);
 #ifdef LM_PAUSE_ON_EXIT
     fflush(stderr);
@@ -145,6 +154,7 @@ static int lm_truth(LmValue v) {
     if (v.kind == 1) return v.num != 0.0;
     if (v.kind == 4) return v.s && v.s[0] != '\0';
     if (v.kind == 5) return v.list->len > 0;
+    if (v.kind >= 7 && lm_hook_truth) return lm_hook_truth(v);
     return 0;
 }
 
@@ -206,8 +216,25 @@ static LmValue lm_bi_keys(LmValue rec) {
 }
 static LmValue lm_record_from(int n, const char** keys, const LmValue* vals) {
     LmValue rec = lm_record_new();
-    int i;
-    for (i = 0; i < n; i++) lm_bi_put(rec, lm_text(keys[i]), vals[i]);
+    LmRec* r = rec.rec;
+    int i, j;
+    if (n <= 0) return rec;
+    r->keys = (char**)malloc(sizeof(char*) * (size_t)n);
+    r->vals = (LmValue*)malloc(sizeof(LmValue) * (size_t)n);
+    if (!r->keys || !r->vals) lm_die("lumel ran out of memory.");
+    r->cap = n;
+    r->len = 0;
+    for (i = 0; i < n; i++) {
+        int found = -1;
+        for (j = 0; j < r->len; j++) if (strcmp(r->keys[j], keys[i]) == 0) { found = j; break; }
+        if (found >= 0) {
+            r->vals[found] = vals[i];
+        } else {
+            r->keys[r->len] = lm_copy_str(keys[i]);
+            r->vals[r->len] = vals[i];
+            r->len++;
+        }
+    }
     return rec;
 }
 static LmValue lm_field(LmValue rec, const char* key) {
@@ -253,6 +280,7 @@ static LmValue lm_bi_sort(LmValue list) {
 
 static LmValue lm_index(LmValue base, LmValue idxv) {
     int idx;
+    if (base.kind >= 7 && lm_hook_index) return lm_hook_index(base, idxv);
     if (base.kind == 6) {
         int pos;
         if (idxv.kind != 4) lm_die("record index needs a field name.");
@@ -270,6 +298,7 @@ static int lm_count_val(LmValue v) {
     if (v.kind == 5) return v.list->len;
     if (v.kind == 6) return v.rec->len;
     if (v.kind == 4) return (int)strlen(v.s);
+    if (v.kind >= 7 && lm_hook_count) return lm_hook_count(v);
     lm_die("count needs a list or text.");
     return 0;
 }
@@ -291,13 +320,22 @@ static void lm_buf_add(LmBuf* b, const char* s, size_t n) {
 static void lm_buf_adds(LmBuf* b, const char* s) { lm_buf_add(b, s, strlen(s)); }
 static void lm_buf_free(LmBuf* b) { free(b->d); b->d = NULL; b->len = b->cap = 0; }
 
+static void lm_buf_add_int(LmBuf* b, long long x) {
+    char tmp[32];
+    int n = 0, i;
+    unsigned long long u;
+    if (x < 0) u = (unsigned long long)(-(x + 1)) + 1ULL;
+    else u = (unsigned long long)x;
+    do { tmp[n++] = (char)('0' + (int)(u % 10ULL)); u /= 10ULL; } while (u);
+    if (x < 0) tmp[n++] = '-';
+    for (i = n - 1; i >= 0; i--) lm_buf_add(b, &tmp[i], 1);
+}
 static void lm_display(LmBuf* b, LmValue v) {
     int i;
     if (v.kind == 1) {
-        char nb[64];
-        if (v.num == (double)(long long)v.num && fabs(v.num) < 1e15) snprintf(nb, sizeof(nb), "%lld", (long long)v.num);
-        else snprintf(nb, sizeof(nb), "%.15g", v.num);
-        lm_buf_adds(b, nb);
+        if (v.num == (double)(long long)v.num && fabs(v.num) < 1e15) lm_buf_add_int(b, (long long)v.num);
+        else { char nb[64]; snprintf(nb, sizeof(nb), "%.15g", v.num); lm_buf_adds(b, nb); }
+
     } else if (v.kind == 2) lm_buf_adds(b, v.b ? "true" : "false");
     else if (v.kind == 3) lm_buf_adds(b, "nothing");
     else if (v.kind == 4) lm_buf_adds(b, v.s ? v.s : "");
@@ -317,6 +355,8 @@ static void lm_display(LmBuf* b, LmValue v) {
             lm_display(b, v.rec->vals[i]);
         }
         lm_buf_adds(b, "}");
+    } else if (v.kind >= 7 && lm_hook_display) {
+        lm_hook_display(b, v);
     }
 }
 
@@ -426,6 +466,7 @@ static int lm_equal(LmValue a, LmValue b) {
     if (a.kind == 3) return 1;
     if (a.kind == 4) return strcmp(a.s, b.s) == 0;
     if (a.kind == 5) return a.list == b.list;
+    if (a.kind >= 7 && lm_hook_equal) return lm_hook_equal(a, b);
     return 0;
 }
 static LmValue lm_eq(LmValue a, LmValue b) { return lm_bool(lm_equal(a, b)); }
@@ -433,6 +474,7 @@ static LmValue lm_ne(LmValue a, LmValue b) { return lm_bool(!lm_equal(a, b)); }
 static int lm_cmp(LmValue a, LmValue b) {
     if (a.kind == 1 && b.kind == 1) return (a.num > b.num) - (a.num < b.num);
     if (a.kind == 4 && b.kind == 4) return strcmp(a.s, b.s);
+    if ((a.kind >= 7 || b.kind >= 7) && lm_hook_cmp) return lm_hook_cmp(a, b);
     lm_die("comparison needs two numbers or two texts.");
     return 0;
 }
@@ -752,6 +794,13 @@ static void lm_shell_quote(LmBuf* b, const char* s) {
 #endif
 
 #ifdef _WIN32
+#if defined(_M_ARM64)
+#define LM_VCVARS_FILE "vcvarsarm64.bat"
+#elif defined(_M_X64)
+#define LM_VCVARS_FILE "vcvars64.bat"
+#else
+#define LM_VCVARS_FILE "vcvars32.bat"
+#endif
 static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     char cpath[4096], outpath[4096], vcvars[4096], bat[4096], logp[4096], codep[4096], tdir[4096], respath[4096], objp[4096];
     char cmd[8192];
@@ -766,19 +815,19 @@ static LmValue lm_bi_c_compile(LmValue cpathv, LmValue outv) {
     if (getenv("LUMEL_VCVARS")) snprintf(vcvars, sizeof(vcvars), "%s", getenv("LUMEL_VCVARS"));
     if (!vcvars[0]) {
         const char* tries[] = {
-            "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat",
-            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat",
-            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\VC\\Auxiliary\\Build\\vcvars64.bat",
-            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Auxiliary\\Build\\vcvars64.bat",
-            "C:\\Program Files\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat",
-            "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat"
+            "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE,
+            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE,
+            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE,
+            "C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE,
+            "C:\\Program Files\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE,
+            "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Auxiliary\\Build\\" LM_VCVARS_FILE
         };
         int i;
         for (i = 0; i < (int)(sizeof(tries) / sizeof(tries[0])); i++) {
             if (lm_file_exists_c(tries[i])) { snprintf(vcvars, sizeof(vcvars), "%s", tries[i]); break; }
         }
     }
-    if (!vcvars[0]) return lm_list_from(2, (LmValue[]){ lm_bool(0), lm_text("I could not find a C compiler. Set LUMEL_VCVARS to vcvars64.bat.") });
+    if (!vcvars[0]) return lm_list_from(2, (LmValue[]){ lm_bool(0), lm_text("I could not find a C compiler. Set LUMEL_VCVARS to the Visual Studio vcvars script for this chip.") });
     id = (int)_getpid();
     snprintf(tdir, sizeof(tdir), "%s", lm_bi_temp_dir().s);
     snprintf(bat, sizeof(bat), "%s\\lumel_build_%d.bat", lm_bi_temp_dir().s, id);

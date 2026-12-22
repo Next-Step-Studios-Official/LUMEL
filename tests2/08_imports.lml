@@ -1,0 +1,9 @@
+import "math" as m
+from math import sum, clamp
+say(m.clamp(15, 0, 10))
+say(m.factorial(5))
+say(sum([1, 2, 3, 4]))
+say(clamp(-2, 0, 10))
+import "text" as t
+say(t.capitalize("lumel"))
+say(t.title_case("hello wide world"))

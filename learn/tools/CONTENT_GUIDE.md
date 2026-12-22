@@ -59,8 +59,10 @@ The project must build and run.
 - Each lesson teaches one clear idea with a real, runnable example. Vary examples
   and avoid copying existing lessons.
 - Only use Lumel features that already exist in this repo (check `stdlib/`,
-  `src/reference.lml`, and existing lessons). Do not use new 1.4.0 features.
-  Test every feature by building and running the sample with the compiler.
+  `src/reference.lml`, and existing lessons). Do not use features beyond the
+  1.4-era language taught by the course (the 2.0 compiler still builds every
+  lesson unchanged). Test every feature by building and running the sample
+  with the compiler.
 - Every sample must print useful output. Practice solutions should solve the task.
 - Projects read input with `ask(...)` (look at existing `projects/*.lml`), handle
   blank input with a sample default where that helps, and print clear output.

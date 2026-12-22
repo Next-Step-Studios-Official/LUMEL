@@ -1,0 +1,53 @@
+# stdlib/json.lml - JSON encoder and decoder. Use: import "json"
+#
+# json_encode(v) encodes records, lists, text, numbers, booleans and nothing.
+# json_decode(text) returns the decoded value and throws an error on bad JSON.
+# json_try_decode(text) returns ok(value) or the error value instead of throwing.
+
+task json_text(s) {
+    make a = replace(s, "\\", "\\\\")
+    set a = replace(a, "\"", "\\\"")
+    set a = replace(a, "\n", "\\n")
+    set a = replace(a, "\t", "\\t")
+    set a = replace(a, "\r", "\\r")
+    return a
+}
+
+task json_encode(v) {
+    make t = type(v)
+    if t == "text" {
+        return "\"" + json_text(v) + "\""
+    }
+    if t == "nothing" {
+        return "null"
+    }
+    if t == "list" {
+        make parts = []
+        for each x in v {
+            set parts = append(parts, json_encode(x))
+        }
+        return "[" + join(parts, ", ") + "]"
+    }
+    if t == "record" {
+        make ks = keys(v)
+        make parts2 = []
+        for each k in ks {
+            make val = get(v, k, nothing)
+            set parts2 = append(parts2, "\"" + json_text(k) + "\": " + json_encode(val))
+        }
+        return "{" + join(parts2, ", ") + "}"
+    }
+    return text(v)
+}
+
+task json_decode(s) {
+    return json_decode_native(s)
+}
+
+task json_try_decode(s) {
+    try {
+        return ok(json_decode(s))
+    } catch e {
+        return e
+    }
+}

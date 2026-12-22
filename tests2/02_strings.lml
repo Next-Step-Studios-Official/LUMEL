@@ -1,0 +1,13 @@
+make name = "Lumel"
+make n = 3
+say("Hello, {name}! You have {n} new messages.")
+say("two plus three is {2 + 3}")
+say("braces {{like this}} stay")
+say(r"raw \n {name} stays")
+make ml = """line one
+line two"""
+say(ml)
+say("tab\there")
+make nested = "value: {trim("  spaced  ")}"
+say(nested)
+say("{{" + name + "}}")

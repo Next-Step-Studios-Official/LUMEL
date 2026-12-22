@@ -3,26 +3,46 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleDisplayName</key><string>Lumel Learn</string>
+  <key>CFBundleDisplayName</key><string>LUMEL Learn</string>
   <key>CFBundleExecutable</key><string>LumelLearn</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>com.nextstepstudios.lumellearn</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Lumel Learn</string>
+  <key>CFBundleName</key><string>LUMEL Learn</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.1.0</string>
-  <key>CFBundleVersion</key><string>1.1.0</string>
+  <key>CFBundleShortVersionString</key><string>2.0.0</string>
+  <key>CFBundleVersion</key><string>2.0.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Next Step Studios. MIT License.</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
-      <key>CFBundleTypeName</key><string>Lumel source</string>
-      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>CFBundleTypeName</key><string>Lumel source file</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
       <key>CFBundleTypeExtensions</key>
       <array><string>lml</string></array>
+      <key>LSItemContentTypes</key>
+      <array><string>com.nextstepstudios.lumel.source</string></array>
       <key>LSHandlerRank</key><string>Alternate</string>
+    </dict>
+  </array>
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>com.nextstepstudios.lumel.source</string>
+      <key>UTTypeDescription</key><string>Lumel source file</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.plain-text</string>
+        <string>public.source-code</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array><string>lml</string></array>
+      </dict>
     </dict>
   </array>
 </dict>

@@ -1,0 +1,76 @@
+# SQLite module: create, insert, bind params, query, blobs, foreign keys, errors.
+import "sqlite" as sq
+
+make db = path_join(temp_dir(), "lumel_sqlite_test.db")
+if file_exists(db) {
+    remove_file(db)
+}
+
+make created = sq.exec(db, "CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL, score REAL, note TEXT, raw BLOB)")
+say(created.changes)
+say(created.last_id)
+
+make first = sq.exec_params(db, "INSERT INTO people (name, score, note, raw) VALUES (?, ?, ?, ?)", ["Ada", 9.5, "first", bytes("abc")])
+say(first.changes)
+say(first.last_id)
+
+make second = sq.exec_params(db, "INSERT INTO people (name, score, note, raw) VALUES (?, ?, ?, ?)", ["O'Brien", 7, nothing, bytes([0, 1, 255])])
+say(second.changes)
+say(second.last_id)
+
+make accent_rows = sq.query(db, "SELECT char(233) AS ch")
+make accent = accent_rows[1].ch
+make third = sq.exec_params(db, "INSERT INTO people (name) VALUES (?)", [accent])
+say(third.last_id)
+
+make rows = sq.query(db, "SELECT id, name, score, note, raw FROM people ORDER BY id")
+say(count(rows))
+say(rows[1].name)
+say(rows[1].score)
+say(rows[1].note)
+say(count(rows[1].raw))
+say(rows[1].raw[2])
+say(rows[2].name)
+say(rows[2].score)
+say(rows[2].note == nothing)
+say(rows[2].raw[3])
+say(rows[3].name)
+say(rows[3].note == nothing)
+
+make found = sq.query_params(db, "SELECT name FROM people WHERE name = ?", ["O'Brien"])
+say(count(found))
+say(found[1].name)
+
+make updated = sq.exec_params(db, "UPDATE people SET score = ? WHERE name = ?", [10.25, "Ada"])
+say(updated.changes)
+make now = sq.query(db, "SELECT score FROM people WHERE name = 'Ada'")
+say(now[1].score)
+
+sq.exec(db, "CREATE TABLE parents (id INTEGER PRIMARY KEY)")
+sq.exec(db, "CREATE TABLE children (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents(id))")
+try {
+    sq.exec_params(db, "INSERT INTO children (parent_id) VALUES (?)", [999])
+    say("unexpected")
+} catch e {
+    say(contains(lower(e.message), "foreign key"))
+}
+try {
+    sq.query(db, "SELECT * FROM missing_table")
+    say("unexpected")
+} catch e {
+    say(contains(lower(e.message), "no such table"))
+}
+try {
+    sq.query_params(db, "SELECT ? + ?", [1])
+    say("unexpected")
+} catch e {
+    say(contains(e.message, "sqlite:"))
+}
+
+make deleted = sq.exec_params(db, "DELETE FROM people WHERE name = ?", ["O'Brien"])
+say(deleted.changes)
+make left = sq.query(db, "SELECT count(*) AS n FROM people")
+say(left[1].n)
+
+remove_file(db)
+say(file_exists(db))

@@ -2,19 +2,49 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Lumel",
   "scopeName": "source.lumel",
-  "fileTypes": ["lml"],
+  "fileTypes": [
+    "lml"
+  ],
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#strings" },
-    { "include": "#import" },
-    { "include": "#task-definition" },
-    { "include": "#keywords" },
-    { "include": "#builtins" },
-    { "include": "#constants" },
-    { "include": "#numbers" },
-    { "include": "#functions" },
-    { "include": "#operators" },
-    { "include": "#punctuation" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#raw-strings"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#import"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    }
   ],
   "repository": {
     "comments": {
@@ -25,16 +55,71 @@
         }
       ]
     },
+    "raw-strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.raw.lumel",
+          "begin": "r\"\"\"",
+          "end": "\"\"\""
+        },
+        {
+          "name": "string.quoted.double.raw.lumel",
+          "begin": "r\"",
+          "end": "\""
+        }
+      ]
+    },
     "strings": {
       "patterns": [
+        {
+          "name": "string.quoted.triple.lumel",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [
+            {
+              "include": "#string-escapes"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
         {
           "name": "string.quoted.double.lumel",
           "begin": "\"",
           "end": "\"",
           "patterns": [
             {
-              "name": "constant.character.escape.lumel",
-              "match": "\\\\[\\\"\\\\nrt]"
+              "include": "#string-escapes"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        }
+      ]
+    },
+    "string-escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.lumel",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "interpolation": {
+      "patterns": [
+        {
+          "name": "constant.other.placeholder.lumel",
+          "match": "\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.lumel",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
             }
           ]
         }
@@ -43,21 +128,65 @@
     "import": {
       "patterns": [
         {
-          "match": "^\\s*(import)\\s+(\"[^\"]*\")",
+          "match": "^[ \\t]*(import)[ \\t]+(\"[^\"]*\")",
           "captures": {
-            "1": { "name": "keyword.control.import.lumel" },
-            "2": { "name": "string.quoted.double.lumel" }
+            "1": {
+              "name": "keyword.control.import.lumel"
+            },
+            "2": {
+              "name": "string.quoted.double.lumel"
+            }
+          }
+        },
+        {
+          "match": "^[ \\t]*(from)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]+(import)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.lumel"
+            },
+            "2": {
+              "name": "entity.name.module.lumel"
+            },
+            "3": {
+              "name": "keyword.control.import.lumel"
+            }
           }
         }
       ]
     },
-    "task-definition": {
+    "declarations": {
       "patterns": [
         {
-          "match": "\\b(task)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(task)[ \\t]+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)?)",
           "captures": {
-            "1": { "name": "keyword.declaration.task.lumel" },
-            "2": { "name": "entity.name.function.lumel" }
+            "1": {
+              "name": "keyword.declaration.task.lumel"
+            },
+            "2": {
+              "name": "entity.name.function.lumel"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.struct.lumel"
+            },
+            "2": {
+              "name": "entity.name.type.lumel"
+            }
+          }
+        },
+        {
+          "match": "\\b(enum)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.enum.lumel"
+            },
+            "2": {
+              "name": "entity.name.type.lumel"
+            }
           }
         }
       ]
@@ -66,15 +195,15 @@
       "patterns": [
         {
           "name": "keyword.control.lumel",
-          "match": "\\b(make|set|if|else|while|for|each|in|return|and|or|not)\\b"
-        }
-      ]
-    },
-    "builtins": {
-      "patterns": [
+          "match": "\\b(if|else|while|for|each|in|return|break|continue|match|try|catch|throw|defer|spawn|await|async)\\b"
+        },
         {
-          "name": "support.function.builtin.lumel",
-          "match": "\\b(say|err|exit|text|sha256|number|type|count|text_at|text_find|text_part|args|exe_path|env|run_tool|input|abs|sqrt|power|ceil|floor|round|min|max|sin|cos|tan|log|exp|random|split|join|trim|lower|upper|starts_with|ends_with|contains|replace|reverse|slice|find|append|remove|sort|index|put|get|has|drop|keys|read_path|write_path|file_exists|remove_file|make_dir|list_dir|path_join|file_name|dir_name|temp_dir|temp_path|copy_file|file_size|read_lines|write_lines|clock_ms|sleep_ms|c_compile|http_listen|http_accept|http_respond|http_redirect|open_url|url_decode)\\b"
+          "name": "keyword.declaration.lumel",
+          "match": "\\b(task|make|set|struct|enum|import|from|as|channel)\\b"
+        },
+        {
+          "name": "keyword.operator.word.lumel",
+          "match": "\\b(and|or|not)\\b"
         }
       ]
     },
@@ -83,6 +212,26 @@
         {
           "name": "constant.language.lumel",
           "match": "\\b(true|false|nothing)\\b"
+        },
+        {
+          "name": "variable.language.self.lumel",
+          "match": "\\bself\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.lumel",
+          "match": "\\b(number|text|boolean|list|record|bytes|decimal|bigint|datetime|error|result|set|tuple|any|value)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.lumel",
+          "match": "\\b(say|err|exit|text|sha256|number|count|text_at|text_find|text_part|append|remove|find|split|join|trim|lower|upper|read_path|write_path|file_exists|remove_file|make_dir|list_dir|path_join|file_name|dir_name|temp_dir|temp_path|args|exe_path|c_compile|env|run_tool|type|put|get|has|drop|keys|sort|abs|sqrt|power|ceil|sin|cos|tan|log|exp|starts_with|ends_with|contains|replace|reverse|slice|input|clock_ms|sleep_ms|random|copy_file|file_size|read_lines|write_lines|min|max|floor|round|index|http_listen|http_accept|http_respond|http_redirect|open_url|url_decode|url_encode|base64_encode|base64_decode|http_get|seed_random|window_show|window_title|window_audio|window_stop_audio|window_save|window_toast|window_exit|window_next|chmod_exec|show|fixed|error|ok|is_error|is_ok|decimal|bigint|set_of|bytes|datetime|channel|send|receive|close_channel|memory_used|memory_peak|memory_allocations|memory_collections|memory_os_peak_kb|memory_collect|zip_create|zip_list|zip_read_text|zip_read_bytes|zip_extract|sqlite_exec|sqlite_query|json_decode_native)\\b"
         }
       ]
     },
@@ -90,16 +239,18 @@
       "patterns": [
         {
           "name": "constant.numeric.lumel",
-          "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
+          "match": "\\b[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?(?:d|n)?\\b"
         }
       ]
     },
     "functions": {
       "patterns": [
         {
-          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(?=\\()",
           "captures": {
-            "1": { "name": "entity.name.function.lumel" }
+            "1": {
+              "name": "entity.name.function.lumel"
+            }
           }
         }
       ]
@@ -108,7 +259,7 @@
       "patterns": [
         {
           "name": "keyword.operator.lumel",
-          "match": "==|!=|<=|>=|[+\\-*/%=<>]"
+          "match": "==|!=|<=|>=|->|\\.\\.\\.|\\.\\.|\\|\\||&&|[+\\-*/%=<>!?:|&~^]"
         }
       ]
     },

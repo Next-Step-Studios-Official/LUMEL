@@ -80,5 +80,72 @@
       "make ${1:text} = read_path(\"${2:path}\")"
     ],
     "description": "Read a text file."
+  },
+  "Try and catch": {
+    "prefix": "try",
+    "body": [
+      "try {",
+      "\t${1:}",
+      "} catch err {",
+      "\tsay(err.message)",
+      "}"
+    ],
+    "description": "Run code and catch a thrown error."
+  },
+  "Throw error": {
+    "prefix": "throw",
+    "body": [
+      "throw error(\"${1:message}\")"
+    ],
+    "description": "Throw an error value."
+  },
+  "Match": {
+    "prefix": "match",
+    "body": [
+      "match ${1:value} {",
+      "\t${2:pattern} -> ${3:result}",
+      "\telse -> ${4:fallback}",
+      "}"
+    ],
+    "description": "Match a value against patterns."
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": [
+      "struct ${1:Name} {",
+      "\t${2:field}: ${3:number}",
+      "}"
+    ],
+    "description": "Define a struct type."
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Name} {",
+      "\t${2:Variant}",
+      "}"
+    ],
+    "description": "Define an enum type."
+  },
+  "Defer": {
+    "prefix": "defer",
+    "body": [
+      "defer ${1:cleanup()}"
+    ],
+    "description": "Run cleanup when the task returns."
+  },
+  "Spawn task": {
+    "prefix": "spawn",
+    "body": [
+      "make ${1:handle} = spawn ${2:task}(${3:args})"
+    ],
+    "description": "Start a task on a new thread."
+  },
+  "Await task": {
+    "prefix": "await",
+    "body": [
+      "make ${1:value} = await ${2:handle}"
+    ],
+    "description": "Wait for a spawned task and get its result."
   }
 }

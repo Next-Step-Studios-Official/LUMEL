@@ -1,4 +1,8 @@
-# stdlib/json.lml - JSON text encoder. Use: import "json"
+# stdlib/json.lml - JSON encoder and decoder. Use: import "json"
+#
+# json_encode(v) encodes records, lists, text, numbers, booleans and nothing.
+# json_decode(text) returns the decoded value and throws an error on bad JSON.
+# json_try_decode(text) returns ok(value) or the error value instead of throwing.
 
 task json_text(s) {
     make a = replace(s, "\\", "\\\\")
@@ -34,4 +38,16 @@ task json_encode(v) {
         return "{" + join(parts2, ", ") + "}"
     }
     return text(v)
+}
+
+task json_decode(s) {
+    return json_decode_native(s)
+}
+
+task json_try_decode(s) {
+    try {
+        return ok(json_decode(s))
+    } catch e {
+        return e
+    }
 }

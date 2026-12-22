@@ -1,0 +1,226 @@
+LUMEL Learn 2.0.0 + Lumel 2.0.0 - install and unsigned build guide
+===================================================================
+
+LUMEL Learn is a calm, offline course for the Lumel language. Every download
+includes the app, 240 lessons in 24 units, 24 projects, slide lessons, offline
+narration MP3 files, examples, the Lumel 2.0.0 compiler, 27 standard modules,
+and the VS Code / RS Code extension 2.0.0.
+
+The old v1.1.0 / 1.4.0 release files keep their old names and stay unchanged.
+
+Nothing is signed with a paid certificate. Your system may show a warning.
+Only run files that you trust. The full source is on GitHub:
+https://github.com/Next-Step-Studios-Official/Lumel
+
+1. ONE FOLDER
+-------------
+Everything installs in one folder named LUMEL.
+
+Windows:  %LOCALAPPDATA%\Programs\LUMEL
+Linux:    ~/.local/share/LUMEL  (setup also copies lumel to ~/.local/bin
+          when you choose the PATH option)
+macOS:    ~/Applications/LUMEL Learn.app
+
+Inside the folder:
+  LumelLearn.exe / LumelLearn / LumelLearn.app   start the app
+  runtime\LumelLearnEngine...                    hidden engine, has no window
+  audio\                                         offline narration MP3 files
+  bin\lumel.exe / bin\lumel                      Lumel 2.0.0 compiler
+  editors\lumel-2.0.0.vsix                       editor extension
+  examples\                                      ready-to-run Lumel programs
+  docs\                                          this guide, terms, notes
+
+On macOS the same files are inside LUMEL Learn.app: the compiler is in
+Contents/MacOS/bin, the extension is in Contents/MacOS/editors, the engine is
+in Contents/MacOS/runtime, and docs and examples are in Contents/Resources.
+
+Start the app with LumelLearn.exe (or the Start menu, desktop, or app menu
+shortcut). Do NOT start the engine file in runtime yourself. It has no window
+and is only used by the app.
+
+Setup removes old LumelLearn, Lumel, and .lumel install folders and their old
+shortcuts. Your progress and saved songs stay in your user data folder:
+  Windows:  %APPDATA%\LumelLearn
+  Linux:    ~/.local/share/LumelLearn
+  macOS:    ~/Library/Application Support/LumelLearn
+
+2. WHAT TO DOWNLOAD
+-------------------
+Every chip gets one combined setup file that installs the app, 2.0.0 compiler,
+and 2.0.0 extension together, and one portable package.
+
+Windows x86 (32-bit)
+  Setup:    LUMEL-Learn-2.0.0-windows-x86-Setup.exe
+  Portable: LUMEL-Learn-2.0.0-windows-x86-portable.zip
+
+Windows x64
+  Setup:    LUMEL-Learn-2.0.0-windows-x64-Setup.exe
+  Portable: LUMEL-Learn-2.0.0-windows-x64-portable.zip
+
+Windows ARM64
+  Setup:    LUMEL-Learn-2.0.0-windows-arm64-Setup.exe
+  Portable: LUMEL-Learn-2.0.0-windows-arm64-portable.zip
+
+Linux x86 (32-bit)
+  Setup:    LUMEL-Learn-2.0.0-linux-x86.AppImage
+  Portable: LUMEL-Learn-2.0.0-linux-x86-portable.tar.gz
+
+Linux x64
+  Setup:    LUMEL-Learn-2.0.0-linux-x64.AppImage
+  Portable: LUMEL-Learn-2.0.0-linux-x64-portable.tar.gz
+
+Linux ARM32 (ARMv7)
+  Setup:    LUMEL-Learn-2.0.0-linux-arm32.AppImage
+  Portable: LUMEL-Learn-2.0.0-linux-arm32-portable.tar.gz
+
+Linux ARM64
+  Setup:    LUMEL-Learn-2.0.0-linux-arm64.AppImage
+  Portable: LUMEL-Learn-2.0.0-linux-arm64-portable.tar.gz
+
+macOS Intel (x64)
+  Setup:    LUMEL-Learn-2.0.0-macOS-x64.dmg
+  Portable: LUMEL-Learn-2.0.0-macOS-x64.zip
+
+macOS Apple Silicon (arm64)
+  Setup:    LUMEL-Learn-2.0.0-macOS-arm64.dmg
+  Portable: LUMEL-Learn-2.0.0-macOS-arm64.zip
+
+Checksums are in SHA256SUMS-2.0.0.txt on the release page.
+
+3. HOW TO OPEN UNSIGNED FILES, BY SYSTEM AND FILE TYPE
+------------------------------------------------------
+WINDOWS
+  Setup.exe:
+    If Microsoft Defender SmartScreen shows "Windows protected your PC",
+    click "More info", then "Run anyway". Setup is per-user and needs no
+    admin rights. It shows the Terms of Service (you must accept), the
+    install folder, options, a progress page, and a Finish page. Options:
+    "Add lumel to PATH so you can run it in a terminal" (checked by default),
+    shortcuts, and opening .lml files with LUMEL Learn. If the file
+    properties show an "Unblock" checkbox, tick it and click Apply.
+    Use the Setup.exe for your chip: x86, x64, or ARM64.
+
+  Portable .zip:
+    Right-click the zip, choose "Extract All", then open LumelLearn.exe in
+    the extracted LUMEL folder. If SmartScreen warns, choose "More info" then
+    "Run anyway". If files look blocked, open Properties for the zip before
+    extracting, tick "Unblock", click Apply, then extract again.
+
+  .lml source files:
+    Double-click a .lml file to open it in LUMEL Learn. The app shows the
+    code and the build command. You can also right-click a .lml file and
+    choose Open with to pick another editor.
+
+  Editor extension (.vsix):
+    In VS Code or RS Code, open Extensions, click the "..." menu, choose
+    "Install from VSIX...", and pick editors\lumel-2.0.0.vsix. Setup tries
+    to install it for you when an editor is found.
+
+  To remove LUMEL Learn: open Windows Settings, Apps, Installed apps, choose
+  LUMEL Learn, and select Uninstall. You can also run uninstall.exe in the
+  install folder. Your progress stays in %APPDATA%\LumelLearn.
+
+LINUX
+  Setup AppImage:
+    Right-click the file, open Properties, Permissions, and allow executing
+    the file, or run:  chmod +x LUMEL-Learn-2.0.0-linux-<chip>.AppImage
+    Then run it:      ./LUMEL-Learn-2.0.0-linux-<chip>.AppImage
+    The full setup window opens. It needs WebKitGTK: on Debian or Ubuntu
+    install libwebkit2gtk-4.1-0; on Fedora install webkit2gtk4.1.
+    Options: add lumel to PATH (copies lumel to ~/.local/bin and adds PATH
+    lines to ~/.profile, ~/.bashrc, and ~/.zshrc), add a desktop shortcut in
+    your XDG Desktop folder (usually ~/Desktop), and install the editor
+    extension if an editor is found. Setup always adds the app menu entry and
+    text/x-lumel MIME entry so .lml files open in LUMEL Learn.
+    Use the AppImage for your chip: x86, x64, arm32, or arm64.
+
+  Portable .tar.gz:
+    Unpack the file:   tar -xzf LUMEL-Learn-2.0.0-linux-<chip>-portable.tar.gz
+    Enter the folder:  cd LUMEL
+    Start the app:     ./LumelLearn
+    The folder also has the compiler in bin/lumel. It needs WebKitGTK. You
+    can move the whole LUMEL folder anywhere.
+
+  .lml source files:
+    Setup adds a text/x-lumel MIME entry and makes LUMEL Learn the default
+    app. If your desktop asks what to open them with, choose LUMEL Learn.
+
+  To remove LUMEL Learn installed by Setup:
+    Delete ~/.local/share/LUMEL, ~/.local/share/applications/lumel-learn.desktop,
+    ~/.local/share/mime/packages/lumel.xml, ~/.local/bin/lumel, and any desktop
+    shortcut. Remove the PATH line from ~/.profile, ~/.bashrc, and ~/.zshrc.
+
+  Editor extension (.vsix):
+    In VS Code or RS Code, open Extensions, click the "..." menu, choose
+    "Install from VSIX...", and pick editors/lumel-2.0.0.vsix.
+
+macOS
+  Setup .dmg:
+    Double-click the .dmg to open it, then open "LUMEL Learn Setup".
+    If macOS blocks it, right-click "LUMEL Learn Setup" and choose Open,
+    then click Open in the dialog. If needed, open System Settings, Privacy
+    and Security, and click "Open Anyway". The setup window installs
+    LUMEL Learn.app in ~/Applications, the compiler inside the app bundle,
+    and the editor extension if an editor is found. To open a downloaded
+    app that is still blocked, you can also run:
+      xattr -dr com.apple.quarantine "$HOME/Applications/LUMEL Learn.app"
+    only if you trust this download.
+    Use the .dmg for your Mac: x64 (Intel) or arm64 (Apple Silicon).
+
+  Portable .zip:
+    Double-click the zip to unzip it, then open "LUMEL Learn.app".
+    If macOS blocks it, right-click "LUMEL Learn.app" and choose Open.
+    The portable zip keeps the app, narration, compiler, extension, and
+    examples together in one app bundle. You can move it anywhere.
+
+  Setup options: add lumel to PATH (adds the app bundle bin folder in
+  ~/.zshrc, ~/.bash_profile, and ~/.profile), add LUMEL Learn.app to
+  ~/Applications, and install the editor extension if an editor is found.
+
+  .lml source files:
+    Double-click a .lml file, or right-click it and choose Open With >
+    LUMEL Learn. The app shows the code and the build command. If LUMEL Learn
+    is already open, it shows the new file in the same window.
+
+  To remove LUMEL Learn: quit the app, move LUMEL Learn.app to the Trash,
+  and remove the PATH line from ~/.zshrc, ~/.bash_profile, and ~/.profile.
+
+  Editor extension (.vsix):
+    In VS Code or RS Code, open Extensions, click the "..." menu, choose
+    "Install from VSIX...", and pick lumel-2.0.0.vsix (inside the app bundle
+    at Contents/MacOS/editors for the setup install).
+
+4. RUN LUMEL 2.0.0
+------------------
+Open a new terminal after setup and run:
+  lumel version
+  lumel help
+
+New in Lumel 2.0.0:
+  lumel build file.lml -o app.exe       build a console app
+  lumel build file.lml -o app.exe --gui build a real desktop window app
+  lumel build file.lml -o app.exe --target x86|x64|arm64
+                                        pick a Windows chip (Windows only)
+  lumel fmt file.lml                    tidy spaces, line endings, and braces
+  lumel lint file.lml                   find common problems with line numbers
+  lumel new hello|cli|app X             start from a template
+  lumel repl                            try lines one at a time
+  lumel pkg ...                         manage local project packages
+  modules zip, sqlite, memory           archives, databases, memory stats
+  json_decode                           full JSON decoder in the json module
+
+The 2.0.0 compiler keeps all Lumel 1.4 syntax and tools working. It adds
+automatic tracing memory collection with cycle cleanup, structs, enums,
+match, tasks and closures, try/catch/throw, defer, bytes, decimals, bigints,
+datetimes, spawn/await, channels, and 27 standard modules.
+
+Building a program needs a C compiler: MSVC on Windows, or cc on Linux and
+macOS. Building a --gui program also needs the native window host build tools
+for that system (MSVC on Windows, GTK and WebKitGTK development files on
+Linux, and Xcode Command Line Tools on macOS).
+
+Check that the app works offline. It has no accounts, ads, or tracking.
+Narration files are MP3 files in the audio folder and play inside the app.
+
+Terms of Service are in docs/TERMS_OF_SERVICE.md (or TERMS_OF_SERVICE.md in
+the downloads). You must accept them in setup to install.

@@ -1,0 +1,24 @@
+# stdlib/sqlite.lml - SQLite database access. Use: import "sqlite"
+#
+# Each call opens the database file, runs one SQL statement, and closes it.
+# Use exec/exec_params for statements that change data and query/query_params
+# for statements that return rows.
+#
+# Text columns follow Lumel text rules and stop at a NUL byte. Store arbitrary
+# binary data in BLOB columns and read it back as bytes().
+
+task exec(path, sql) {
+    return sqlite_exec(path, sql)
+}
+
+task exec_params(path, sql, params) {
+    return sqlite_exec(path, sql, params)
+}
+
+task query(path, sql) {
+    return sqlite_query(path, sql)
+}
+
+task query_params(path, sql, params) {
+    return sqlite_query(path, sql, params)
+}

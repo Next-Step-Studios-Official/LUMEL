@@ -1,0 +1,12 @@
+(* Synthetic LinearML-style fixture for heuristic testing only.
+   This is not copied from LinearML and is not a Linguistic sample. *)
+module Box = struct
+  type 'a t = { value: 'a }
+
+  val make: 'a -> 'a t
+  let make value = { value = value }
+
+  let get box =
+    match box with
+    | { value } -> value
+end

@@ -1,0 +1,70 @@
+import "zip" as z
+
+make dir = temp_path("lumel_zip_180")
+make archive = path_join(dir, "sample.zip")
+if file_exists(archive) {
+    remove_file(archive)
+}
+make_dir(dir)
+make entries = [
+    { name: "hello.txt", text: "Hello from the Lumel ZIP module.\n" },
+    { name: "folder/data.bin", data: bytes([0, 1, 2, 250, 255]) },
+    { name: "empty/", text: "" }
+]
+say(z.create(archive, entries))
+make items = z.list(archive)
+say(count(items))
+say(items[1].name)
+say(items[1].size)
+say(items[1].compressed)
+say(items[1].method)
+say(items[2].name)
+say(items[2].size)
+say(items[3].name)
+say(z.read_entry_text(archive, "hello.txt") == "Hello from the Lumel ZIP module.\n")
+make b = z.read_entry_bytes(archive, "folder/data.bin")
+say(type(b))
+say(count(b))
+say(b[1])
+say(b[2])
+say(b[3])
+say(b[4])
+say(b[5])
+make out = path_join(dir, "out")
+say(z.extract(archive, out))
+say(read_path(path_join(out, "hello.txt")) == "Hello from the Lumel ZIP module.\n")
+say(file_exists(path_join(out, "empty")))
+make bfile = path_join(path_join(out, "folder"), "data.bin")
+say(file_size(bfile))
+
+# Read stored entries in the deflate test archives.
+say(trim(z.read_entry_text("tests2/fixtures/compressed.zip", "compressed.txt")))
+make dyn = z.read_entry_text("tests2/fixtures/compressed_dynamic.zip", "payload.txt")
+say(count(dyn))
+say(starts_with(dyn, "lumel write lumel folder lumel"))
+
+# An empty archive is valid too.
+make empty_archive = path_join(dir, "empty.zip")
+say(z.create(empty_archive, []))
+say(count(z.list(empty_archive)))
+say(z.extract(empty_archive, path_join(dir, "out2")))
+
+# Bad names and missing entries become catchable errors.
+try {
+    z.create(archive, [{ name: "../evil.txt", text: "bad" }])
+    say("unsafe name accepted")
+} catch e {
+    say("unsafe name rejected")
+}
+try {
+    z.read_entry_text(archive, "missing.txt")
+    say("missing entry accepted")
+} catch e {
+    say("missing entry rejected")
+}
+
+remove_file(archive)
+remove_file(path_join(out, "hello.txt"))
+remove_file(bfile)
+remove_file(empty_archive)
+say("zip test done")

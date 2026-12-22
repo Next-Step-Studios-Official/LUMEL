@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Create the offline narration scripts and audio for all Lumel Learn lessons.
 
-Lesson scripts are saved in assets/narration_text/. On Windows, the built-in
-SAPI voices make WAV files in build/narration_wav/, and ffmpeg converts them
-to small MP3 files in assets/audio/ that play in the app window with no
-network. The WAV files are removed after a full run.
+Lesson scripts are saved in the shared repo folder assets/narration_text/. On
+Windows, the built-in SAPI voices make WAV files in build/narration_wav/, and
+ffmpeg converts them to small MP3 files in assets/audio/ that play in the app
+window with no network. The WAV files are removed after a full run.
 
 Run from the repo root or anywhere:
-    python tools/make_narration.py [--only u1l1] [--encode-only] [--speech-only]
+    python learn/tools/make_narration.py [--only u1l1] [--encode-only] [--speech-only]
 """
 import argparse
 import json
@@ -124,7 +124,7 @@ def find_ffmpeg():
     for c in cands:
         if c and Path(c).exists():
             return c
-    raise AssertionError("ffmpeg not found. Put ffmpeg in learn/build/tools/ or set FFMPEG.")
+    raise AssertionError("ffmpeg not found. Install ffmpeg, set FFMPEG, or put ffmpeg.exe on PATH.")
 
 
 def encode_all(items, wav_dir, out_dir, ffmpeg):
@@ -157,9 +157,10 @@ def main():
     args = ap.parse_args()
     records = check_content.load_rows()
     lessons = [r for r in records if r["kind"] == "L"]
-    out_dir = ROOT / "assets" / "audio"
-    text_dir = ROOT / "assets" / "narration_text"
-    wav_dir = ROOT / "build" / "narration_wav"
+    repo_root = ROOT.parent
+    out_dir = repo_root / "assets" / "audio"
+    text_dir = repo_root / "assets" / "narration_text"
+    wav_dir = repo_root / "build" / "narration_wav"
     out_dir.mkdir(parents=True, exist_ok=True)
     text_dir.mkdir(parents=True, exist_ok=True)
     wav_dir.mkdir(parents=True, exist_ok=True)
@@ -171,7 +172,7 @@ def main():
         (text_dir / (l["a"] + ".txt")).write_text(script + "\n", encoding="utf-8")
         wav = wav_dir / (l["a"] + ".wav")
         items.append({"id": l["a"], "text": script, "skip": wav.exists() and wav.stat().st_size > 1000})
-    build = ROOT / "build"
+    build = repo_root / "build"
     build.mkdir(parents=True, exist_ok=True)
     list_path = build / "narration_list.json"
     list_path.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")

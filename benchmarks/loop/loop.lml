@@ -1,0 +1,16 @@
+# Bounded recurrence, identical arithmetic in all four languages.
+make n: number = 20000000
+make state: number = 12345
+make j: number = 12345
+make total: number = 0
+for i in 1..n {
+    set j = j + 1
+    if j > 100000 { set j = 1 }
+    set state = state * 2
+    if state >= 1000000000 { set state = state - 1000000000 }
+    set state = state + j
+    if state >= 1000000000 { set state = state - 1000000000 }
+    set total = total + state
+    if total >= 1000000000000 { set total = total - 1000000000000 }
+}
+say(total)

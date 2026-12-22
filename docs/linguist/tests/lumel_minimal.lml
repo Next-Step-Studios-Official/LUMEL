@@ -1,0 +1,5 @@
+# Synthetic positive fixture for heuristic testing only.
+task main() {
+    make message = "hello"
+    say(message)
+}

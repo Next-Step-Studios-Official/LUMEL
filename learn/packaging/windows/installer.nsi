@@ -1,8 +1,8 @@
-; LUMEL Learn 1.1.0 combined setup for Windows (per-user, no admin needed).
-; Installs the desktop app, offline narration, examples, Lumel 1.4.0 compiler,
+; LUMEL Learn 2.0.0 combined setup for Windows (per-user, no admin needed).
+; Installs the desktop app, offline narration, examples, Lumel 2.0.0 compiler,
 ; and editor extension into ONE folder named LUMEL, and cleans old install folders.
 ; Build with:
-;   makensis /DROOT=C:\path\to\LUMEL\learn /DOUTFILE=C:\path\to\dist\LUMEL-Learn-1.1.0-windows-x64-Setup.exe installer.nsi
+;   makensis /DROOT=C:\path\to\LUMEL\learn /DOUTFILE=C:\path\to\dist\LUMEL-Learn-2.0.0-windows-x64-Setup.exe /DLUMEL_EXE=C:\path\to\build\v2\lumel2.exe installer.nsi
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
@@ -12,15 +12,21 @@ Unicode true
   !define ROOT "."
 !endif
 !ifndef OUTFILE
-  !define OUTFILE "dist\LUMEL-Learn-1.1.0-windows-x64-Setup.exe"
+  !define OUTFILE "dist\LUMEL-Learn-2.0.0-windows-x64-Setup.exe"
+!endif
+!ifndef LUMEL_EXE
+  !define LUMEL_EXE "${ROOT}\..\build\v2\lumel2.exe"
+!endif
+!ifndef ARCHLABEL
+  !define ARCHLABEL "x64"
 !endif
 
 !define APPNAME "LUMEL Learn"
-!define APPVERSION "1.1.0"
-!define LUMELVERSION "1.4.0"
+!define APPVERSION "2.0.0"
+!define LUMELVERSION "2.0.0"
 
-Name "${APPNAME} ${APPVERSION}"
-Caption "${APPNAME} ${APPVERSION} Setup"
+Name "${APPNAME} ${APPVERSION} (Windows ${ARCHLABEL})"
+Caption "${APPNAME} ${APPVERSION} Setup (Windows ${ARCHLABEL})"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\LUMEL"
 InstallDirRegKey HKCU "Software\LUMEL" "InstallDir"
@@ -29,31 +35,31 @@ BrandingText "Next Step Studios"
 ShowInstDetails show
 ShowUninstDetails show
 
-VIProductVersion "1.1.0.0"
+VIProductVersion "2.0.0.0"
 VIAddVersionKey "ProductName" "LUMEL Learn"
 VIAddVersionKey "CompanyName" "Next Step Studios"
 VIAddVersionKey "FileDescription" "LUMEL Learn combined setup"
-VIAddVersionKey "FileVersion" "1.1.0"
-VIAddVersionKey "ProductVersion" "1.1.0"
+VIAddVersionKey "FileVersion" "2.0.0"
+VIAddVersionKey "ProductVersion" "2.0.0"
 VIAddVersionKey "LegalCopyright" "Next Step Studios"
 
-!define MUI_ICON "${ROOT}\assets\app.ico"
-!define MUI_UNICON "${ROOT}\assets\app.ico"
+!define MUI_ICON "${ROOT}\..\assets\app.ico"
+!define MUI_UNICON "${ROOT}\..\assets\app.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Welcome to LUMEL Learn Setup"
-!define MUI_WELCOMEPAGE_TEXT "This wizard installs LUMEL Learn, a calm offline course for the Lumel language with 240 lessons, 24 projects, and offline narration. It also installs the Lumel 1.4.0 compiler and the editor extension.$\r$\n$\r$\nEverything goes into one folder named LUMEL. Old LumelLearn, Lumel, and .lumel folders from earlier versions are cleaned up. You will accept the Terms of Service, pick a folder, and choose shortcuts and file options. The app works fully offline and needs no account.$\r$\n$\r$\nThis build is not signed with a paid certificate, so Windows may show a SmartScreen warning. Click Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This wizard installs LUMEL Learn 2.0.0 for Windows ${ARCHLABEL}, a calm offline course for the Lumel language with 240 lessons, 24 projects, and offline narration. It also installs the Lumel 2.0.0 compiler and the editor extension.$\r$\n$\r$\nThis is the Windows ${ARCHLABEL} build. Everything goes into one folder named LUMEL. Old LumelLearn, Lumel, and .lumel folders from earlier versions are cleaned up. You will accept the Terms of Service, pick a folder, and choose shortcuts and file options. The app works fully offline and needs no account.$\r$\n$\r$\nThis build is not signed with a paid certificate, so Windows may show a SmartScreen warning. Click Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_LICENSEPAGE_TEXT_TOP "Read the Terms of Service. You must accept them to install LUMEL Learn."
 !define MUI_LICENSEPAGE_CHECKBOX
 !define MUI_LICENSEPAGE_CHECKBOX_TEXT "I accept the Terms of Service"
-!insertmacro MUI_PAGE_LICENSE "${ROOT}\TERMS_OF_SERVICE.md"
+!insertmacro MUI_PAGE_LICENSE "${ROOT}\..\TERMS_OF_SERVICE.md"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 Page custom OptionsPage OptionsLeave
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_FINISHPAGE_TITLE "LUMEL Learn is ready"
-!define MUI_FINISHPAGE_TEXT "LUMEL Learn, the Lumel 1.4.0 compiler, and the editor extension are installed in one folder named LUMEL.$\r$\n$\r$\nStart the app with LumelLearn.exe in the install folder or from a shortcut. Open a new terminal and type lumel version to check the compiler. Your progress and songs stay on this computer.$\r$\n$\r$\nClick Finish to close Setup or open the app."
+!define MUI_FINISHPAGE_TEXT "LUMEL Learn, the Lumel 2.0.0 compiler, and the editor extension are installed in one folder named LUMEL.$\r$\n$\r$\nStart the app with LumelLearn.exe in the install folder or from a shortcut. Open a new terminal and type lumel version to check the compiler. Your progress and songs stay on this computer.$\r$\n$\r$\nClick Finish to close Setup or open the app."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\LumelLearn.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open LUMEL Learn now"
 !define MUI_FINISHPAGE_SHOWREADME "$INSTDIR\docs\INSTALL.txt"
@@ -148,17 +154,17 @@ Section "LUMEL Learn desktop app (required)" SecLearn
   SetOutPath "$INSTDIR\runtime"
   File "${ROOT}\build\win\LumelLearnEngine.exe"
   SetOutPath "$INSTDIR\audio"
-  File "${ROOT}\assets\audio\*.mp3"
+  File "${ROOT}\..\assets\audio\*.mp3"
   SetOutPath "$INSTDIR\examples"
   File "${ROOT}\..\examples\*.lml"
   SetOutPath "$INSTDIR\docs"
-  File "${ROOT}\README.md"
-  File "${ROOT}\LICENSE"
-  File "${ROOT}\NOTICE.txt"
-  File "${ROOT}\TERMS_OF_SERVICE.md"
-  File "${ROOT}\RELEASE_NOTES.md"
-  File "${ROOT}\INSTALL.txt"
-  File /oname=UNSIGNED.txt "${ROOT}\INSTALL.txt"
+  File "${ROOT}\..\README.md"
+  File "${ROOT}\..\LICENSE"
+  File "${ROOT}\..\NOTICE.txt"
+  File "${ROOT}\..\TERMS_OF_SERVICE.md"
+  File "${ROOT}\..\RELEASE_NOTES.md"
+  File "${ROOT}\..\INSTALL.txt"
+  File /oname=UNSIGNED.txt "${ROOT}\..\INSTALL.txt"
   File "${ROOT}\packaging\windows\path-tool.ps1"
 
   ${If} $OPT_SHORTCUT == "1"
@@ -178,7 +184,7 @@ Section "LUMEL Learn desktop app (required)" SecLearn
 
   WriteRegStr HKCU "Software\LUMEL" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayName" "LUMEL Learn"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayVersion" "1.1.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayVersion" "2.0.0"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "Publisher" "Next Step Studios"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "DisplayIcon" "$INSTDIR\LumelLearn.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\LUMEL" "UninstallString" '"$INSTDIR\uninstall.exe"'
@@ -191,7 +197,7 @@ SectionEnd
 
 Section "Lumel compiler ${LUMELVERSION} (lumel.exe)" SecCompiler
   SetOutPath "$INSTDIR\bin"
-  File "${ROOT}\..\bin\lumel.exe"
+  File /oname=lumel.exe "${LUMEL_EXE}"
   IfSilent comp_path
   IfFileExists "$INSTDIR\bin\lumel.exe" 0 comp_done
   comp_path:
@@ -205,17 +211,17 @@ SectionEnd
 
 Section "VS Code / RS Code extension ${LUMELVERSION}" SecExtension
   SetOutPath "$INSTDIR\editors"
-  File "${ROOT}\..\editors\vscode\lumel-1.4.0.vsix"
+  File "${ROOT}\..\editors\vscode\lumel-2.0.0.vsix"
   File "${ROOT}\packaging\windows\install-extension.ps1"
   DetailPrint "Installing the editor extension if an editor is found..."
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\editors\install-extension.ps1" -Vsix "$INSTDIR\editors\lumel-1.4.0.vsix"'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\editors\install-extension.ps1" -Vsix "$INSTDIR\editors\lumel-2.0.0.vsix"'
   Pop $0
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecLearn} "LUMEL Learn desktop app with 240 lessons in 24 units, 24 projects, slide lessons, Music Studio, Word Lab, examples, and offline narration MP3 audio."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecCompiler} "The Lumel 1.4.0 compiler, with fmt, lint, new, repl, and the regex, hash, and ids modules. Adds lumel to your user PATH when selected on the options page."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecExtension} "Installs the Lumel 1.4.0 editor extension for VS Code or RS Code when a compatible editor is found. The VSIX file is copied to the install folder."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecCompiler} "The Lumel 2.0.0 compiler, with fmt, lint, new, repl, pkg, zip and sqlite modules, a JSON decoder, and real desktop GUI builds. Adds lumel to your user PATH when selected on the options page."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecExtension} "Installs the Lumel 2.0.0 editor extension for VS Code or RS Code when a compatible editor is found. The VSIX file is copied to the install folder."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"

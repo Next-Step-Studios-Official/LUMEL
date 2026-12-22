@@ -1,0 +1,35 @@
+# stdlib/memory.lml - automatic memory statistics and control. Use: import "memory"
+
+task used() {
+    return memory_used()
+}
+
+task peak() {
+    return memory_peak()
+}
+
+task allocations() {
+    return memory_allocations()
+}
+
+task collections() {
+    return memory_collections()
+}
+
+task collect() {
+    return memory_collect()
+}
+
+task os_peak_kb() {
+    return memory_os_peak_kb()
+}
+
+task report() {
+    return {
+        used: memory_used(),
+        peak: memory_peak(),
+        allocations: memory_allocations(),
+        collections: memory_collections(),
+        os_peak_kb: memory_os_peak_kb()
+    }
+}

@@ -1,0 +1,13 @@
+# Build 20,000 Point records and sum both fields.
+struct Point { x: number, y: number }
+make pts = []
+make i: number = 0
+while i < 20000 {
+    set pts = append(pts, Point { x: i, y: i + 1 })
+    set i = i + 1
+}
+make total: number = 0
+for each p in pts {
+    set total = total + p.x + p.y
+}
+say(total)

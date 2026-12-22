@@ -29,21 +29,36 @@ def find_lumel():
     env = os.environ.get("LUMEL_BIN")
     if env:
         p = Path(env)
-        if p.exists():
-            return p.resolve()
-        raise AssertionError("LUMEL_BIN does not exist: " + env)
-    candidates = [
-        ROOT.parent / "bin" / "lumel.exe",
-        ROOT.parent / "bin" / "lumel",
-        ROOT.parent / "lumel" / "bin" / "lumel.exe",
-        ROOT.parent / "lumel" / "bin" / "lumel",
-        ROOT / "lumel" / "bin" / "lumel.exe",
-        ROOT / "lumel" / "bin" / "lumel",
-    ]
-    for p in candidates:
-        if p.exists():
-            return p.resolve()
-    raise AssertionError("Lumel compiler not found. Set LUMEL_BIN.")
+        if not p.exists():
+            raise AssertionError("LUMEL_BIN does not exist: " + env)
+        exe = p.resolve()
+    else:
+        candidates = [
+            ROOT.parent / "build" / "v2" / "lumel2.exe",
+            ROOT.parent / "build" / "v2" / "lumel2",
+            ROOT.parent / "build" / "v2" / "lumel2-x86.exe",
+            ROOT.parent / "build" / "v2" / "lumel2-arm64.exe",
+        ]
+        exe = None
+        for p in candidates:
+            if p.exists():
+                exe = p.resolve()
+                break
+        if exe is None:
+            raise AssertionError(
+                "Lumel 2.0.0 compiler not found in build/v2. Build it first with "
+                "tools/build_v2.bat or tools/build_v2.sh, or set LUMEL_BIN."
+            )
+    r = subprocess.run(
+        [str(exe), "version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, encoding="utf-8", errors="replace", timeout=30,
+    )
+    if r.returncode != 0 or "2.0.0" not in (r.stdout or ""):
+        raise AssertionError(
+            "The compiler at %s is not Lumel 2.0.0 (version output: %r). "
+            "Set LUMEL_BIN to the 2.0.0 compiler." % (exe, (r.stdout or "").strip())
+        )
+    return exe
 
 
 def load_rows():

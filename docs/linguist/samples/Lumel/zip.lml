@@ -1,0 +1,28 @@
+# stdlib/zip.lml - read and write standard ZIP archives. Use: import "zip" as zip
+# (or: from zip import create, list, read_entry_text, read_entry_bytes, extract)
+#
+# Entries passed to create are records with a relative "name" and either
+# "text" (text) or "data" (bytes). Reading supports stored entries and
+# DEFLATE-compressed entries. ZIP64 and encrypted archives are not supported.
+# The entry readers use "read_entry_text" / "read_entry_bytes" so they do not
+# clash with the file module's global read_text task.
+
+task create(path, entries) {
+    return zip_create(path, entries)
+}
+
+task list(path) {
+    return zip_list(path)
+}
+
+task read_entry_text(path, name) {
+    return zip_read_text(path, name)
+}
+
+task read_entry_bytes(path, name) {
+    return zip_read_bytes(path, name)
+}
+
+task extract(path, folder) {
+    return zip_extract(path, folder)
+}

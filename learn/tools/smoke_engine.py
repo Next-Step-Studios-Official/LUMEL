@@ -120,7 +120,7 @@ def main():
             e.page(path, needle)
         e.send("NAV|/help")
         help_page = e.page("help details", "Unsigned builds")
-        assert "Lumel 1.4.0 tools" in help_page and "runtime" in help_page
+        assert "Lumel 2.0.0 tools" in help_page and "runtime" in help_page
         # Settings: save new theme value, then check the settings file.
         e.send("SET|theme|sepia")
         e.send("NAV|/help")

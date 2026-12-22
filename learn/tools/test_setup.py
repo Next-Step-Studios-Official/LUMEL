@@ -117,7 +117,7 @@ def main():
     is_mac = args.platform == "macos" or ".app/contents/macos" in str(engine).lower()
     e = SetupEngine(engine, payload, install, home)
     try:
-        assert "Welcome to LUMEL Learn" in e.html, "welcome page missing"
+        assert "Welcome to LUMEL Learn" in e.html and "2.0.0" in e.html, "welcome page missing or version not 2.0.0"
         assert "action='/setup/step'" not in e.html
         h = e.nav("/setup/terms")
         assert "Terms of Service" in h and "name='accept'" in h and "terms-box" in h
@@ -140,7 +140,7 @@ def main():
             engine_dest = macos / "runtime" / "LumelLearnEngine"
             assert (install / "Contents" / "Info.plist").exists(), "Info.plist missing"
             compiler = macos / "bin" / "lumel"
-            vsix = macos / "editors" / "lumel-1.4.0.vsix"
+            vsix = macos / "editors" / "lumel-2.0.0.vsix"
             docs = install / "Contents" / "Resources"
             examples = docs / "examples"
             audio = macos / "audio"
@@ -150,7 +150,7 @@ def main():
             host = install / ("LumelLearn" + exe)
             engine_dest = install / "runtime" / ("LumelLearnEngine" + exe)
             compiler = install / "bin" / ("lumel" + exe)
-            vsix = install / "editors" / "lumel-1.4.0.vsix"
+            vsix = install / "editors" / "lumel-2.0.0.vsix"
             docs = install / "docs"
             examples = install / "examples"
             audio = install / "audio"

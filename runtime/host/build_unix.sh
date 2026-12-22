@@ -10,7 +10,7 @@ case "$(uname -s)" in
   Darwin)
     "$CXX_BIN" -std=c++17 -O2 host.cpp -o "$OUT" \
       -framework WebKit -framework Cocoa -framework Foundation \
-      -framework UniformTypeIdentifiers -lpthread
+      -framework UniformTypeIdentifiers -framework Carbon -lpthread
     ;;
   *)
     PKG_CFLAGS="$(pkg-config --cflags gtk+-3.0 webkit2gtk-4.1)"

@@ -1,0 +1,14 @@
+# 100,000 two-record reference cycles, dropped each round.
+# Lumel's automatic collector reclaims them; Rust Rc and C++ shared_ptr keep
+# them unless the program uses Weak.
+make checksum: number = 0
+make i: number = 0
+while i < 100000 {
+    make a = { id: i }
+    make b = { id: i + 1 }
+    put(a, "other", b)
+    put(b, "other", a)
+    set checksum = checksum + a.id + b.id
+    set i = i + 1
+}
+say(checksum)

@@ -1,4 +1,4 @@
-// Lumel 1.4.0 extension for VS Code and VS Code-compatible editors.
+// Lumel 2.0.0 extension for VS Code and VS Code-compatible editors.
 // Adds syntax support, snippets, error checks, and a Build and Run command.
 
 const vscode = require('vscode');
@@ -89,16 +89,27 @@ function resolveCompiler(uri) {
   const configured = (cfg.get('compilerPath') || '').trim();
   if (configured) return expandWorkspace(configured, uri);
 
+  const exeName = process.platform === 'win32' ? 'lumel.exe' : 'lumel';
   const candidates = [];
   if (process.env.LUMEL_EXE) candidates.push(process.env.LUMEL_EXE);
   for (const folder of vscode.workspace.workspaceFolders || []) {
-    candidates.push(path.join(folder.uri.fsPath, 'bin', 'lumel.exe'));
+    const root = folder.uri.fsPath;
+    candidates.push(path.join(root, 'build', 'v2', 'lumel2.exe'));
+    candidates.push(path.join(root, 'build', 'v2', 'lumel2'));
+    candidates.push(path.join(root, 'bin', 'lumel.exe'));
+    candidates.push(path.join(root, 'bin', 'lumel'));
   }
-  if (os.homedir()) candidates.push(path.join(os.homedir(), '.lumel', 'bin', 'lumel.exe'));
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'LUMEL', 'bin', 'lumel.exe'));
+  }
+  if (os.homedir()) {
+    candidates.push(path.join(os.homedir(), '.lumel', 'bin', exeName));
+    candidates.push(path.join(os.homedir(), '.local', 'bin', 'lumel'));
+  }
   for (const candidate of candidates) {
     if (isFile(candidate)) return candidate;
   }
-  return process.platform === 'win32' ? 'lumel.exe' : 'lumel';
+  return exeName;
 }
 
 function getActiveFile(saveFirst) {
@@ -157,17 +168,23 @@ function parseErrors(text) {
     if (!line) continue;
     let num = 0;
     let message = line;
-    let m = /\bnear line\s+(\d+)\b/i.exec(line);
+    let m = /^(.*?):(\d+):(\d+):\s*(?:error:\s*)?(.*)$/.exec(line);
     if (m) {
-      num = parseInt(m[1], 10);
+      num = parseInt(m[2], 10);
+      message = m[4] || line;
     } else {
-      m = /^Line\s+(\d+):\s*(.*)$/i.exec(line);
+      m = /\bnear line\s+(\d+)\b/i.exec(line);
       if (m) {
         num = parseInt(m[1], 10);
-        message = m[2] || line;
       } else {
-        m = /\bline\s+(\d+)\b/i.exec(line);
-        if (m) num = parseInt(m[1], 10);
+        m = /^Line\s+(\d+):\s*(.*)$/i.exec(line);
+        if (m) {
+          num = parseInt(m[1], 10);
+          message = m[2] || line;
+        } else {
+          m = /\bline\s+(\d+)\b/i.exec(line);
+          if (m) num = parseInt(m[1], 10);
+        }
       }
     }
     message = message.replace(/^lumel:\s*/i, '').trim();
@@ -205,9 +222,9 @@ async function handleSpawnError(err, compiler, quiet) {
   const missing = err.code === 'ENOENT' || err.code === 'EACCES';
   if (quiet && missing) return;
   if (missing) {
-    const pick = 'Choose lumel.exe';
+    const pick = 'Choose Lumel compiler';
     const action = await vscode.window.showErrorMessage(
-      'Lumel: I could not find the compiler at "' + compiler + '". Set "lumel.compilerPath" in Settings, or choose lumel.exe.',
+      'Lumel: I could not find the compiler at "' + compiler + '". Set "lumel.compilerPath" in Settings, or choose the Lumel compiler.',
       pick
     );
     if (action === pick) vscode.commands.executeCommand('lumel.chooseCompiler');
@@ -264,7 +281,7 @@ async function runFile() {
   const dir = path.dirname(filePath);
   const tempExe = path.join(
     os.tmpdir(),
-    'lumel-run-' + process.pid + '-' + Date.now() + '-' + Math.floor(Math.random() * 100000) + '.exe'
+    'lumel-run-' + process.pid + '-' + Date.now() + '-' + Math.floor(Math.random() * 100000) + (process.platform === 'win32' ? '.exe' : '')
   );
 
   diagnostics.delete(doc.uri);
@@ -314,20 +331,21 @@ async function runFile() {
 }
 
 async function chooseCompiler() {
-  const picked = await vscode.window.showOpenDialog({
+  const options = {
     canSelectFiles: true,
     canSelectMany: false,
-    title: 'Choose lumel.exe',
-    openLabel: 'Use this lumel.exe',
-    filters: { Programs: ['exe'] }
-  });
+    title: 'Choose Lumel compiler',
+    openLabel: 'Use this Lumel compiler'
+  };
+  if (process.platform === 'win32') options.filters = { Programs: ['exe'] };
+  const picked = await vscode.window.showOpenDialog(options);
   if (!picked || picked.length === 0) return;
   const target = picked[0].fsPath;
   const cfg = vscode.workspace.getConfiguration('lumel');
   await cfg.update('compilerPath', target, vscode.ConfigurationTarget.Global);
   const test = await spawnCompiler(target, ['version'], path.dirname(target));
   if (test.spawnError || test.code !== 0) {
-    vscode.window.showWarningMessage('Lumel: I saved the path, but this program did not answer "version". Check that it is lumel.exe.');
+    vscode.window.showWarningMessage('Lumel: I saved the path, but this program did not answer "version". Check that it is the Lumel 2.0.0 compiler.');
     return;
   }
   const version = (test.stdout || '').trim();

@@ -1,0 +1,35 @@
+make out = []
+for i in 1..5 {
+    if i == 3 { continue }
+    set out = append(out, i)
+}
+say(join(out, ","))
+
+make s = 0
+make k = 0
+while true {
+    set k = k + 1
+    if k > 10 { break }
+    if k % 2 == 0 { continue }
+    set s = s + k
+}
+say(s)
+
+make [a, b] = [10, 20]
+say(a + b)
+make t = (1, 2)
+make (x, y) = t
+say(x * 10 + y)
+make {p, q} = { p: 7, q: 8 }
+say(p + q)
+
+make n = 7
+make label = if n > 5 { "big" } else { "small" }
+say(label)
+
+task classify(n) {
+    return if n < 0 { "neg" } else if n == 0 { "zero" } else { "pos" }
+}
+say(classify(-1))
+say(classify(0))
+say(classify(3))

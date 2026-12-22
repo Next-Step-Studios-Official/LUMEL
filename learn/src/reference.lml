@@ -144,7 +144,7 @@ R||Commands||Use these in a terminal. The editor Build and Run button passes --w
 RC||lumel check main.lml
 RC||lumel build main.lml -o main.exe
 RC||lumel build main.lml -o main.exe --wait
-RC||lumel build main.lml -o LumelLearnEngine.exe --gui
+RC||lumel build main.lml -o app.exe --gui
 RC||lumel modules
 RC||lumel version
 "

@@ -1,0 +1,25 @@
+struct Point { x: number, y: number }
+
+task Point.move(dx, dy) {
+    set self.x = self.x + dx
+    set self.y = self.y + dy
+}
+
+task Point.len_sq() {
+    return self.x * self.x + self.y * self.y
+}
+
+make p = Point { x: 3, y: 4 }
+say(p.x)
+say(p.len_sq())
+p.move(1, -1)
+say(p.x)
+say(p.y)
+say(type(p))
+make q = Point(10, 20)
+say(q.x + q.y)
+say(p == Point { x: 4, y: 3 })
+say(q.len_sq())
+p.move(dx: 2, dy: 3)
+say(p.x)
+say(p.y)

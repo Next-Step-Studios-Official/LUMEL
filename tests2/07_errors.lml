@@ -1,0 +1,67 @@
+task fail(n) {
+    if n < 0 {
+        throw error("negative number", "E_NEG", n)
+    }
+    return n * 2
+}
+
+try {
+    say(fail(5))
+    say(fail(-2))
+    say("not reached")
+} catch e {
+    say("caught: {e.message} [{e.code}] {e.data}")
+}
+
+try {
+    make xs = [1, 2]
+    say(xs[9])
+} catch e {
+    say("runtime caught: {e.code}")
+}
+
+task check(n) {
+    if n < 0 { return error("bad", "E_BAD", n) }
+    return ok(n)
+}
+
+task maybe(n) {
+    make v = check(n)?
+    return v + 1
+}
+
+say(maybe(4))
+try {
+    say(maybe(-1))
+} catch e {
+    say("q caught: {e.message}")
+}
+
+make r = ok(9)
+say(is_ok(r))
+say(is_error(r))
+say(r.value)
+say(type(r))
+
+make er = error("oops", "E_OOPS", 0)
+say(is_error(er))
+say(er.message)
+
+task cleanup() {
+    defer say("cleanup runs")
+    throw error("boom", "E_BOOM", nothing)
+}
+
+try {
+    cleanup()
+} catch e {
+    say("after defer: {e.message}")
+}
+
+task defers() {
+    defer say("defer one")
+    defer say("defer two")
+    say("body")
+    return 1
+}
+say(defers())

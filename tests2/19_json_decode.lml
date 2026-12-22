@@ -1,0 +1,71 @@
+from json import json_encode, json_decode, json_try_decode
+
+# Objects, arrays, booleans, null and numbers.
+make obj = json_decode(r""" {"name": "Lumel", "ok": true, "items": [1, 2.5, null, false], "nested": {"x": 7}} """)
+say(obj.name)
+say(obj.ok)
+say(count(obj.items))
+say(obj.items[1])
+say(obj.items[2])
+say(obj.items[3] == nothing)
+say(obj.items[4])
+say(obj.nested.x)
+say(type(obj))
+say(type(obj.items))
+say(type(obj.ok))
+say(type(obj.items[3]))
+
+# String escapes and unicode, including a surrogate pair.
+make s = json_decode(r""" "line one\nline two\tend" """)
+say(count(s))
+say(starts_with(s, "line one"))
+say(contains(s, "line two"))
+say(ends_with(s, "end"))
+make u = json_decode(r""" "\u00e9 \u2603 \ud83d\ude00" """)
+say(u)
+make esc = json_decode(r""" "\"\\\/\b\f\n\r\t" """)
+say(count(esc))
+say(contains(esc, "/"))
+make slash = json_decode(r""" "\/" """)
+say(slash)
+
+# Numbers.
+make nums = json_decode(r""" [0, -1, 2.5, 1e3, -4.2e-1, 0.0] """)
+say(nums[1])
+say(nums[2])
+say(nums[3])
+say(nums[4])
+say(abs(nums[5] + 0.42) < 0.000001)
+say(nums[6])
+
+# Encode then decode a record.
+make rec = { name: "Lumel", count: 2, ok: true, tags: ["a", "b"], empty: nothing }
+make back = json_decode(json_encode(rec))
+say(back.name)
+say(back.count)
+say(back.ok)
+say(count(back.tags))
+say(back.tags[2])
+say(back.empty == nothing)
+
+# Try decode returns ok(value) or the error value.
+make good = json_try_decode(r""" {"value": 9} """)
+say(is_ok(good))
+say(good.value.value)
+make bad = json_try_decode(r""" [1, 2,] """)
+say(is_error(bad))
+say(starts_with(bad.message, "json_decode:"))
+try {
+    make x = json_decode(r""" {"a": 1,} """)
+    say("bad json accepted")
+} catch e {
+    say(starts_with(e.message, "json_decode:"))
+}
+
+# More invalid inputs.
+make lone = json_try_decode(r""" "\ud83d" """)
+say(is_error(lone))
+make extra = json_try_decode(r""" true false """)
+say(is_error(extra))
+make leading = json_try_decode(r""" 01 """)
+say(is_error(leading))

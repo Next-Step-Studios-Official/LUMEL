@@ -28,7 +28,9 @@ def find_lumel():
         if p.exists():
             return p.resolve()
         raise AssertionError("LUMEL_BIN does not exist: " + env)
-    for p in [ROOT.parent / "bin" / "lumel.exe", ROOT.parent / "bin" / "lumel",
+    for p in [ROOT.parent / "build" / "v2" / "lumel2.exe", ROOT.parent / "build" / "v2" / "lumel2",
+              ROOT.parent / "bin" / "lumel2.exe", ROOT.parent / "bin" / "lumel2",
+              ROOT.parent / "bin" / "lumel.exe", ROOT.parent / "bin" / "lumel",
               ROOT / "bin" / "lumel.exe", ROOT / "bin" / "lumel"]:
         if p.exists():
             return p.resolve()

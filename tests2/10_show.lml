@@ -1,0 +1,3 @@
+show(42)
+show("ready")
+say("done")

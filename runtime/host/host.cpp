@@ -41,6 +41,11 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <Carbon/Carbon.h>
+#include <CoreFoundation/CoreFoundation.h>
+#include <mach-o/dyld.h>
+#endif
 #endif
 
 namespace fs = std::filesystem;
@@ -418,13 +423,59 @@ static void show_missing_webview_message() {
 #endif
 }
 
+#ifdef __APPLE__
+static Engine *g_mac_engine = nullptr;
+
+static OSStatus lumel_open_docs_handler(const AppleEvent *event, AppleEvent *, SRefCon) {
+  if (!g_mac_engine) return noErr;
+  AEDescList docs;
+  if (AEGetParamDesc(event, keyDirectObject, typeAEList, &docs) != noErr) return noErr;
+  long count = 0;
+  if (AECountItems(&docs, &count) == noErr) {
+    for (long i = 1; i <= count; i++) {
+      AEKeyword key = 0;
+      DescType type = typeNull;
+      Size got = 0;
+      FSRef ref;
+      OSStatus st = AEGetNthPtr(&docs, i, typeFSRef, &key, &type, &ref, sizeof(ref), &got);
+      if (st == noErr) {
+        UInt8 path[4096];
+        if (FSRefMakePath(&ref, path, sizeof(path)) == noErr) {
+          g_mac_engine->send_event(std::string("OPEN|") + reinterpret_cast<const char *>(path));
+        }
+        continue;
+      }
+      // Some apps or older systems send a file URL instead of an FSRef.
+      UInt8 urlbuf[4096];
+      Size url_len = 0;
+      if (AEGetNthPtr(&docs, i, typeFileURL, &key, &type, urlbuf, sizeof(urlbuf) - 1, &url_len) == noErr && url_len > 0 && url_len < sizeof(urlbuf)) {
+        urlbuf[url_len] = 0;
+        CFURLRef url = CFURLCreateWithBytes(kCFAllocatorDefault, urlbuf, static_cast<CFIndex>(url_len), kCFStringEncodingUTF8, nullptr);
+        if (url) {
+          UInt8 path[4096];
+          if (CFURLGetFileSystemRepresentation(url, true, path, sizeof(path))) {
+            g_mac_engine->send_event(std::string("OPEN|") + reinterpret_cast<const char *>(path));
+          }
+          CFRelease(url);
+        }
+      }
+    }
+  }
+  AEDisposeDesc(&docs);
+  return noErr;
+}
+#endif
+
 int main(int argc, char **argv) {
   std::string engine_arg;
   std::string data_dir_arg;
   std::vector<std::string> engine_args;
+  bool self_engine = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
-    if (a == "--engine" && i + 1 < argc) {
+    if (a == "--engine-self") {
+      self_engine = true;
+    } else if (a == "--engine" && i + 1 < argc) {
       engine_arg = argv[++i];
     } else {
       engine_args.push_back(a);
@@ -434,13 +485,15 @@ int main(int argc, char **argv) {
 
   fs::path exe_dir;
   std::string exe_name_utf8;
+  std::string exe_full_utf8;
 #ifdef _WIN32
   wchar_t exe_buf[MAX_PATH * 4];
   DWORD n = GetModuleFileNameW(nullptr, exe_buf, static_cast<DWORD>(sizeof(exe_buf) / sizeof(exe_buf[0])));
   fs::path exe_full = n > 0 ? fs::path(std::wstring(exe_buf, n)) : fs::current_path();
   exe_dir = exe_full.parent_path();
   exe_name_utf8 = fs_path_utf8(exe_full.filename());
-  if (engine_arg.empty()) {
+  exe_full_utf8 = fs_path_utf8(exe_full);
+  if (!self_engine && engine_arg.empty()) {
     std::error_code ec;
     fs::path rt = exe_dir / L"runtime" / L"LumelLearnEngine.exe";
     if (fs::exists(rt, ec)) {
@@ -450,30 +503,40 @@ int main(int argc, char **argv) {
     }
   }
 #else
-  char exe_buf[4096];
-  ssize_t n = readlink("/proc/self/exe", exe_buf, sizeof(exe_buf) - 1);
 #ifdef __APPLE__
-  if (n <= 0) {
-    // On macOS use argv[0] when /proc is not present.
+  // macOS has no /proc. Ask dyld for the real executable path instead of
+  // trusting argv[0], which Finder can set to a relative path.
+  char mac_buf[4096];
+  uint32_t mac_size = sizeof(mac_buf);
+  if (_NSGetExecutablePath(mac_buf, &mac_size) == 0) {
+    std::error_code ec;
+    fs::path resolved = fs::weakly_canonical(fs::path(mac_buf), ec);
+    if (ec || resolved.empty()) resolved = fs::path(mac_buf);
+    exe_dir = resolved.parent_path();
+    exe_name_utf8 = resolved.filename().string();
+    exe_full_utf8 = fs_path_utf8(resolved);
+  } else {
     fs::path p = fs::absolute(argv[0]);
     exe_dir = p.parent_path();
     exe_name_utf8 = p.filename().string();
-  } else {
-    exe_buf[n] = 0;
-    exe_dir = fs::path(exe_buf).parent_path();
-    exe_name_utf8 = exe_dir.filename().string();
+    exe_full_utf8 = fs_path_utf8(p);
   }
 #else
+  char exe_buf[4096];
+  ssize_t n = readlink("/proc/self/exe", exe_buf, sizeof(exe_buf) - 1);
   if (n > 0) {
     exe_buf[n] = 0;
     exe_dir = fs::path(exe_buf).parent_path();
     exe_name_utf8 = fs::path(exe_buf).filename().string();
+    exe_full_utf8 = fs::path(exe_buf).string();
   } else {
-    exe_dir = fs::absolute(argv[0]).parent_path();
-    exe_name_utf8 = fs::path(argv[0]).filename().string();
+    fs::path p = fs::absolute(argv[0]);
+    exe_dir = p.parent_path();
+    exe_name_utf8 = p.filename().string();
+    exe_full_utf8 = p.string();
   }
 #endif
-  if (engine_arg.empty()) {
+  if (!self_engine && engine_arg.empty()) {
     std::error_code ec;
     fs::path rt = exe_dir / "runtime" / "LumelLearnEngine";
     if (fs::exists(rt, ec)) {
@@ -483,7 +546,11 @@ int main(int argc, char **argv) {
     }
   }
 #endif
-  {
+  if (self_engine) {
+    engine_arg = exe_full_utf8;
+    engine_args.push_back("--lumel-gui-engine");
+  }
+  if (!self_engine) {
     std::string low = exe_name_utf8;
     for (auto &ch : low) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
     bool has_setup = false;
@@ -529,12 +596,19 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+#ifdef __APPLE__
+  g_mac_engine = &engine;
+  AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
+                        NewAEEventHandlerUPP(lumel_open_docs_handler), 0, false);
+#endif
+
   int exit_code = 0;
   try {
     webview::webview w(false, nullptr);
     engine.view = &w;
-    w.set_title("Lumel Learn");
-    w.set_size(1280, 860, WEBVIEW_HINT_NONE);
+    w.set_title(self_engine ? "Lumel" : "Lumel Learn");
+    if (self_engine) w.set_size(1024, 720, WEBVIEW_HINT_NONE);
+    else w.set_size(1280, 860, WEBVIEW_HINT_NONE);
     w.init(
         "(function(){"
         "window.__lumelPlayer=null;"
@@ -618,6 +692,9 @@ int main(int argc, char **argv) {
     });
 
     w.run();
+#ifdef __APPLE__
+    g_mac_engine = nullptr;
+#endif
     engine.stop();
   } catch (const std::exception &e) {
     std::cerr << "Lumel window error: " << e.what() << "\n";

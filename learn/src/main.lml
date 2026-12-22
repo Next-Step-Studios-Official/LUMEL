@@ -846,7 +846,7 @@ task shell(title, active, body) {
     set parts = append(parts, "</head><body><a class='skip-link' href='#main'>Skip to main content</a><div class='app'>")
     set parts = append(parts, render_sidebar(active))
     set parts = append(parts, "<div class='main'>")
-    set parts = append(parts, render_topbar("Lumel Learn 1.1"))
+    set parts = append(parts, render_topbar("Lumel Learn 2.0.0"))
     set parts = append(parts, "<main id='main' class='wrap'>" + body + "</main></div></div>")
     set parts = append(parts, "<script>window.__llSettings={'ll-theme':'" + g_ui_theme + "','ll-textsize':'" + g_ui_textsize + "','ll-contrast':'" + g_ui_contrast + "','ll-calm':'" + g_ui_calm + "'};</script>")
     set parts = append(parts, "<script>" + ui_js() + "\n" + studio_js() + "</script></body></html>")
@@ -863,7 +863,7 @@ task render_home_page() {
     if g_learner_name != "" {
         set greet = "Welcome back, " + g_learner_name + "."
     }
-    set parts = append(parts, "<section class='hero'><div class='eyebrow'>Lumel 1.4 course</div><h1>" + esc(greet) + "</h1><p>" + text(total_lessons()) + " short lessons and " + text(total_projects()) + " mini projects. Clear steps, calm pacing, no timers, and no account. Learn music patterns, words, desktop apps, data, games, and tools. You can go back and repeat any lesson.</p><div class='actions'><a class='btn btn-primary' href='/lesson/" + next_id + "'>Continue learning</a><a class='btn btn-ghost' href='/studio'>Open Music Studio</a><a class='btn btn-ghost' href='/projects'>See the projects</a></div></section>")
+    set parts = append(parts, "<section class='hero'><div class='eyebrow'>Lumel 2.0 course</div><h1>" + esc(greet) + "</h1><p>" + text(total_lessons()) + " short lessons and " + text(total_projects()) + " mini projects. Clear steps, calm pacing, no timers, and no account. Learn music patterns, words, desktop apps, data, games, and tools. You can go back and repeat any lesson.</p><div class='actions'><a class='btn btn-primary' href='/lesson/" + next_id + "'>Continue learning</a><a class='btn btn-ghost' href='/studio'>Open Music Studio</a><a class='btn btn-ghost' href='/projects'>See the projects</a></div></section>")
     set parts = append(parts, "<div class='grid-3'>")
     set parts = append(parts, "<div class='card flat'><div class='small muted'>Lessons done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_lessons)) + " / " + text(total_lessons()) + "</div>" + progress_bar(count(g_done_lessons), total_lessons()) + "</div>")
     set parts = append(parts, "<div class='card flat'><div class='small muted'>Projects done</div><div style='font-size:1.7rem;font-weight:800'>" + text(count(g_done_projects)) + " / " + text(total_projects()) + "</div>" + progress_bar(count(g_done_projects), total_projects()) + "</div>")
@@ -1134,7 +1134,7 @@ task render_certificate_page() {
         if disp_name == "" {
             set disp_name = "Lumel Learner"
         }
-        set parts = append(parts, "<div class='cert'><div class='cert-mark'>" + ui_icon_svg() + "</div><div class='cert-kicker'>Lumel Learn</div><h1>Certificate of Completion</h1><p>This certificate is for</p><div class='cert-name'>" + esc(disp_name) + "</div><p>for finishing all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " mini projects in the Lumel language course, written completely in Lumel.</p><div class='cert-seal'>" + text(total_lessons()) + " lessons &middot; " + text(total_projects()) + " projects &middot; Lumel 1.4</div></div>")
+        set parts = append(parts, "<div class='cert'><div class='cert-mark'>" + ui_icon_svg() + "</div><div class='cert-kicker'>Lumel Learn</div><h1>Certificate of Completion</h1><p>This certificate is for</p><div class='cert-name'>" + esc(disp_name) + "</div><p>for finishing all " + text(total_lessons()) + " lessons and all " + text(total_projects()) + " mini projects in the Lumel language course, written completely in Lumel.</p><div class='cert-seal'>" + text(total_lessons()) + " lessons &middot; " + text(total_projects()) + " projects &middot; Lumel 2.0</div></div>")
         set parts = append(parts, "<div class='card no-print' style='margin-top:18px'><h2 style='margin-top:0'>Your name</h2><form method='post' action='/certificate' class='search-row'><input class='name-input' type='text' name='name' maxlength='80' value='" + esc(g_learner_name) + "' placeholder='Type your name' aria-label='Name for the certificate'><button class='btn-primary' type='submit'>Save name</button></form><p class='small muted'>Your name and progress stay on this computer.</p><div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'><button type='button' id='printBtn' class='btn-primary'>Print or save as PDF</button><a class='btn' href='/'>Back to home</a></div></div>")
     } else {
         make ld = count(g_done_lessons)
@@ -1174,15 +1174,15 @@ task render_open_file_page() {
 
 task render_help_page() {
     make parts = []
-    set parts = append(parts, "<div class='page-head'><div><h1>Help and settings</h1><p>LUMEL Learn 1.1.0 is a calm, offline course for the Lumel language, built with Lumel 1.4.0. It is made for short steps, easy reading, and repeat practice.</p></div></div>")
+    set parts = append(parts, "<div class='page-head'><div><h1>Help and settings</h1><p>LUMEL Learn 2.0.0 is a calm, offline course for the Lumel language, built with Lumel 2.0.0. It is made for short steps, easy reading, and repeat practice.</p></div></div>")
     set parts = append(parts, "<div class='grid'><section class='card'><h2 style='margin-top:0'>Reading controls</h2><ul><li><strong>Play saved narration</strong> plays the offline MP3 audio saved for each of the 240 lessons.</li><li><strong>Read aloud</strong> reads the page with your computer voice. Works offline if your system has a voice.</li><li><strong>Animated slides</strong> show captions and speak them when you press Play slides. Many lessons have slide decks with captions.</li><li><strong>A- and A+</strong> change text size. <strong>High contrast</strong>, <strong>Theme</strong> (Light, Dark, Sepia, Ocean), and <strong>Calm mode</strong> change how the app looks. Calm mode starts on.</li></ul></section>")
     set parts = append(parts, "<section class='card'><h2 style='margin-top:0'>How to learn here</h2><ul><li>There are 24 units with 10 lessons each: 240 short lessons and 24 unit projects.</li><li>Take one short lesson at a time. Stop when you need to rest.</li><li>Every lesson has a Practice card with a solution and a quiz with no timer. Retry as often as you like.</li><li>Use Review key points to go over ideas from finished lessons.</li><li>Read error messages slowly. Make one fix, then try again.</li></ul></section></div>")
     set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Music Studio and Word Lab</h2><p>Music Studio uses mini notation inside the app window. It has built-in synth sounds and offline playback. Drums include bd, sd, hh, oh, cp, tom, rim, shaker, cowbell, hihat, crash, ride, clave, conga, tri, and sub. Track names such as bass, lead, pad, bell, pluck, organ, flute, brass, vibes, strings, and chip change the sound. Add <code>swing: 60</code> or <code>accent: 80</code> to a song, pick a preset, and set the master volume or mute. Press Export WAV to save a file in your Downloads folder under Lumel Learn.</p><p>Lyrics are spoken by your computer voice over the beat, and the current word is highlighted. You can also save songs as text files in the songs folder on this computer:</p><p><code>" + esc(path_join(g_data_dir, "songs")) + "</code></p><p>Word Lab makes poems, raps, stories, rhyme ideas, rhyme banks, haiku, limericks, acrostics, and alliteration lines from offline word lists. No AI or internet service is used.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>One folder and how to start</h2><p>Everything installs in one folder named LUMEL. On Windows it is <code>%LOCALAPPDATA%&#92;&#92;Programs&#92;&#92;LUMEL</code>. Start the app with <code>LumelLearn.exe</code> in that folder, or from the Start menu or desktop shortcut. The engine is hidden in the <code>runtime</code> folder and has no window of its own, so do not start the engine file directly.</p><p>The Lumel compiler is in <code>bin&#92;&#92;lumel.exe</code> (or <code>bin/lumel</code>), the editor extension is in <code>editors&#92;&#92;lumel-1.4.0.vsix</code>, and ready-to-run examples are in the <code>examples</code> folder. When you open a <code>.lml</code> file with LUMEL Learn, the app shows the code and how to build it.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Unsigned builds: how to open them</h2><p>No build is signed with a paid certificate. Your system may show a warning. Only run files you trust.</p><ul><li><strong>Windows Setup.exe and portable zip:</strong> if SmartScreen says Windows protected your PC, choose <strong>More info</strong>, then <strong>Run anyway</strong>. For the zip, right-click it, choose Extract All, then open <code>LumelLearn.exe</code>.</li><li><strong>Linux AppImage setup and .deb package:</strong> make the AppImage executable with <code>chmod +x</code> before you open it. For the .deb, install it with your software center or <code>sudo apt install ./lumel-learn_1.1.0_amd64.deb</code>.</li><li><strong>macOS .dmg and .zip:</strong> if macOS blocks the app, right-click <strong>LUMEL Learn Setup</strong> or <strong>LUMEL Learn</strong> and choose <strong>Open</strong>, then confirm Open. You can also allow it in System Settings, Privacy and Security.</li></ul><p>Full steps for every file type are in <code>INSTALL.txt</code> in each download and in the release notes.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Lumel 1.4.0 tools</h2><p>The compiler now has <code>lumel fmt</code> to tidy a file, <code>lumel lint</code> to find common problems, <code>lumel new hello|cli|app name</code> to start a project from a template, and <code>lumel repl</code> to try lines one at a time. New standard modules are <code>regex</code> (small patterns), <code>hash</code> (checksums), and <code>ids</code> (short ids and slugs). Run <code>lumel help</code> for the full list.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>One folder and how to start</h2><p>Everything installs in one folder named LUMEL. On Windows it is <code>%LOCALAPPDATA%&#92;&#92;Programs&#92;&#92;LUMEL</code>. Start the app with <code>LumelLearn.exe</code> in that folder, or from the Start menu or desktop shortcut. The engine is hidden in the <code>runtime</code> folder and has no window of its own, so do not start the engine file directly.</p><p>The Lumel compiler is in <code>bin&#92;&#92;lumel.exe</code> (or <code>bin/lumel</code>), the editor extension is in <code>editors&#92;&#92;lumel-2.0.0.vsix</code>, and ready-to-run examples are in the <code>examples</code> folder. When you open a <code>.lml</code> file with LUMEL Learn, the app shows the code and how to build it.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Unsigned builds: how to open them</h2><p>No build is signed with a paid certificate. Your system may show a warning. Only run files you trust.</p><ul><li><strong>Windows Setup.exe and portable zip:</strong> if SmartScreen says Windows protected your PC, choose <strong>More info</strong>, then <strong>Run anyway</strong>. For the zip, right-click it, choose Extract All, then open <code>LumelLearn.exe</code>.</li><li><strong>Linux AppImage setup and portable tar.gz:</strong> make the AppImage executable with <code>chmod +x</code> before you open it. For the portable file, unpack the tar.gz folder, then run <code>./LumelLearn</code> inside the LUMEL folder. It needs WebKitGTK.</li><li><strong>macOS .dmg and .zip:</strong> if macOS blocks the app, right-click <strong>LUMEL Learn Setup</strong> or <strong>LUMEL Learn</strong> and choose <strong>Open</strong>, then confirm Open. You can also allow it in System Settings, Privacy and Security.</li></ul><p>Full steps for every file type are in <code>INSTALL.txt</code> in each download and in the release notes.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Lumel 2.0.0 tools</h2><p>The compiler now has <code>lumel fmt</code> to tidy a file, <code>lumel lint</code> to find common problems, <code>lumel new hello|cli|app name</code> to start a project from a template, <code>lumel repl</code> to try lines one at a time, and <code>lumel pkg</code> for local packages. The standard library has 27 modules. <code>zip</code>, <code>sqlite</code>, and <code>memory</code> are new in 2.0.0. The <code>json</code> module now reads and writes JSON text. Run <code>lumel help</code> for the full list.</p></section>")
     set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Your data and privacy</h2><p>LUMEL Learn works fully offline. It has no account, no ads, and no tracking. Your progress and name are saved in one small file on this computer:</p><p><code>" + esc(g_progress_path) + "</code></p><p class='small muted'>This app is a learning tool. It is not medical advice or treatment.</p></section>")
-    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Reset or exit</h2><p>Reset removes your lesson progress, project marks, and name from this computer. It cannot be undone.</p><div style='display:flex;gap:8px;flex-wrap:wrap'><form method='post' action='/reset' data-confirm='Reset all progress and your name? This cannot be undone.'><button class='btn' type='submit'>Reset progress</button></form><form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button class='btn' type='submit'>Exit Lumel Learn</button></form></div><p class='small muted' style='margin-top:14px'>LUMEL Learn 1.1.0. Built with Lumel 1.4.0. No internet connection is used.</p></section>")
+    set parts = append(parts, "<section class='card' style='margin-top:16px'><h2 style='margin-top:0'>Reset or exit</h2><p>Reset removes your lesson progress, project marks, and name from this computer. It cannot be undone.</p><div style='display:flex;gap:8px;flex-wrap:wrap'><form method='post' action='/reset' data-confirm='Reset all progress and your name? This cannot be undone.'><button class='btn' type='submit'>Reset progress</button></form><form method='post' action='/quit' data-confirm='Close Lumel Learn? You can open it again from the Start menu.'><button class='btn' type='submit'>Exit Lumel Learn</button></form></div><p class='small muted' style='margin-top:14px'>LUMEL Learn 2.0.0. Built with Lumel 2.0.0. No internet connection is used.</p></section>")
     return shell("Help and settings", "help", join(parts, "\n"))
 }
 
@@ -1692,6 +1692,7 @@ task handle_request() {
 
 task setup_platform_name() {
     make ex = lower(exe_path())
+    set ex = replace(ex, "\\", "/")
     if contains(ex, ".app/contents/macos") {
         return "macos"
     }
@@ -1904,6 +1905,55 @@ task setup_copy_units(from_u, to_u) {
     }
 }
 
+task setup_desktop_quote(s) {
+    make out = replace(s, "\\", "\\\\")
+    set out = replace(out, "\"", "\\\"")
+    set out = replace(out, "`", "\\`")
+    set out = replace(out, "$", "\\$")
+    return out
+}
+
+task setup_linux_desktop_dir(home) {
+    make cfg = path_join(path_join(home, ".config"), "user-dirs.dirs")
+    if file_exists(cfg) {
+        make txt = read_path(cfg)
+        for each ln in split(txt, "\n") {
+            make t = trim(ln)
+            if starts_with(t, "XDG_DESKTOP_DIR=") {
+                make v = trim(slice(t, 17, count(t) - 16))
+                if count(v) >= 2 and slice(v, 1, 1) == "\"" and slice(v, count(v), 1) == "\"" {
+                    set v = slice(v, 2, count(v) - 2)
+                }
+                set v = replace(v, "$HOME", home)
+                while count(v) > 1 and ends_with(v, "/") {
+                    set v = slice(v, 1, count(v) - 1)
+                }
+                make h = home
+                while count(h) > 1 and ends_with(h, "/") {
+                    set h = slice(h, 1, count(h) - 1)
+                }
+                if v != "" and (starts_with(v, "/") or contains(v, ":")) {
+                    if v == h {
+                        return home
+                    }
+                    return v
+                }
+            }
+        }
+    }
+    return path_join(home, "Desktop")
+}
+
+task setup_shortcut_label() {
+    if g_setup_platform == "macos" {
+        return "Add LUMEL Learn to ~/Applications"
+    }
+    if g_setup_platform == "windows" {
+        return "Create desktop and Start menu shortcuts"
+    }
+    return "Create a desktop shortcut"
+}
+
 task setup_finalize_linux() {
     make home = setup_home()
     make host = setup_host_dest()
@@ -1917,30 +1967,32 @@ task setup_finalize_linux() {
         run_tool("rm", ["-rf", olddot], "")
         set g_setup_log = g_setup_log + "\nOld ~/.lumel folder was removed."
     }
+    make share = path_join(path_join(home, ".local"), "share")
+    make appdir = path_join(share, "applications")
+    ensure_dir_path(appdir)
+    make entry = "[Desktop Entry]\nType=Application\nVersion=1.0\nName=LUMEL Learn\nComment=Calm offline course for the Lumel language\nExec=\"" + setup_desktop_quote(host) + "\" %f\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;Development;\nKeywords=Lumel;Learn;Programming;Course;\nStartupNotify=true\nStartupWMClass=LumelLearn\nMimeType=text/x-lumel;\n"
+    make menu = path_join(appdir, "lumel-learn.desktop")
+    write_path(menu, entry)
+    chmod_exec(menu)
+    make mimepkg = path_join(path_join(share, "mime"), "packages")
+    ensure_dir_path(mimepkg)
+    make mimedir = path_join(share, "mime")
+    make xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"text/x-lumel\">\n    <comment>Lumel source file</comment>\n    <glob pattern=\"*.lml\"/>\n  </mime-type>\n</mime-info>\n"
+    write_path(path_join(mimepkg, "lumel.xml"), xml)
+    run_tool("sh", ["-c", "command -v update-mime-database >/dev/null 2>&1 && update-mime-database \"$1\" >/dev/null 2>&1 || true", "sh", mimedir], "")
+    run_tool("sh", ["-c", "command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database \"$1\" >/dev/null 2>&1 || true", "sh", appdir], "")
+    run_tool("sh", ["-c", "command -v xdg-mime >/dev/null 2>&1 && xdg-mime default lumel-learn.desktop text/x-lumel >/dev/null 2>&1 || true"], "")
+    set g_setup_log = g_setup_log + "\nApp menu entry added. .lml files open with LUMEL Learn."
     if g_setup_shortcut_opt {
-        make share = path_join(path_join(home, ".local"), "share")
-        make appdir = path_join(share, "applications")
-        ensure_dir_path(appdir)
-        make entry = "[Desktop Entry]\nType=Application\nName=LUMEL Learn\nComment=Calm offline course for Lumel\nExec=\"" + host + "\" %f\nIcon=" + setup_icon_dest() + "\nTerminal=false\nCategories=Education;\nMimeType=text/x-lumel;\n"
-        make menu = path_join(appdir, "lumel-learn.desktop")
-        write_path(menu, entry)
-        chmod_exec(menu)
-        make mimepkg = path_join(path_join(share, "mime"), "packages")
-        ensure_dir_path(mimepkg)
-        make mimedir = path_join(share, "mime")
-        make xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"text/x-lumel\">\n    <comment>Lumel source file</comment>\n    <glob pattern=\"*.lml\"/>\n  </mime-type>\n</mime-info>\n"
-        write_path(path_join(mimepkg, "lumel.xml"), xml)
-        run_tool("sh", ["-c", "command -v update-mime-database >/dev/null 2>&1 && update-mime-database \"$1\" >/dev/null 2>&1 || true", "sh", mimedir], "")
-        run_tool("sh", ["-c", "command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database \"$1\" >/dev/null 2>&1 || true", "sh", appdir], "")
-        make desk = path_join(home, "Desktop")
-        if file_exists(desk) {
+        make desk = setup_linux_desktop_dir(home)
+        if desk != home and file_exists(desk) {
             remove_file(path_join(desk, "LumelLearn.desktop"))
             make deskfile = path_join(desk, "LUMEL Learn.desktop")
             write_path(deskfile, entry)
             chmod_exec(deskfile)
-            set g_setup_log = g_setup_log + "\nDesktop and app menu shortcuts added. .lml files open with LUMEL Learn."
+            set g_setup_log = g_setup_log + "\nDesktop shortcut added."
         } else {
-            set g_setup_log = g_setup_log + "\nApp menu shortcut added. .lml files open with LUMEL Learn."
+            set g_setup_log = g_setup_log + "\nNo desktop shortcut was added."
         }
     }
     if g_setup_path_opt {
@@ -1960,7 +2012,7 @@ task setup_finalize_linux() {
                 write_path(prof, oldrc + "\n" + line + "\n")
             }
         }
-        set g_setup_log = g_setup_log + "\nCompiler linked at " + dst + ". Open a new terminal to use lumel."
+        set g_setup_log = g_setup_log + "\nCompiler copied to " + dst + ". Open a new terminal to use lumel."
     } else {
         set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + "."
     }
@@ -1968,8 +2020,24 @@ task setup_finalize_linux() {
 
 task setup_finalize_mac() {
     make home = setup_home()
+    make appdir = path_join(home, "Applications")
+    make target = path_join(appdir, "LUMEL Learn.app")
     if g_setup_shortcut_opt {
-        set g_setup_log = g_setup_log + "\nLUMEL Learn.app was placed in ~/Applications."
+        ensure_dir_path(appdir)
+        if g_setup_dir == target {
+            set g_setup_log = g_setup_log + "\nLUMEL Learn.app is in ~/Applications. Finder Open With opens .lml files in LUMEL Learn."
+        } else {
+            if file_exists(target) {
+                set g_setup_log = g_setup_log + "\n~/Applications/LUMEL Learn.app already exists. This copy is in " + g_setup_dir + ". Finder Open With opens .lml files in LUMEL Learn."
+            } else {
+                make res = run_tool("ln", ["-sfn", g_setup_dir, target], "")
+                if res[1] {
+                    set g_setup_log = g_setup_log + "\nLUMEL Learn.app shortcut added in ~/Applications. Finder Open With opens .lml files in LUMEL Learn."
+                } else {
+                    set g_setup_log = g_setup_log + "\nCould not add the shortcut in ~/Applications. The app is in " + g_setup_dir + ". Finder Open With opens .lml files in LUMEL Learn."
+                }
+            }
+        }
     }
     make oldtool = path_join(home, ".lumel")
     if file_exists(oldtool) {
@@ -1979,19 +2047,52 @@ task setup_finalize_mac() {
     if g_setup_path_opt {
         make bindir = setup_compiler_dir()
         make line = "export PATH=\"" + bindir + ":$PATH\""
-        for each nm in [".zshrc", ".bash_profile"] {
+        for each nm in [".zshrc", ".bash_profile", ".profile"] {
             make prof = path_join(home, nm)
             make old = ""
             if file_exists(prof) {
                 set old = read_path(prof)
             }
-            if not contains(old, "Contents/MacOS/bin") {
+            if not contains(old, bindir) {
                 write_path(prof, old + "\n" + line + "\n")
             }
         }
-        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + ". Open a new terminal to use lumel."
+        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(bindir, "lumel") + ". Open a new terminal to use lumel."
     } else {
         set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel") + "."
+    }
+}
+
+task setup_ps(script) {
+    make r = run_tool("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], "")
+    return r
+}
+
+task setup_finalize_windows() {
+    if g_setup_shortcut_opt {
+        make host = setup_host_dest()
+        make qh = replace(host, "'", "''")
+        make qd = replace(g_setup_dir, "'", "''")
+        make sp = "$h='" + qh + "'; $s=New-Object -ComObject WScript.Shell; $dirs=@([Environment]::GetFolderPath('Desktop'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'LUMEL Learn')); foreach($x in $dirs){ New-Item -ItemType Directory -Force -Path $x | Out-Null; $l=$s.CreateShortcut((Join-Path $x 'LUMEL Learn.lnk')); $l.TargetPath=$h; $l.WorkingDirectory='" + qd + "'; $l.IconLocation=$h+',0'; $l.Save() }"
+        make sr = setup_ps(sp)
+        if sr[1] {
+            set g_setup_log = g_setup_log + "\nDesktop and Start menu shortcuts added."
+        } else {
+            set g_setup_log = g_setup_log + "\nShortcuts could not be added. Start the app from " + host + "."
+        }
+    }
+    if g_setup_path_opt {
+        make bindir = setup_compiler_dir()
+        make qb = replace(bindir, "'", "''")
+        make pp = "$d='" + qb + "'; $p=[Environment]::GetEnvironmentVariable('Path','User'); if($null -eq $p){$p=''}; $hit=@($p -split ';' | Where-Object { $_ -ne '' -and $_.TrimEnd([char]92) -ieq $d.TrimEnd([char]92) }); if($hit.Count -eq 0){ $n=$d; if($p.Trim().Length -gt 0){ $n=$p.TrimEnd(';')+';'+$d }; [Environment]::SetEnvironmentVariable('Path',$n,'User') }"
+        make pr = setup_ps(pp)
+        if pr[1] {
+            set g_setup_log = g_setup_log + "\n" + bindir + " was added to your user PATH. Open a new terminal to use lumel."
+        } else {
+            set g_setup_log = g_setup_log + "\nCould not add " + bindir + " to your user PATH."
+        }
+    } else {
+        set g_setup_log = g_setup_log + "\nCompiler is at " + path_join(setup_compiler_dir(), "lumel.exe") + "."
     }
 }
 
@@ -1999,7 +2100,7 @@ task setup_install_extension() {
     if not g_setup_ext_opt {
         return ""
     }
-    make vsix = path_join(setup_ext_dir(), "lumel-1.4.0.vsix")
+    make vsix = path_join(setup_ext_dir(), "lumel-2.0.0.vsix")
     make done_ext = false
     for each cli in ["code", "code-insiders", "codium", "rscode"] {
         if not done_ext {
@@ -2025,6 +2126,10 @@ task setup_finalize() {
     } else {
         if g_setup_platform == "macos" {
             setup_finalize_mac()
+        } else {
+            if g_setup_platform == "windows" {
+                setup_finalize_windows()
+            }
         }
     }
     setup_install_extension()
@@ -2035,7 +2140,7 @@ task setup_step_5() {
     make comp = setup_bin_name("lumel")
     setup_copy_rel("bin/" + comp, path_join(setup_compiler_dir(), comp))
     chmod_exec(path_join(setup_compiler_dir(), comp))
-    setup_copy_rel("editors/lumel-1.4.0.vsix", path_join(setup_ext_dir(), "lumel-1.4.0.vsix"))
+    setup_copy_rel("editors/lumel-2.0.0.vsix", path_join(setup_ext_dir(), "lumel-2.0.0.vsix"))
     setup_finalize()
 }
 
@@ -2092,7 +2197,7 @@ task setup_show() {
 
 task render_setup_page() {
     if g_setup_stage == "welcome" {
-        make b = "<h1>Welcome to LUMEL Learn</h1><p class='lead'>This setup installs the calm offline Lumel course, the Lumel compiler, and the editor extension on this computer.</p><div class='setup-card'><p>You will pick an install folder, agree to the terms, and choose your shortcuts. Setup works fully offline. It needs no account.</p><ul class='setup-steps'><li>1. Terms</li><li>2. Folder and options</li><li>3. Install</li><li>4. Finish</li></ul><div class='setup-actions'><a class='btn btn-primary' href='/setup/terms'>Next</a></div></div>"
+        make b = "<h1>Welcome to LUMEL Learn 2.0.0</h1><p class='lead'>This setup installs LUMEL Learn 2.0.0, the Lumel 2.0.0 compiler, and the editor extension on this computer.</p><div class='setup-card'><p>You will pick an install folder, agree to the terms, and choose your shortcuts. Setup works fully offline. It needs no account.</p><ul class='setup-steps'><li>1. Terms</li><li>2. Folder and options</li><li>3. Install</li><li>4. Finish</li></ul><div class='setup-actions'><a class='btn btn-primary' href='/setup/terms'>Next</a></div></div>"
         return setup_shell("Welcome - LUMEL Learn Setup", b)
     }
     if g_setup_stage == "terms" {
@@ -2108,13 +2213,13 @@ task render_setup_page() {
         return setup_shell("Setup stopped", b)
     }
     if g_setup_stage == "options" {
-        make note = "Setup installs everything in one folder named LUMEL. The engine is kept in the runtime subfolder. Old LumelLearn, Lumel, or .lumel folders from earlier versions are cleaned up."
-        make b = "<h1>Folder and options</h1><p class='lead'>Pick where the LUMEL folder goes. You can keep the default.</p><div class='setup-card'><form method='post' action='/setup/options'><label class='setup-field'>Install folder<input type='text' name='dir' value='" + esc(g_setup_dir) + "'></label><p class='setup-note'>" + esc(note) + "</p><label class='setup-check'><input type='checkbox' name='opt_path' value='yes'" + setup_checked(g_setup_path_opt) + "> <span>Add lumel to PATH so you can run it in a terminal</span></label><label class='setup-check'><input type='checkbox' name='opt_shortcut' value='yes'" + setup_checked(g_setup_shortcut_opt) + "> <span>Create shortcuts (app menu on Linux, or ~/Applications on macOS)</span></label><label class='setup-check'><input type='checkbox' name='opt_ext' value='yes'" + setup_checked(g_setup_ext_opt) + "> <span>Install the Lumel editor extension if VS Code or RS Code is found</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Install</button><a class='btn' href='/setup/terms'>Back</a></div></form></div>"
+        make note = "Setup installs LUMEL Learn 2.0.0 and Lumel 2.0.0 in one folder named LUMEL. The engine is kept in the runtime subfolder. Old LumelLearn, Lumel, or .lumel folders from earlier versions are cleaned up. PATH adds the lumel command to a new terminal (Linux: ~/.local/bin; macOS: the app bundle bin folder; Windows: the LUMEL bin folder)."
+        make b = "<h1>Folder and options</h1><p class='lead'>Pick where the LUMEL folder goes. You can keep the default.</p><div class='setup-card'><form method='post' action='/setup/options'><label class='setup-field'>Install folder<input type='text' name='dir' value='" + esc(g_setup_dir) + "'></label><p class='setup-note'>" + esc(note) + "</p><label class='setup-check'><input type='checkbox' name='opt_path' value='yes'" + setup_checked(g_setup_path_opt) + "> <span>Add lumel to PATH so you can run it in a terminal</span></label><label class='setup-check'><input type='checkbox' name='opt_shortcut' value='yes'" + setup_checked(g_setup_shortcut_opt) + "> <span>" + setup_shortcut_label() + "</span></label><label class='setup-check'><input type='checkbox' name='opt_ext' value='yes'" + setup_checked(g_setup_ext_opt) + "> <span>Install the Lumel editor extension if VS Code or RS Code is found</span></label><div class='setup-actions'><button class='btn btn-primary' type='submit'>Install</button><a class='btn' href='/setup/terms'>Back</a></div></form></div>"
         return setup_shell("Options - LUMEL Learn Setup", b)
     }
     if g_setup_stage == "progress" {
         make pct = round(g_setup_step * 100 / 6)
-        make b = "<h1>Installing LUMEL Learn</h1><p class='lead'>Please wait. Do not close this window.</p><div class='setup-card'><p>Step " + text(g_setup_step + 1) + " of 6</p><div class='setup-progress'><span style='width: " + text(pct) + "%'></span></div><p class='setup-note'>Copying app files, narration audio, the Lumel compiler, and the editor extension.</p><form method='post' action='/setup/step' data-auto='1'><input type='hidden' name='step' value='" + text(g_setup_step) + "'></form></div>"
+        make b = "<h1>Installing LUMEL Learn</h1><p class='lead'>Please wait. Do not close this window.</p><div class='setup-card'><p>Step " + text(g_setup_step + 1) + " of 6</p><div class='setup-progress'><span style='width: " + text(pct) + "%'></span></div><p class='setup-note'>Copying app files, narration audio, the Lumel 2.0.0 compiler, and the editor extension.</p><form method='post' action='/setup/step' data-auto='1'><input type='hidden' name='step' value='" + text(g_setup_step) + "'></form></div>"
         return setup_shell("Installing - LUMEL Learn Setup", b)
     }
     if g_setup_stage == "finish" {
@@ -2303,6 +2408,14 @@ task run_app() {
         }
         make ep = split(ev, "|")
         make etype = pad_part(ep, 1)
+        if etype == "OPEN" {
+            set g_open_path = pad_part(ep, 2)
+            set g_method = "GET"
+            set g_query = ""
+            set g_body = ""
+            set g_path = "/open"
+            render_path()
+        } else {
         if etype == "NAV" {
             set g_method = "GET"
             set g_body = ""
@@ -2350,6 +2463,7 @@ task run_app() {
                     }
                 }
             }
+        }
         }
     }
 }

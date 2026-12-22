@@ -1,0 +1,49 @@
+enum Shape {
+    circle(radius),
+    rect(w, h),
+    empty
+}
+
+task area(s: Shape) {
+    match s {
+        Shape.circle(r) { return round(3.14 * r * r) }
+        Shape.rect(w, h) { return w * h }
+        Shape.empty { return 0 }
+    }
+    return -1
+}
+
+say(area(Shape.circle(2)))
+say(area(Shape.rect(3, 4)))
+say(area(Shape.empty))
+say(type(Shape.circle(1)))
+
+task describe(n) {
+    match n {
+        0 { return "zero" }
+        1 or 2 { return "small" }
+        x if x < 0 { return "negative" }
+        else { return "many" }
+    }
+    return "none"
+}
+
+say(describe(0))
+say(describe(2))
+say(describe(-5))
+say(describe(9))
+
+task first_two(xs) {
+    match xs {
+        [] { return "empty" }
+        [a] { return "one {a}" }
+        [a, b] { return "two {a},{b}" }
+        else { return "many" }
+    }
+    return ""
+}
+
+say(first_two([]))
+say(first_two([7]))
+say(first_two([1, 2]))
+say(first_two([1, 2, 3]))

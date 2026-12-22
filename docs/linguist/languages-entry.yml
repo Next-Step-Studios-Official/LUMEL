@@ -1,0 +1,8 @@
+Lumel:
+  type: programming
+  color: "#0D5284"
+  extensions:
+  - ".lml"
+  tm_scope: source.lumel
+  ace_mode: text
+  language_id: 636836013

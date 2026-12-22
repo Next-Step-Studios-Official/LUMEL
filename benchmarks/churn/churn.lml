@@ -1,0 +1,11 @@
+# Allocate and discard short-lived records and strings.
+make total: number = 0
+make i: number = 1
+while i <= 20000 {
+    make s = "prefix-{i}-suffix"
+    make r = { text: s, n: i }
+    make t = r.text + "!"
+    set total = total + count(t)
+    set i = i + 1
+}
+say(total)

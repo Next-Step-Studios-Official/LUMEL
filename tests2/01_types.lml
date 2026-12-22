@@ -1,0 +1,58 @@
+# Types, annotations, decimal, bigint, datetime, bytes, set, tuple.
+make n: number = 42
+make t: text = "lumel"
+make ok_flag: boolean = true
+make maybe: text? = nothing
+say(n)
+say(t)
+say(ok_flag)
+say(maybe == nothing)
+say(type(n))
+say(type(t))
+
+make d1 = 0.1d
+make d2 = 0.2d
+make d3 = 0.3d
+say(d1 + d2 == d3)
+say(1.50d * 2d == 3d)
+say(type(d1))
+say(type(decimal("2.50")))
+
+make big = 123456789012345678901234567890n
+make bigger = big + 1n
+say(bigger > big)
+say(100n / 3n == 33n)
+say((123456789012345678901234567890n / 1000000000000n) == 123456789012345678n)
+say(type(big))
+say(number(10n))
+
+make dt = datetime(2024, 3, 5, 10, 30, 0)
+say(dt.year)
+say(dt.month)
+say(dt.day)
+say(dt.hour)
+say(dt.minute)
+say(type(dt))
+make later = datetime(2024, 3, 5, 11, 0, 0)
+say(dt < later)
+
+make b = bytes("hello")
+say(type(b))
+say(count(b))
+say(b[1])
+
+make s = set_of([1, 2, 2, 3])
+say(type(s))
+say(count(s))
+say(contains(s, 2))
+say(contains(s, 9))
+make s2 = {1, 2, 3}
+say(s == s2)
+
+make tup = (10, "two", true)
+say(type(tup))
+say(count(tup))
+say(tup[1])
+say(tup[2])
+say(tup[3])
+say(tup == (10, "two", true))

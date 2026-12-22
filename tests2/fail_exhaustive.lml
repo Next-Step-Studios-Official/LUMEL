@@ -1,0 +1,7 @@
+enum Color { red, green, blue }
+
+make c: Color = Color.red
+match c {
+    Color.red { say("red") }
+    Color.green { say("green") }
+}

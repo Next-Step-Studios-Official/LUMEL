@@ -1,9 +1,9 @@
 {
   "name": "lumel",
   "displayName": "Lumel",
-  "description": "Lumel language support: syntax colors, snippets, error checks and Build and Run for .lml files.",
+  "description": "Lumel 2.0.0 language support: syntax colors, snippets, error checks and Build and Run for .lml files.",
   "publisher": "lumel",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -63,11 +63,11 @@
         "category": "Lumel",
         "icon": "$(check)"
       },
-      {
-        "command": "lumel.chooseCompiler",
-        "title": "Choose lumel.exe",
-        "category": "Lumel"
-      }
+              {
+          "command": "lumel.chooseCompiler",
+          "title": "Choose Lumel compiler",
+          "category": "Lumel"
+        }
     ],
     "menus": {
       "editor/title": [
@@ -101,7 +101,7 @@
         "lumel.compilerPath": {
           "type": "string",
           "default": "",
-          "description": "Full path to lumel.exe. Leave empty to find bin/lumel.exe in the open folder, %USERPROFILE%\\.lumel\\bin\\lumel.exe or lumel on PATH. You can use ${workspaceFolder} in the path."
+          "description": "Full path to the Lumel 2.0.0 compiler. Leave empty to find build/v2/lumel2(.exe), bin/lumel(.exe), the setup bin folder or lumel on PATH. You can use ${workspaceFolder} in the path."
         },
         "lumel.checkOnSave": {
           "type": "boolean",
@@ -113,6 +113,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Next-Step-Studios-Official/lumel.git"
+    "url": "https://github.com/Next-Step-Studios-Official/Lumel.git"
   }
 }

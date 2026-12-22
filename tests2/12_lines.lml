@@ -1,0 +1,11 @@
+task divide(a, b) {
+    return a / b
+}
+
+try {
+    divide(1, 0)
+} catch e {
+    say(e.code)
+    say(e.line)
+    say(contains(e.file, "12_lines"))
+}
