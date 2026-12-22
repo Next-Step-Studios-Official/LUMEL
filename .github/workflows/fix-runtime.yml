@@ -19,15 +19,16 @@ jobs:
           import io
           path = "learn/tools/test_macos_package.sh"
           s = io.open(path, "r", encoding="utf-8", newline="").read()
-          old = '''  A="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
-          if [ "$A" != "$MAC_ARCH" ]; then
-            echo "wrong chip for $WHAT: got '$A', wanted '$MAC_ARCH'" >&2'''
-          new = '''  GOT="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
-          if [ "$GOT" != "$MAC_ARCH" ]; then
-            echo "wrong chip for $WHAT: got '$GOT', wanted '$MAC_ARCH'" >&2'''
-          if s.count(old) != 1:
-              raise SystemExit("expected one check_arch block, got %d" % s.count(old))
-          s = s.replace(old, new)
+          old1 = '''  A="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"'''
+          new1 = '''  GOT="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"'''
+          old2 = '''if [ "$A" != "$MAC_ARCH" ]; then'''
+          new2 = '''if [ "$GOT" != "$MAC_ARCH" ]; then'''
+          old3 = '''echo "wrong chip for $WHAT: got '$A', wanted '$MAC_ARCH'" >&2'''
+          new3 = '''echo "wrong chip for $WHAT: got '$GOT', wanted '$MAC_ARCH'" >&2'''
+          for old in (old1, old2, old3):
+              if s.count(old) != 1:
+                  raise SystemExit("expected one match, got %d for %r" % (s.count(old), old))
+          s = s.replace(old1, new1).replace(old2, new2).replace(old3, new3)
           io.open(path, "w", encoding="utf-8", newline="").write(s)
           PY
           git config user.name "github-actions[bot]"
