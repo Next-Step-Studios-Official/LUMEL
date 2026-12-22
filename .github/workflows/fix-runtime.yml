@@ -57,7 +57,9 @@ jobs:
                   text = raw.decode("utf-8", "replace")
               lines = text.splitlines()
               name = j["name"].replace(" ", "_").replace("/", "-").replace("(", "").replace(")", "").replace(",", "")
-              open("ci-diag/" + name + ".txt", "w").write(nl.join(lines[-160:]))
+              open("ci-diag/" + name + ".txt", "w").write(nl.join(lines[-400:]))
+              errs = [ln for ln in lines if ("error:" in ln or "FAIL" in ln or "undefined" in ln or "ld:" in ln or "BUILDFAIL" in ln)]
+              open("ci-diag/" + name + ".errors.txt", "w").write(nl.join(errs[-120:]))
           open("ci-diag/summary.txt", "w").write(nl.join(summary) + nl)
           PY
           git config user.name "github-actions[bot]"
