@@ -71,9 +71,10 @@ def main():
     try:
         h = e.nav("/setup/terms")
         assert "Terms of Service" in h, "terms page missing"
-        e.post("/setup/terms", {"accept": "yes"})
-        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})
+        h = e.post("/setup/terms", {"accept": "yes"})
         assert "Add LUMEL Learn to ~/Applications" in h, "macOS shortcut option label missing"
+        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})
+        assert "Installing LUMEL Learn" in h, "progress page missing"
         h = ""
         for step in range(6):
             h = e.post("/setup/step", {"step": str(step)})
