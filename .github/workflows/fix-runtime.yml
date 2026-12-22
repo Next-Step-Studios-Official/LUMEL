@@ -1,43 +1,102 @@
-name: Patch Windows build script
+name: Fetch failed job logs
 
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Workflow run id
+        required: true
+        default: "51172076113"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  patch:
+  fetch:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Update build_windows.ps1 and push
+      - name: Fetch failed job logs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           python3 - <<'PY'
-          import io
-          path = "learn/tools/build_windows.ps1"
-          s = io.open(path, "r", encoding="utf-8", newline="").read()
-          anchor = "if ($hostArch -eq $Arch) {"
-          if s.count(anchor) != 1:
-              raise SystemExit("expected one anchor, got %d" % s.count(anchor))
-          i = s.index(anchor)
-          j = i + len(anchor)
-          depth = 1
-          while depth > 0:
-              c = s[j]
-              if c == "{":
-                  depth += 1
-              elif c == "}":
-                  depth -= 1
-              j += 1
-          new = "$engineBuilder = $compiler\n$targetArgs = @()"
-          s = s[:i] + new + s[j:]
-          io.open(path, "w", encoding="utf-8", newline="").write(s)
+          import io, json, os, re, urllib.request, zipfile
+
+          REPO = os.environ.get("GITHUB_REPOSITORY", "Next-Step-Studios-Official/Lumel")
+          TOKEN = os.environ["GH_TOKEN"]
+          RUN_ID = os.environ["RUN_ID"]
+          API = "https://api.github.com/repos/" + REPO
+
+          class NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  new = super().redirect_request(req, fp, code, msg, headers, newurl)
+                  if new is not None:
+                      new.remove_header("Authorization")
+                  return new
+
+          NOAUTH = urllib.request.build_opener(NoAuthRedirect())
+
+          def fetch(url, opener=None):
+              req = urllib.request.Request(url, headers={
+                  "Authorization": "Bearer " + TOKEN,
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "ci-diag",
+              })
+              return (opener or urllib.request.build_opener()).open(req)
+
+          jobs = []
+          page = 1
+          while True:
+              with fetch(API + "/actions/runs/" + RUN_ID + "/jobs?per_page=100&page=" + str(page)) as r:
+                  data = json.load(r)
+              batch = data.get("jobs", [])
+              jobs.extend(batch)
+              if not batch or len(jobs) >= data.get("total_count", 0):
+                  break
+              page += 1
+
+          os.makedirs("ci-diag", exist_ok=True)
+          bad = [j for j in jobs if j.get("conclusion") in ("failure", "cancelled", "timed_out", "startup_failure")]
+          summary = ["run_id=" + RUN_ID, "jobs=" + str(len(jobs))]
+          for j in jobs:
+              summary.append("JOB %s | %s | %s" % (j.get("name"), j.get("status"), j.get("conclusion")))
+          summary.append("")
+          for j in bad:
+              name = re.sub(r"[^A-Za-z0-9._-]+", "_", (j.get("name") or "job").strip())
+              jid = j["id"]
+              summary.append("FAILED %s | %s | id=%s" % (j.get("name"), j.get("conclusion"), jid))
+              try:
+                  with fetch(API + "/actions/jobs/" + str(jid) + "/logs", NOAUTH) as r:
+                      raw = r.read()
+                  if raw[:2] == b"PK":
+                      z = zipfile.ZipFile(io.BytesIO(raw))
+                      parts = []
+                      for n in z.namelist():
+                          if not n.endswith("/"):
+                              parts.append(z.read(n).decode("utf-8", "replace"))
+                      text = "\n".join(parts)
+                  else:
+                      text = raw.decode("utf-8", "replace")
+                  lines = text.splitlines()
+                  open("ci-diag/" + name + ".full.txt", "w", encoding="utf-8").write(text)
+                  open("ci-diag/" + name + ".txt", "w", encoding="utf-8").write("\n".join(lines[-400:]) + "\n")
+                  err = [ln for ln in lines if any(k in ln for k in ("error:", "FAIL", "undefined", "ld:", "BUILDFAIL", "Error", "failed", "fatal"))]
+                  open("ci-diag/" + name + ".errors.txt", "w", encoding="utf-8").write("\n".join(err[-200:]) + "\n")
+                  summary.append("  log=" + name + ".txt lines=" + str(len(lines)))
+              except Exception as exc:
+                  summary.append("  log error: %r" % (exc,))
+              summary.append("")
+          open("ci-diag/summary.txt", "w", encoding="utf-8").write("\n".join(summary) + "\n")
+          print("\n".join(summary))
           PY
+      - name: Commit logs to ci-diag
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add learn/tools/build_windows.ps1
-          git commit -m "Use target Windows compiler directly to build Learn engine"
-          git push origin HEAD:main
+          git checkout -B ci-diag
+          git add ci-diag
+          git commit -m "Update CI diagnostics"
+          git push --force origin ci-diag
