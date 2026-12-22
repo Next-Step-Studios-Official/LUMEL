@@ -1,33 +1,70 @@
-name: Patch macOS test
+name: CI log diagnostics
 
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: Workflow run id
+        required: true
+        default: "51169303581"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  patch:
+  diag:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fix assertion placement and push
+      - name: Collect failed job log tails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           python3 - <<'PY'
-          import io
-          path = "learn/tools/test_finalize_mac.py"
-          s = io.open(path, "r", encoding="utf-8", newline="").read()
-          old = '        e.post("/setup/terms", {"accept": "yes"})\n        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})\n        assert "Add LUMEL Learn to ~/Applications" in h, "macOS shortcut option label missing"'
-          new = '        h = e.post("/setup/terms", {"accept": "yes"})\n        assert "Add LUMEL Learn to ~/Applications" in h, "macOS shortcut option label missing"\n        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})\n        assert "Installing LUMEL Learn" in h, "progress page missing"'
-          if s.count(old) != 1:
-              raise SystemExit("expected exactly one block, got %d" % s.count(old))
-          s = s.replace(old, new)
-          io.open(path, "w", encoding="utf-8", newline="").write(s)
+          import os, json, urllib.request, zipfile, io
+          tok = os.environ["GH_TOKEN"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          run_id = os.environ["RUN_ID"].strip()
+          nl = chr(10)
+          class NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  new = super().redirect_request(req, fp, code, msg, headers, newurl)
+                  if new is not None:
+                      new.remove_header("Authorization")
+                  return new
+          opener = urllib.request.build_opener(NoAuthRedirect)
+          def get(url):
+              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+              return opener.open(req, timeout=60).read()
+          jobs = json.loads(get("https://api.github.com/repos/" + repo + "/actions/runs/" + run_id + "/jobs?per_page=30"))["jobs"]
+          os.makedirs("ci-diag", exist_ok=True)
+          summary = ["run " + run_id]
+          for j in jobs:
+              summary.append(j["name"] + ": " + str(j["status"]) + " " + str(j["conclusion"]) + " (" + str(j["completed_at"]) + ")")
+              if j["conclusion"] not in ("failure", "cancelled", "timed_out"):
+                  continue
+              raw = get("https://api.github.com/repos/" + repo + "/actions/jobs/" + str(j["id"]) + "/logs")
+              if raw[:2] == b"PK":
+                  z = zipfile.ZipFile(io.BytesIO(raw))
+                  text = ""
+                  for n in z.namelist():
+                      text += nl + "--- " + n + " ---" + nl + z.read(n).decode("utf-8", "replace")
+              else:
+                  text = raw.decode("utf-8", "replace")
+              lines = text.splitlines()
+              name = j["name"].replace(" ", "_").replace("/", "-").replace("(", "").replace(")", "").replace(",", "")
+              open("ci-diag/" + name + ".txt", "w").write(nl.join(lines[-400:]))
+              errs = [ln for ln in lines if ("error:" in ln or "FAIL" in ln or "undefined" in ln or "ld:" in ln or "BUILDFAIL" in ln or "Error" in ln)]
+              open("ci-diag/" + name + ".errors.txt", "w").write(nl.join(errs[-120:]))
+          open("ci-diag/summary.txt", "w").write(nl.join(summary) + nl)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add learn/tools/test_finalize_mac.py
-          git commit -m "Fix macOS finalize test to check shortcut label on options page"
-          git push origin HEAD:main
+          git checkout -B ci-diag
+          git add ci-diag
+          git commit -m "Add CI diagnostics for run ${RUN_ID}"
+          git push --force origin HEAD:refs/heads/ci-diag
