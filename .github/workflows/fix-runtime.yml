@@ -1,4 +1,4 @@
-name: Patch macOS host
+name: Patch macOS test
 
 on:
   workflow_dispatch:
@@ -13,21 +13,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Update host.cpp handler cast and push
+      - name: Fix assertion placement and push
         run: |
           python3 - <<'PY'
           import io
-          path = "runtime/host/host.cpp"
+          path = "learn/tools/test_finalize_mac.py"
           s = io.open(path, "r", encoding="utf-8", newline="").read()
-          old = "NewAEEventHandlerUPP(lumel_open_docs_handler)"
-          new = "NewAEEventHandlerUPP(reinterpret_cast<AEEventHandlerProcPtr>(lumel_open_docs_handler))"
+          old = '        e.post("/setup/terms", {"accept": "yes"})\n        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})\n        assert "Add LUMEL Learn to ~/Applications" in h, "macOS shortcut option label missing"'
+          new = '        h = e.post("/setup/terms", {"accept": "yes"})\n        assert "Add LUMEL Learn to ~/Applications" in h, "macOS shortcut option label missing"\n        h = e.post("/setup/options", {"dir": str(install), "opt_path": "yes", "opt_shortcut": "yes"})\n        assert "Installing LUMEL Learn" in h, "progress page missing"'
           if s.count(old) != 1:
-              raise SystemExit("expected exactly one occurrence, got %d" % s.count(old))
+              raise SystemExit("expected exactly one block, got %d" % s.count(old))
           s = s.replace(old, new)
           io.open(path, "w", encoding="utf-8", newline="").write(s)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add runtime/host/host.cpp
-          git commit -m "Fix macOS GUI host AE handler cast for Xcode 16 SDK"
+          git add learn/tools/test_finalize_mac.py
+          git commit -m "Fix macOS finalize test to check shortcut label on options page"
           git push origin HEAD:main
