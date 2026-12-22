@@ -1,4 +1,4 @@
-name: Quick inspect macOS engine
+name: Fix macOS arch check variable
 
 on:
   workflow_dispatch:
@@ -7,52 +7,31 @@ permissions:
   contents: write
 
 jobs:
-  inspect:
-    runs-on: macos-15-intel
+  patch:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Inspect engine binary
+      - name: Fix check_arch variable collision and push
         run: |
-          {
-          set -x
-          sh tools/build_v2.sh
-          ./build/v2/lumel2 build learn/src/main.lml -o /tmp/eng
-          ls -l /tmp/eng
-          file /tmp/eng
-          lipo -info /tmp/eng || true
-          lipo -archs /tmp/eng || true
-          cp /tmp/eng /tmp/eng-strip
-          strip /tmp/eng-strip || true
-          ls -l /tmp/eng-strip
-          file /tmp/eng-strip
-          lipo -info /tmp/eng-strip || true
-          lipo -archs /tmp/eng-strip || true
-          cp /tmp/eng /tmp/eng-sign
-          codesign --force --sign - /tmp/eng-sign || true
-          ls -l /tmp/eng-sign
-          file /tmp/eng-sign
-          lipo -archs /tmp/eng-sign || true
-          rm -rf /tmp/Test.app /tmp/zx /tmp/test.zip
-          mkdir -p "/tmp/Test.app/Contents/MacOS"
-          cp /tmp/eng-strip "/tmp/Test.app/Contents/MacOS/Test"
-          ditto -c -k --keepParent "/tmp/Test.app" /tmp/test.zip
-          mkdir -p /tmp/zx
-          ditto -x -k /tmp/test.zip /tmp/zx
-          ls -l "/tmp/zx/Test.app/Contents/MacOS/Test"
-          file "/tmp/zx/Test.app/Contents/MacOS/Test"
-          lipo -archs "/tmp/zx/Test.app/Contents/MacOS/Test" || true
-          echo DONE
-          } 2>&1 | tee /tmp/inspect.log
-      - name: Commit inspection output
-        if: always()
-        run: |
-          mkdir -p ci-diag
-          cp /tmp/inspect.log ci-diag/mac-engine.txt || true
+          python3 - <<'PY'
+          import io
+          path = "learn/tools/test_macos_package.sh"
+          s = io.open(path, "r", encoding="utf-8", newline="").read()
+          old = '''  A="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
+          if [ "$A" != "$MAC_ARCH" ]; then
+            echo "wrong chip for $WHAT: got '$A', wanted '$MAC_ARCH'" >&2'''
+          new = '''  GOT="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
+          if [ "$GOT" != "$MAC_ARCH" ]; then
+            echo "wrong chip for $WHAT: got '$GOT', wanted '$MAC_ARCH'" >&2'''
+          if s.count(old) != 1:
+              raise SystemExit("expected one check_arch block, got %d" % s.count(old))
+          s = s.replace(old, new)
+          io.open(path, "w", encoding="utf-8", newline="").write(s)
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B ci-diag
-          git add ci-diag/mac-engine.txt
-          git commit -m "Update macOS engine inspection" || true
-          git push --force origin ci-diag
+          git add learn/tools/test_macos_package.sh
+          git commit -m "Fix shell variable collision in macOS package arch check"
+          git push origin HEAD:main
