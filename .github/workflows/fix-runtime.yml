@@ -1,4 +1,4 @@
-name: Inspect macOS engine binary
+name: Fix Windows build script syntax
 
 on:
   workflow_dispatch:
@@ -7,54 +7,31 @@ permissions:
   contents: write
 
 jobs:
-  inspect:
-    runs-on: macos-15-intel
+  patch:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect engine binary and zip
+        with:
+          ref: main
+      - name: Remove leftover else block and push
         run: |
-          {
-          set -x
-          sh tools/build_v2.sh
-          ./build/v2/lumel2 build learn/src/main.lml -o /tmp/eng
-          ls -l /tmp/eng
-          file /tmp/eng
-          lipo -info /tmp/eng || true
-          lipo -archs /tmp/eng || true
-          otool -h /tmp/eng | head -20 || true
-          cp /tmp/eng /tmp/eng-strip
-          strip /tmp/eng-strip || true
-          ls -l /tmp/eng-strip
-          file /tmp/eng-strip
-          lipo -info /tmp/eng-strip || true
-          lipo -archs /tmp/eng-strip || true
-          cd learn
-          LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/build/v2/lumel2" ARCH_LABEL=x64 sh tools/build_macos.sh
-          ls -l build/macos
-          ls -l dist
-          rm -rf /tmp/zx && mkdir -p /tmp/zx
-          ditto -x -k dist/LUMEL-Learn-2.0.0-macOS-x64.zip /tmp/zx
-          E="/tmp/zx/LUMEL Learn.app/Contents/MacOS/runtime/LumelLearnEngine"
-          ls -l "$E"
-          file "$E"
-          lipo -info "$E" || true
-          lipo -archs "$E" || true
-          otool -h "$E" | head -20 || true
-          H="/tmp/zx/LUMEL Learn.app/Contents/MacOS/LumelLearn"
-          ls -l "$H"
-          file "$H"
-          lipo -archs "$H" || true
-          cd "$GITHUB_WORKSPACE"
-          echo DONE
-          } 2>&1 | tee /tmp/inspect.log
-      - name: Commit inspection output
-        if: always()
-        run: |
-          mkdir -p ci-diag
-          cp /tmp/inspect.log ci-diag/mac-inspect.txt || true
+          python3 - <<'PY'
+          import io
+          path = "learn/tools/build_windows.ps1"
+          s = io.open(path, "r", encoding="utf-8", newline="").read()
+          anchor = "$targetArgs = @() else {"
+          if s.count(anchor) != 1:
+              raise SystemExit("expected one anchor, got %d" % s.count(anchor))
+          a = s.index(anchor)
+          b = s.index("$targetArgs = @('--target', $Arch)", a)
+          c = s.index("}", b) + 1
+          s = s[:a] + "$targetArgs = @()" + s[c:]
+          if "$targetArgs = @() else" in s:
+              raise SystemExit("leftover else block")
+          io.open(path, "w", encoding="utf-8", newline="").write(s)
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B ci-diag
-          git add ci-diag/mac-inspect.txt
-          git commit -m "Update macOS engine inspection" || true
-          git push --force origin ci-diag
+          git add learn/tools/build_windows.ps1
+          git commit -m "Fix syntax of Windows build script target compiler block"
+          git push origin HEAD:main
