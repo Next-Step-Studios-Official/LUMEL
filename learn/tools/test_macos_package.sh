@@ -22,9 +22,9 @@ mkdir -p build/ci/zip build/ci/dmg
 check_arch() {
   F="$1"
   WHAT="$2"
-  A="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
-  if [ "$A" != "$MAC_ARCH" ]; then
-    echo "wrong chip for $WHAT: got '$A', wanted '$MAC_ARCH'" >&2
+  GOT="$(lipo -archs "$F" 2>/dev/null | tr -d ' ')"
+  if [ "$GOT" != "$MAC_ARCH" ]; then
+    echo "wrong chip for $WHAT: got '$GOT', wanted '$MAC_ARCH'" >&2
     exit 1
   fi
 }
