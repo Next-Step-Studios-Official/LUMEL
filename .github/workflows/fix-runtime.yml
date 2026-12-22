@@ -68,3 +68,18 @@ jobs:
           git add ci-diag
           git commit -m "Add CI diagnostics for run ${RUN_ID}"
           git push --force origin HEAD:refs/heads/ci-diag
+
+  mac-diag:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Reproduce macOS GUI build with full compiler output
+        run: |
+          set -x
+          c++ --version
+          sh tools/build_v2.sh
+          mkdir -p build/v2/tests2
+          printf 'window_title("Test window")\nwindow_show("<h1>Hello GUI</h1>")\n' > build/v2/tests2/gui_case.lml
+          ./build/v2/lumel2 build build/v2/tests2/gui_case.lml -o build/v2/tests2/gui_case --gui
