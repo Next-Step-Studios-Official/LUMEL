@@ -1,0 +1,39 @@
+name: Fix runtime LmBuf typedef order
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Patch runtime_core.h and commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("runtime/runtime_core.h")
+          s = p.read_text()
+          anchor = "static double lm_as_num(LmValue v);"
+          hook_old = "static int (*lm_hook_display)(struct LmBuf* b, LmValue v) = NULL;"
+          hook_new = "static int (*lm_hook_display)(LmBuf* b, LmValue v) = NULL;"
+          tdef = "typedef struct LmBuf { char* d; size_t len; size_t cap; } LmBuf;"
+          assert anchor in s
+          assert hook_old in s
+          assert s.count(tdef) == 1
+          s = s.replace(tdef + "\n", "", 1)
+          s = s.replace(hook_old, hook_new, 1)
+          s = s.replace(anchor, anchor + "\n" + tdef, 1)
+          p.write_text(s)
+          PY
+          git diff -- runtime/runtime_core.h
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runtime/runtime_core.h
+          git commit -m "Fix LmBuf typedef order in runtime hook declaration"
+          git push origin HEAD:main
