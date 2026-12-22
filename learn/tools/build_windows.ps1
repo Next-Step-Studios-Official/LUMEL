@@ -44,13 +44,7 @@ if ($LASTEXITCODE -ne 0 -or "$compilerVersion" -notmatch '2\.0\.0') {
   throw "This is not a Lumel 2.0.0 compiler: $compiler ($compilerVersion)"
 }
 $engineBuilder = $compiler
-$targetArgs = @() else {
-  $engineBuilder = Get-ArchCompilerPath $hostArch
-  if (-not (Test-Path $engineBuilder)) {
-    throw "Host compiler for Windows $hostArch not found: $engineBuilder. Build it first with tools\build_v2.bat $hostArch."
-  }
-  $targetArgs = @('--target', $Arch)
-}
+$targetArgs = @()
 
 foreach ($d in @('README.md', 'LICENSE', 'NOTICE.txt', 'TERMS_OF_SERVICE.md', 'RELEASE_NOTES.md', 'INSTALL.txt')) {
   $p = Join-Path $LumelRoot $d
