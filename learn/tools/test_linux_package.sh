@@ -15,8 +15,8 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 LUMEL_ROOT="$(CDPATH= cd -- "$ROOT/.." && pwd)"
 VER="2.0.0"
-APPIMG="dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}.AppImage"
-PORTABLE="dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}-portable.tar.gz"
+APPIMG="$ROOT/dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}.AppImage"
+PORTABLE="$ROOT/dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}-portable.tar.gz"
 test -f "$APPIMG" || { echo "missing $APPIMG" >&2; exit 1; }
 test -f "$PORTABLE" || { echo "missing $PORTABLE" >&2; exit 1; }
 CI="$ROOT/build/ci"

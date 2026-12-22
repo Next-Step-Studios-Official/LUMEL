@@ -112,6 +112,7 @@ static int is_idc(int c) { return isalnum((unsigned char)c) || c == '_'; }
 
 static void add_str_tok(TokList* out, const char* content, size_t len, int raw, int line, int col) {
     char* t = xstrndup(content, len);
+    { size_t a, b = 0; for (a = 0; t[a]; a++) if (t[a] != 13) t[b++] = t[a]; t[b] = 0; }
     tl_add(out, raw ? TK_RAW : TK_STR, t, line, col);
 }
 
