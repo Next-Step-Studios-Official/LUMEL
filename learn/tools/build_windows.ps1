@@ -43,10 +43,8 @@ $compilerVersion = & $compiler version 2>$null
 if ($LASTEXITCODE -ne 0 -or "$compilerVersion" -notmatch '2\.0\.0') {
   throw "This is not a Lumel 2.0.0 compiler: $compiler ($compilerVersion)"
 }
-if ($hostArch -eq $Arch) {
-  $engineBuilder = $compiler
-  $targetArgs = @()
-} else {
+$engineBuilder = $compiler
+$targetArgs = @() else {
   $engineBuilder = Get-ArchCompilerPath $hostArch
   if (-not (Test-Path $engineBuilder)) {
     throw "Host compiler for Windows $hostArch not found: $engineBuilder. Build it first with tools\build_v2.bat $hostArch."
