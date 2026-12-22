@@ -59,12 +59,13 @@ typedef struct LmValue {
 struct LmList { int len; int cap; LmValue* items; };
 struct LmRec { int len; int cap; char** keys; LmValue* vals; int kcap; int inline_vals; };
 static double lm_as_num(LmValue v);
+typedef struct LmBuf { char* d; size_t len; size_t cap; } LmBuf;
 /* Hooks for the Lumel 2.0 core (runtime/v2_*.h). Old programs leave them NULL. */
 static void (*lm_fatal_hook)(const char* msg) = NULL;
 static int (*lm_hook_truth)(LmValue v) = NULL;
 static int (*lm_hook_equal)(LmValue a, LmValue b) = NULL;
 static int (*lm_hook_cmp)(LmValue a, LmValue b) = NULL;
-static int (*lm_hook_display)(struct LmBuf* b, LmValue v) = NULL;
+static int (*lm_hook_display)(LmBuf* b, LmValue v) = NULL;
 static int (*lm_hook_count)(LmValue v) = NULL;
 static LmValue (*lm_hook_index)(LmValue base, LmValue idx) = NULL;
 
@@ -303,7 +304,6 @@ static int lm_count_val(LmValue v) {
     return 0;
 }
 
-typedef struct LmBuf { char* d; size_t len; size_t cap; } LmBuf;
 static void lm_buf_init(LmBuf* b) { b->d = NULL; b->len = 0; b->cap = 0; }
 static void lm_buf_add(LmBuf* b, const char* s, size_t n) {
     if (b->len + n + 1 > b->cap) {
