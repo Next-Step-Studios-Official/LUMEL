@@ -89,7 +89,10 @@ def main():
         line = 'export PATH="' + str(bindir) + ':$PATH"'
         for rc in [".zshrc", ".bash_profile", ".profile"]:
             txt = (home / rc).read_text(encoding="utf-8")
-            assert line in txt, rc + " missing exact PATH line"
+            assert line in txt, (
+                rc + " missing exact PATH line. Got " + repr(txt)
+                + " entries " + repr(sorted(p.name for p in home.iterdir()))
+            )
         assert "Finder Open With" in h, "Finder Open With note missing from finish log"
         e.quit()
         print("ok macOS finalize (simulated path layout): shortcut, PATH lines, old folder cleanup")

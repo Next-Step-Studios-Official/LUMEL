@@ -8,11 +8,7 @@ permissions:
 
 jobs:
   diag:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-14]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Build compiler and run finalize test
@@ -21,22 +17,32 @@ jobs:
           sh tools/build_v2.sh
           cd learn
           LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/build/v2/lumel2" ARCH_LABEL=arm64 sh tools/build_macos.sh
+          echo "=== normal run ==="
           python3 tools/test_finalize_mac.py --engine build/macos/LumelLearnEngine --install-dir "$PWD/build/ci/setup-mac" || true
+          echo "=== gc stress run ==="
+          LUMEL_GC_STRESS=1 LUMEL_GC_REPORT=1 python3 tools/test_finalize_mac.py --engine build/macos/LumelLearnEngine --install-dir "$PWD/build/ci/setup-mac-gc" || true
       - name: Show rc files
         if: always()
         run: |
           set -u
-          H=learn/build/ci/setup-mac/fake/home
-          ls -la "$H" || true
-          for f in .zshrc .bash_profile .profile; do
-            echo "=== $f ==="
-            if [ -f "$H/$f" ]; then
-              od -c "$H/$f" | head -40
-              echo "--- text ---"
-              cat "$H/$f"
-            else
-              echo "MISSING"
-            fi
+          for d in setup-mac setup-mac-gc; do
+            H="learn/build/ci/$d/fake/home"
+            echo "##### $d #####"
+            ls -la "$H" || true
+            for f in .zshrc .bash_profile .profile; do
+              echo "=== $f ==="
+              if [ -f "$H/$f" ]; then
+                wc -c "$H/$f" || true
+                od -c "$H/$f" | head -20
+                echo "--- text ---"
+                cat "$H/$f"
+                echo
+              else
+                echo "MISSING"
+              fi
+            done
           done
           echo "=== engine ==="
           file learn/build/macos/LumelLearnEngine || true
+          python3 --version || true
+          sw_vers || true
