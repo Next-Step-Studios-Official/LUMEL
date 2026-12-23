@@ -23,11 +23,11 @@ sub("static size_t lm2_gc_nroots = 0, lm2_gc_rootcap = 0;\n",
     "    fflush(lm2_gc_trace_fp);\n"
     "}\n")
 
-sub("#endif\n}\n\nstatic void lm2_gc_report(void) {",
+sub("#endif\n}\n\n/* Put the scan start",
     "#endif\n"
     "    lm2_gc_trace(\"capture here=%p lo=%p hi=%p span=%llu\\n\", (void*)here, (void*)lm2_gc_stack_lo, (void*)lm2_gc_stack_hi, (unsigned long long)(lm2_gc_stack_hi - lm2_gc_stack_lo));\n"
     "}\n\n"
-    "static void lm2_gc_report(void) {")
+    "/* Put the scan start")
 
 sub("    lm2_gc_lock();\n    lm2_gc_capture_stack();\n",
     "    lm2_gc_lock();\n"
@@ -42,8 +42,8 @@ sub("    lm2_gc_lock();\n    lm2_gc_capture_stack();\n",
 sub("    if (!lm2_gc_ready || lm2_gc_running) return;\n    if (lm2_gc_active_tasks > 0) return;\n",
     "    if (!lm2_gc_ready || lm2_gc_running) return;\n    if (lm2_gc_off) return;\n    if (lm2_gc_active_tasks > 0) return;\n")
 
-sub("    here = (uintptr_t)&marker;\n",
-    "    here = (uintptr_t)&marker;\n"
+sub("    lm2_gc_stack_probe(&here);\n",
+    "    lm2_gc_stack_probe(&here);\n"
     "    lm2_gc_trace(\"start here=%p hi=%p lo=%p regs=%p mod8=%u\\n\", (void*)here, (void*)lm2_gc_stack_hi, (void*)lm2_gc_stack_lo, (void*)&regs, (unsigned)(((uintptr_t)&regs) % 8));\n")
 
 sub("    lm2_gc_scan_words(&ctx, &regs, sizeof(regs));\n",

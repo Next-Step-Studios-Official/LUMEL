@@ -73,6 +73,14 @@
 
 #define LM2_GC_MAGIC 0x4C4D3247U
 
+#if defined(_MSC_VER)
+#define LM2_GC_NOINLINE __declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+#define LM2_GC_NOINLINE __attribute__((noinline))
+#else
+#define LM2_GC_NOINLINE
+#endif
+
 typedef struct Lm2GcHdr {
     size_t size;
     struct Lm2GcHdr* next;
@@ -178,6 +186,14 @@ static void lm2_gc_capture_stack(void) {
     lm2_gc_stack_lo = here > (8u * 1024u * 1024u) ? here - 8u * 1024u * 1024u : 0;
     lm2_gc_stack_hi = here + 1024u * 1024u;
 #endif
+}
+
+/* Put the scan start in its own non-inlined frame. The scan then covers
+ * the full frame of the collector and every caller, even when the
+ * collector itself is inlined into its caller. */
+static LM2_GC_NOINLINE void lm2_gc_stack_probe(uintptr_t* out) {
+    volatile char marker;
+    *out = (uintptr_t)&marker;
 }
 
 static void lm2_gc_report(void) {
@@ -286,13 +302,12 @@ static void lm2_gc_scan_words(Lm2GcMarkCtx* ctx, void* start, size_t bytes) {
     }
 }
 
-static void lm2_gc_collect_locked(void) {
+static LM2_GC_NOINLINE void lm2_gc_collect_locked(void) {
     Lm2GcHdr* h;
     size_t n = 0, i, used_before;
     Lm2GcRange* ranges;
     Lm2GcMarkCtx ctx;
     Lm2GcJmpBuf regs;
-    volatile char marker;
     uintptr_t here;
     if (!lm2_gc_ready || lm2_gc_running) return;
     lm2_gc_running = 1;
@@ -300,7 +315,7 @@ static void lm2_gc_collect_locked(void) {
     {
         clock_t t0 = clock();
     (void)setjmp(regs.jb);
-    here = (uintptr_t)&marker;
+    lm2_gc_stack_probe(&here);
     for (h = lm2_gc_list; h; h = h->next) n++;
     ranges = n ? (Lm2GcRange*)malloc(sizeof(Lm2GcRange) * n) : NULL;
     if (n && !ranges) {
