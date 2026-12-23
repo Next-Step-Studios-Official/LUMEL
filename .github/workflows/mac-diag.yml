@@ -1,0 +1,61 @@
+name: mac-arm64-finalize-diag
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test engine variants
+        run: |
+          set -u
+          ROOT="$PWD"
+          sh tools/build_v2.sh || exit 1
+          mkdir -p /tmp/diag
+          run_test() {
+            name="$1"
+            echo "===== VARIANT $name ====="
+            python3 learn/tools/test_finalize_mac.py --engine "/tmp/diag/eng_$name" --install-dir "/tmp/diag/run_$name" 2>&1 | tail -5
+            for f in .zshrc .bash_profile .profile; do
+              p="/tmp/diag/run_$name/fake/home/$f"
+              if [ -f "$p" ]; then echo "--- $name $f: $(od -c "$p" | head -2 | tr '\n' ' ')"; fi
+            done
+          }
+          build_engine() {
+            name="$1"
+            (cd learn && LUMEL_ROOT="$ROOT" "$ROOT/build/v2/lumel2" build src/main.lml -o "/tmp/diag/eng_$name")
+          }
+          build_engine O2 || echo "build O2 failed"
+          if [ -x /tmp/diag/eng_O2 ]; then run_test O2; fi
+          for v in O0 O1 noinline nofp; do
+            case "$v" in
+              O0) flags="-O0" ;;
+              O1) flags="-O1" ;;
+              noinline) flags="-O2 -fno-inline" ;;
+              nofp) flags="-O2 -fno-omit-frame-pointer" ;;
+            esac
+            printf '#!/bin/sh\nexec cc "$@" %s\n' "$flags" > "/tmp/diag/cc_$v.sh"
+            chmod +x "/tmp/diag/cc_$v.sh"
+            (cd learn && LUMEL_ROOT="$ROOT" LUMEL_CC="/tmp/diag/cc_$v.sh" "$ROOT/build/v2/lumel2" build src/main.lml -o "/tmp/diag/eng_$v") || echo "build $v failed"
+            if [ -x "/tmp/diag/eng_$v" ]; then run_test "$v"; fi
+          done
+          for mode in fullstack log; do
+            git checkout -- runtime/v2_gc.h
+            python3 .github/diag/gcprobe.py "$mode" || exit 1
+            sh tools/build_v2.sh || exit 1
+            build_engine "$mode" || echo "build $mode failed"
+            if [ "$mode" = "log" ]; then
+              echo "===== VARIANT log ====="
+              python3 learn/tools/test_finalize_mac.py --engine /tmp/diag/eng_log --install-dir /tmp/diag/run_log 2>&1 | grep -a "GCLOG\|FINALIZE\|ok macOS" | tail -100
+              p="/tmp/diag/run_log/fake/home/.profile"
+              if [ -f "$p" ]; then echo "--- log .profile: $(od -c "$p" | head -2 | tr '\n' ' ')"; fi
+            else
+              if [ -x "/tmp/diag/eng_$mode" ]; then run_test "$mode"; fi
+            fi
+          done
+          git checkout -- runtime/v2_gc.h
