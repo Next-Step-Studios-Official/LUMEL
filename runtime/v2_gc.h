@@ -92,6 +92,15 @@ typedef struct Lm2GcRange {
     Lm2GcHdr* h;
 } Lm2GcRange;
 
+/* On Darwin, jmp_buf is an int array (4-byte alignment), but setjmp stores
+ * the callee-saved registers at 8-byte offsets from the buffer start. Wrap
+ * it so the buffer is pointer-aligned and the scan reads whole registers. */
+typedef union {
+    jmp_buf jb;
+    void* align_ptr;
+    double align_num;
+} Lm2GcJmpBuf;
+
 static Lm2GcHdr* lm2_gc_list = NULL;
 static size_t lm2_gc_used = 0;
 static size_t lm2_gc_live = 0;
@@ -282,7 +291,7 @@ static void lm2_gc_collect_locked(void) {
     size_t n = 0, i, used_before;
     Lm2GcRange* ranges;
     Lm2GcMarkCtx ctx;
-    jmp_buf regs;
+    Lm2GcJmpBuf regs;
     volatile char marker;
     uintptr_t here;
     if (!lm2_gc_ready || lm2_gc_running) return;
@@ -290,7 +299,7 @@ static void lm2_gc_collect_locked(void) {
     used_before = lm2_gc_used;
     {
         clock_t t0 = clock();
-    (void)setjmp(regs);
+    (void)setjmp(regs.jb);
     here = (uintptr_t)&marker;
     for (h = lm2_gc_list; h; h = h->next) n++;
     ranges = n ? (Lm2GcRange*)malloc(sizeof(Lm2GcRange) * n) : NULL;
