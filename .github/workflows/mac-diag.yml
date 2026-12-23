@@ -8,7 +8,11 @@ permissions:
 
 jobs:
   diag:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Build compiler and run finalize test
