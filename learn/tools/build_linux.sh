@@ -158,17 +158,26 @@ chmod +x "$APPDIR/AppRun"
 OUT_APPIMAGE="dist/LUMEL-Learn-${VER}-linux-${ARCH_LABEL}.AppImage"
 if [ "${SKIP_APPIMAGE:-0}" != "1" ]; then
   TOOL="build/linux/appimagetool-$APPIMAGE_TOOL_ARCH.AppImage"
-  if [ ! -x "$TOOL" ]; then
-    curl -fsSL -o "$TOOL" "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$APPIMAGE_TOOL_ARCH.AppImage" || true
-    chmod +x "$TOOL" 2>/dev/null || true
-  fi
-  if [ -x "$TOOL" ]; then
-    if ! ARCH="$APPIMAGE_TARGET_ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$OUT_APPIMAGE"; then
-      echo "AppImage build failed." >&2
+  if [ ! -s "$TOOL" ]; then
+    rm -f "$TOOL.part"
+    URL="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$APPIMAGE_TOOL_ARCH.AppImage"
+    if ! curl -fsSL --retry 3 --retry-delay 2 -o "$TOOL.part" "$URL" || [ ! -s "$TOOL.part" ]; then
+      rm -f "$TOOL.part"
+      echo "Could not download appimagetool for $APPIMAGE_TOOL_ARCH." >&2
       exit 1
     fi
-  else
-    echo "Could not download appimagetool for $APPIMAGE_TOOL_ARCH." >&2
+    mv "$TOOL.part" "$TOOL"
+    chmod +x "$TOOL"
+    if [ "$APPIMAGE_TOOL_ARCH" = "armhf" ]; then
+      # The armhf AppImage runtime puts its type marker ("AI\002") in the ELF
+      # header padding. binfmt_misc does not match that magic, so QEMU cannot
+      # start the tool in an arm/v7 container on an x64 host. Clear the marker
+      # in this build copy only; appimagetool does not need it.
+      printf '\000\000\000' | dd of="$TOOL" bs=1 seek=8 conv=notrunc 2>/dev/null
+    fi
+  fi
+  if ! ARCH="$APPIMAGE_TARGET_ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" "$OUT_APPIMAGE"; then
+    echo "AppImage build failed." >&2
     exit 1
   fi
 fi

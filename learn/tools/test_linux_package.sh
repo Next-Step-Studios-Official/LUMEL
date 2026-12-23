@@ -37,7 +37,18 @@ check_arch() {
 echo "Checking AppImage for $ARCH_LABEL..."
 chmod +x "$APPIMG"
 check_arch "$APPIMG" "AppImage"
-(cd "$CI/appimage" && "$APPIMG" --appimage-extract >/dev/null)
+RUN_APPIMG="$APPIMG"
+if [ "$ARCH_LABEL" = "arm32" ]; then
+  # The armhf AppImage runtime puts its type marker ("AI\002") in the ELF
+  # header padding. binfmt_misc does not match that magic, so the file cannot
+  # start inside an arm/v7 container on an x64 host. Clear the marker in a
+  # test copy only; the release file stays unchanged.
+  RUN_APPIMG="$CI/LUMEL-Learn-2.0.0-linux-arm32-test.AppImage"
+  cp "$APPIMG" "$RUN_APPIMG"
+  chmod +x "$RUN_APPIMG"
+  printf '\000\000\000' | dd of="$RUN_APPIMG" bs=1 seek=8 conv=notrunc 2>/dev/null
+fi
+(cd "$CI/appimage" && "$RUN_APPIMG" --appimage-extract >/dev/null)
 SQ="$CI/appimage/squashfs-root"
 test -x "$SQ/AppRun"
 test -x "$SQ/usr/bin/LumelLearn"
