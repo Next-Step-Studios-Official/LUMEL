@@ -17,10 +17,16 @@ jobs:
           sh tools/build_v2.sh
           cd learn
           LUMEL_ROOT="$(cd .. && pwd)" LUMEL_BIN="$(cd .. && pwd)/build/v2/lumel2" ARCH_LABEL=arm64 sh tools/build_macos.sh
-          echo "=== normal run ==="
-          python3 tools/test_finalize_mac.py --engine build/macos/LumelLearnEngine --install-dir "$PWD/build/ci/setup-mac" || true
+          echo "=== package test (normal GC) ==="
+          sh tools/test_macos_package.sh arm64 || true
           echo "=== gc stress run ==="
-          LUMEL_GC_STRESS=1 LUMEL_GC_REPORT=1 python3 tools/test_finalize_mac.py --engine build/macos/LumelLearnEngine --install-dir "$PWD/build/ci/setup-mac-gc" || true
+          ENG="$PWD/build/ci/setup-install/Contents/MacOS/runtime/LumelLearnEngine"
+          if [ -x "$ENG" ]; then
+            LUMEL_GC_STRESS=1 LUMEL_GC_REPORT=1 python3 tools/test_finalize_mac.py --engine "$ENG" --install-dir "$PWD/build/ci/setup-mac-gc" || true
+          else
+            echo "engine not found at $ENG"
+            ls -la build/ci/setup-install/Contents/MacOS/runtime 2>&1 || true
+          fi
       - name: Show rc files
         if: always()
         run: |
@@ -43,6 +49,6 @@ jobs:
             done
           done
           echo "=== engine ==="
-          file learn/build/macos/LumelLearnEngine || true
+          file learn/build/ci/setup-install/Contents/MacOS/runtime/LumelLearnEngine || true
           python3 --version || true
           sw_vers || true
